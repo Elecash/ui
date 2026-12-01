@@ -223,6 +223,8 @@ const fruits = [
 
 Items can change while the list is open. Selection and highlight stay on their items; removing the highlighted item clears the highlight.
 
+With only `ComboboxItem` parts, Solid can't read their labels until they render. On the server the input shows the value's key, and once mounted the closed list stays in the page, hidden, so each item can give its label. For a server-rendered page, pass `items` or `itemToLabel`.
+
 ## Recent Items
 
 `emptyItems` supplies suggestions while the query is empty. Pair it with `items` for the full searchable collection. Render the list from `state.items` so it follows the active collection.
