@@ -530,7 +530,7 @@ const drawerPrimitive = /* @__PURE__ */ definePrimitive({
           settleFlag(store, "titled")
           if (dev && el.parentElement?.closest("form")) {
             warn(
-              "The content renders inside a form, which nests forms. Pass `container` to render it elsewhere.",
+              "The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Pass `container` to render it elsewhere.",
               {
                 component: "drawer",
                 id,

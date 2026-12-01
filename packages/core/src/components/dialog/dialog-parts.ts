@@ -193,7 +193,7 @@ function dialogSlots(
         const offStack = store.subscribe(stack)
         if (dev && el.parentElement?.closest("form")) {
           warn(
-            "The content renders inside a form, which nests forms. Pass `container` to render it elsewhere.",
+            "The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Pass `container` to render it elsewhere.",
             { component: name, id }
           )
         }
