@@ -20,12 +20,16 @@ function slotIndex(el: HTMLElement) {
   return { index, id: String(index) }
 }
 
-// Names go to the input, which is what takes focus.
+// Names and field states go to the input, which is what takes focus.
 const inputAttributes = [
   "aria-label",
   "aria-labelledby",
   "aria-describedby",
   "aria-invalid",
+  "aria-busy",
+  "aria-required",
+  "aria-errormessage",
+  "aria-details",
   "autofocus",
 ]
 

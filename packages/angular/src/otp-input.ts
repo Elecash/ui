@@ -46,10 +46,14 @@ const inputAttributes = [
   "aria-labelledby",
   "aria-describedby",
   "aria-invalid",
+  "aria-busy",
+  "aria-required",
+  "aria-errormessage",
+  "aria-details",
 ]
 
 /**
- * The root: the slots, and the one real input over them. `id`, `autofocus` and the `aria-*` naming attributes go to that input.
+ * The root: the slots, and the one real input over them. `id`, `autofocus` and the `aria-*` attributes for a field, like `aria-label`, `aria-invalid` and `aria-busy`, go to that input.
  * @experimental
  */
 @Component({

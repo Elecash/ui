@@ -35,6 +35,10 @@ type InputProps = Pick<
   | "aria-labelledby"
   | "aria-describedby"
   | "aria-invalid"
+  | "aria-busy"
+  | "aria-required"
+  | "aria-errormessage"
+  | "aria-details"
 >
 
 // Content, then the input after it, with function children resolved.
@@ -69,7 +73,8 @@ function OTPInputControl(props: InputProps) {
 
 /**
  * The root: the slots, and the one real input over them. `id`, `autoFocus`
- * and the `aria-*` naming props go to that input.
+ * and the `aria-*` props for a field, like `aria-label`, `aria-invalid` and
+ * `aria-busy`, go to that input.
  * @stable
  */
 function OTPInput({
@@ -81,6 +86,10 @@ function OTPInput({
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
   "aria-invalid": invalid,
+  "aria-busy": busy,
+  "aria-required": required,
+  "aria-errormessage": errorMessage,
+  "aria-details": details,
   children,
   ...props
 }: OTPInputOptions & InputProps & DivProps<OTPInputState>) {
@@ -93,6 +102,10 @@ function OTPInput({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-invalid={invalid}
+      aria-busy={busy}
+      aria-required={required}
+      aria-errormessage={errorMessage}
+      aria-details={details}
     />
   )
   return (

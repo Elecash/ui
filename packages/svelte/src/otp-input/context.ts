@@ -6,6 +6,10 @@ const inputAttributes = new Set([
   "aria-labelledby",
   "aria-describedby",
   "aria-invalid",
+  "aria-busy",
+  "aria-required",
+  "aria-errormessage",
+  "aria-details",
 ])
 
 export { inputAttributes }

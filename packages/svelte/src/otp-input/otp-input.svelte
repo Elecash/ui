@@ -1,7 +1,8 @@
 <!--
 @component
 The root: the slots, and the one real input over them. `id`, `autofocus`
-and the `aria-*` naming attributes go to that input.
+and the `aria-*` attributes for a field, like `aria-label`, `aria-invalid`
+and `aria-busy`, go to that input.
 @stable
 -->
 <script lang="ts">
