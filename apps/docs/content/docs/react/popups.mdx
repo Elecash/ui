@@ -79,6 +79,8 @@ Dialogs, alert dialogs, drawers, and popovers move focus into their content when
 | Hover                                        | Nowhere. Focus stays where it is.                                                    |
 | Rendered open                                | Nowhere, except in a dialog, which takes focus as it mounts.                         |
 
+An open from code counts as code, unless you pass the event that caused it: `open({ event })` opens the way that event would, so a tap on a menu item that opens a dialog focuses it like a tap on its trigger.
+
 `initialFocus` defaults to `"auto"`: the first focusable element, or the content when it has none. A dialog tries an element with `autofocus` first, and an alert dialog tries its first Close part. Pass `"content"` to focus the content itself, `"none"` to leave focus alone, or a CSS selector, an element, or a function that returns one. When focus lands on a text field that already holds a value, its text is selected, so typing replaces it.
 
 `modal` decides whether Tab can leave. With `true` or `"trap-focus"`, Tab and Shift+Tab wrap inside the content. With `false`, Tab moves from the trigger into a popover and on to the page after it, and focus leaving closes the popover. A non-modal dialog stays open.

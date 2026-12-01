@@ -11,6 +11,7 @@ import type { ChangeOptions } from "../kernel/details"
 import type { Store } from "../kernel/store"
 import {
   createPopupLayer,
+  openerOf,
   type Popup,
   type PopupClose,
   type PopupOpener,
@@ -187,7 +188,10 @@ function createOpenSteps<
     const reason: Reason = openReason ?? payloadReason
     const settled = { ...request, reason, payloadReason }
     let opened = false
-    const open = (by = request.by ?? "imperative") => {
+    // An open from code with the event that caused it, like a menu item's
+    // tap, opens the way that event would, so a touch open moves no keyboard up.
+    const opener = request.by ?? openerOf(event)
+    const open = (by = opener) => {
       openAnchor = request.anchor
       const restorePayload = config.payload?.opening(
         request.trigger,
@@ -206,7 +210,7 @@ function createOpenSteps<
     }
     if (store.get().open) {
       if (popup.opener() === "hover" && request.by !== "hover") {
-        popup.opening(request.by ?? "imperative", event)
+        popup.opening(opener, event)
       }
       if (
         request.trigger === undefined &&
