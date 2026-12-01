@@ -9,6 +9,7 @@ import {
   warn,
   warnMissing,
 } from "#dev"
+import { itemKey } from "./item-key"
 import { connectController } from "./controller"
 import { derives, withDerived } from "./derive"
 import { withSource, type ChangeSource } from "./details"
@@ -145,6 +146,12 @@ function definePrimitive<
   } & OptionsSchema<Options>
 ) {
   const slots = definition.slots((slot) => slot)
+  // A part keyed by a list item's value takes its key from `api.internal.keyOf`.
+  const keyed = Object.values(slots).some((slot) =>
+    Object.values(
+      (slot as { props?: Record<string, PropSpec> }).props ?? {}
+    ).some((spec) => (typeof spec === "object" ? spec.kind : spec) === "key")
+  )
   const name = definition.name
   const label = definition.label ?? name
   const slotNames: Record<string, string> = {}
@@ -305,6 +312,12 @@ function definePrimitive<
     let api = undefined as unknown as Api
     function build() {
       api = definition.api(context)
+      if (keyed) {
+        const internal = ((
+          api as { internal?: { keyOf?: unknown } }
+        ).internal ??= {})
+        internal.keyOf ??= (value: unknown) => itemKey(value)
+      }
       owner.api = api
       connectController(context, api)
       if (dev) {

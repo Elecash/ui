@@ -42,6 +42,7 @@ type BaseSlotProps = { id?: string }
  * emit; `"id"` is a string the renderer makes unique when it's left out;
  * `"key"` is a list item's value, of any type, which keys the part by
  * `api.internal.keyOf(value)`, and which the parts inside it take as that key.
+ * Without `keyOf`, a string keys it as is, and an object by its `value` or `id`.
  */
 type PropKind =
   | "string"

@@ -7,6 +7,7 @@
 // a list nobody types into, like Listbox, doesn't ship it.
 import { dev, warn } from "#dev"
 import { moveIndex, scrollToShow } from "../focus/collection"
+import { itemKey } from "../kernel/item-key"
 import { createOrder, isAfter } from "../kernel/order"
 import { createTypeahead, labelOf } from "../text/typeahead"
 import type { Store } from "../kernel/store"
@@ -77,29 +78,6 @@ type ListEntry = {
   group?: string
   // Never filtered and never counted as a result, like a create or select-all option.
   pinned?: boolean
-}
-
-// A string for any value: ids, form values and lookups use it. Strings pass
-// through, objects use their `value` or `id`, unless `itemToValue` says otherwise.
-function itemKey(value: unknown, itemToValue?: (value: unknown) => string) {
-  if (value === null || value === undefined) {
-    return ""
-  }
-  if (itemToValue) {
-    return itemToValue(value)
-  }
-  if (typeof value === "string") {
-    return value
-  }
-  if (typeof value === "object") {
-    const own =
-      (value as { value?: unknown; id?: unknown }).value ??
-      (value as { id?: unknown }).id
-    if (own !== undefined && own !== null && typeof own !== "object") {
-      return String(own)
-    }
-  }
-  return String(value)
 }
 
 // An item as data, from a plain string or an item object.
