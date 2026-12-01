@@ -126,6 +126,8 @@ const [snapPoint, setSnapPoint] = createSignal<SnapPoint>(0.5)
 >
 ```
 
+A drawer that's open when it mounts skips its entrance, so one the server renders open doesn't rise as the page loads. To have it slide in, mount it closed and open it on the next frame.
+
 ## Not Dismissible
 
 With `dismissible` false, Escape, outside presses, back gestures, and swipes leave the drawer open. `onDismissAttempt` tells you what was tried, so you can offer a way to discard unsaved work. Close parts, triggers, and controllers can still close it deliberately.

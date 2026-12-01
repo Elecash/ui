@@ -127,6 +127,8 @@ Set the element’s `open` and `snapPoint` properties, and listen for `openchang
 </script>
 ```
 
+A drawer that's open when it mounts skips its entrance, so one the server renders open doesn't rise as the page loads. To have it slide in, mount it closed and open it on the next frame.
+
 ## Not Dismissible
 
 With `dismissible="false"`, Escape, outside presses, back gestures, and swipes leave the drawer open. `dismissattempt` tells you what was tried, so you can offer a way to discard unsaved work. Close parts, triggers, and controllers can still close it deliberately.
