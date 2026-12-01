@@ -244,6 +244,44 @@ function readPart<T>(
   return read()
 }
 
+// A store changes an object option in place, like `draft.crop.x = 0.3`, and
+// hands on the same object. Its fields are read here, which tracks them, and a
+// change hands on a copy, so what reads the option sees a new value.
+function createStoreObjects() {
+  const seen: Record<
+    string,
+    { from: object; fields: unknown[]; handed: object }
+  > = {}
+  return <Options extends Record<string, unknown>>(options: Options) => {
+    let swapped: Record<string, unknown> | undefined
+    for (const key in options) {
+      const value = options[key] as Record<string | symbol, unknown>
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        Array.isArray(value) ||
+        !value[$PROXY]
+      ) {
+        continue
+      }
+      const fields = Object.entries(value).flat()
+      const last = seen[key]
+      if (!last || last.from !== value) {
+        seen[key] = { from: value, fields, handed: value }
+        continue
+      }
+      if (!sameValue(last.fields, fields)) {
+        last.fields = fields
+        last.handed = { ...value }
+      }
+      if (last.handed !== value) {
+        ;(swapped ??= { ...options })[key] = last.handed
+      }
+    }
+    return (swapped ?? options) as Options
+  }
+}
+
 // Records with the same values, so a memo that builds a new but equal one
 // keeps its readers from running again.
 function sameRecord(a: Record<string, unknown>, b: Record<string, unknown>) {
@@ -852,17 +890,21 @@ function usePrimitive<P extends Primitive>(
   // Made without tracking, the options and what the primitive's first state
   // calls, like an `itemToLabel` that reads a signal: the effect below keeps
   // the options fresh.
+  const storeObjects = createStoreObjects()
   let initial: ReturnType<typeof snapshot> | undefined = untrack(() =>
-    snapshot({ ...options(), id })
+    storeObjects(snapshot({ ...options(), id }))
   )
   const instance = untrack(() => primitive(initial)) as ReturnType<P>
   // Leaving the page settles a pending controller `open()` and detaches the controller.
   onCleanup(() => instance.destroy())
   // The options, made again only when a prop changes to another value.
-  const current = createMemo(() => snapshot({ ...options(), id }), {
-    equals: sameRecord,
-    name: "options",
-  })
+  const current = createMemo(
+    () => storeObjects(snapshot({ ...options(), id })),
+    {
+      equals: sameRecord,
+      name: "options",
+    }
+  )
   // The instance's state reads what the props deliver, like a controlled
   // `open`, from here: a read sees it in the same flush as the app's own
   // signals, before the effect below hands it over.
