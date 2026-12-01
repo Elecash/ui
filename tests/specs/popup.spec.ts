@@ -149,3 +149,25 @@ test.describe("presence", () => {
     expect(elapsed).toBeGreaterThan(300)
   })
 })
+
+test.describe("popover reset", () => {
+  test("a backdrop given only a color covers the page", async ({ page }) => {
+    const result = (await core(
+      page,
+      "popup",
+      `
+      module.resetPopoverStyles(document, ['[data-slot="tint-backdrop"]'])
+      const el = document.createElement("div")
+      el.dataset.slot = "tint-backdrop"
+      el.style.background = "rgb(0 0 0 / 30%)"
+      el.popover = "manual"
+      document.body.append(el)
+      el.showPopover()
+      const { width, height } = el.getBoundingClientRect()
+      el.remove()
+      return { size: [width, height], viewport: [document.documentElement.clientWidth, document.documentElement.clientHeight] }
+    `
+    )) as { size: number[]; viewport: number[] }
+    expect(result.size).toEqual(result.viewport)
+  })
+})

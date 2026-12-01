@@ -502,7 +502,16 @@ function resetPopoverStyles(doc: Document, selectors: string[]) {
   const known = reset.selectors
   if (!selectors.every((selector) => known.has(selector))) {
     selectors.forEach((selector) => known.add(selector))
-    reset.css = `@layer ui-sdk { :where(${[...known].map((selector) => `${selector}[popover]`).join(", ")}) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none } }`
+    const list = (all: string[]) =>
+      all.map((selector) => `${selector}[popover]`).join(", ")
+    const backdrops = [...known].filter((selector) =>
+      selector.endsWith('-backdrop"]')
+    )
+    // A backdrop covers the page, so one given only a color still shows.
+    const cover = backdrops.length
+      ? ` :where(${list(backdrops)}) { inset: 0 }`
+      : ""
+    reset.css = `@layer ui-sdk { :where(${list([...known])}) { inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; color: inherit; background: none }${cover} }`
   }
   if (reset.css) {
     writeStyle(doc, "ui-sdk-popover-reset", reset.css)
