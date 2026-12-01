@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { afterEach, expect, test } from "vitest"
 import { Combobox, ComboboxInput, ComboboxLabel } from "../src/combobox"
 import { Field, FieldLabel } from "../src/field"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/menu"
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
 import { Select, SelectLabel, SelectTrigger, SelectValue } from "../src/select"
 
@@ -110,4 +111,19 @@ test("a popover's content goes back to its trigger's name when its label is take
   expect(content.getAttribute("aria-labelledby")).toBe(
     document.querySelector('[data-slot="popover-trigger"]')!.id
   )
+})
+
+test("a menu's content takes the label it's given over its trigger's name", async () => {
+  await render(
+    <Menu defaultOpen>
+      <MenuTrigger aria-label="More">⋯</MenuTrigger>
+      <MenuContent aria-label="Row actions">
+        <MenuItem value="copy">Copy</MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+  await React.act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  const content = document.querySelector('[data-slot="menu-content"]')!
+  expect(content.getAttribute("aria-label")).toBe("Row actions")
+  expect(content.hasAttribute("aria-labelledby")).toBe(false)
 })

@@ -2,7 +2,7 @@ import { dev, warn } from "#dev"
 import { checkName } from "#name-check"
 import { bindHold } from "../../foundation/direct-manipulation/hold"
 import { isPromise } from "../../foundation/kernel/action"
-import { keyWhileBound } from "../../foundation/kernel/bound-keys"
+import { keyWhileBound, later } from "../../foundation/kernel/bound-keys"
 import {
   buttonElement,
   buttonElementAttrs,
@@ -82,12 +82,14 @@ const firstTrigger = (state: MenuState, part: { api: MenuApi }) =>
     : undefined
 
 // The content is named by the trigger that opened it, which a context area or
-// a controller's open without a trigger isn't. A submenu's trigger always names it.
+// a controller's open without a trigger isn't. A submenu's trigger always names
+// it. Its own aria-label wins, since a trigger is often an icon or a verb.
 const namedByTrigger = (state: MenuState, nested: boolean) =>
-  nested ||
-  (state.trigger === null
-    ? state.triggers.length > 0
-    : state.triggers.includes(state.trigger))
+  !state.named &&
+  (nested ||
+    (state.trigger === null
+      ? state.triggers.length > 0
+      : state.triggers.includes(state.trigger)))
 
 const triggerElement = (state: MenuState, key: string) =>
   state.triggerElements[key] ?? "button"
@@ -106,6 +108,7 @@ const unreadByItems = {
   triggers: [],
   triggerElements: [],
   shortcutItems: [],
+  named: [],
 } as const
 
 // Every key of the menu's state, so a part that shows little of it hears only
@@ -130,6 +133,7 @@ const menuKeys = Object.keys({
   shortcutItems: 0,
   pending: 0,
   error: 0,
+  named: 0,
 } satisfies Record<keyof MenuState, 0>) as (keyof MenuState)[]
 
 const unreadBesides = (...read: (keyof MenuState)[]) =>
@@ -489,7 +493,8 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
         "presentation",
         "payload",
         "trigger",
-        "triggers"
+        "triggers",
+        "named"
       )
     ),
     connect: registerPopupElement,
@@ -566,7 +571,18 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
       // Read on every check, so the popup follows prop changes while open.
       const props = () => api.itemProps<ContentProps>("content", key) ?? initial
       let firstItem: number | undefined
-      return api.internal.presentation.bind(el, {
+      const name = () => {
+        const named = el.hasAttribute("aria-label")
+        if (named !== !!store.get().named) {
+          later(store, (draft) => {
+            draft.named = named
+          })
+        }
+      }
+      name()
+      const observer = new MutationObserver(name)
+      observer.observe(el, { attributeFilter: ["aria-label"] })
+      const unbind = api.internal.presentation.bind(el, {
         anchor: () => api.anchor(el, props().anchor),
         position: () => {
           const trigger = api.triggerElement()
@@ -594,6 +610,10 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
           parentMenu &&
           (() => [parentMenu.popupElement(), api.triggerElement()]),
       })
+      return () => {
+        observer.disconnect()
+        unbind?.()
+      }
     },
   }),
 
