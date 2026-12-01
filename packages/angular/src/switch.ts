@@ -27,7 +27,17 @@ type SwitchCheckedChange = Parameters<
  * A control that turns a setting on or off, with the hidden native input that takes part in the form.
  * @experimental
  */
-@Directive({ selector: "[uiSwitch]", exportAs: "uiSwitch" })
+@Directive({
+  selector: "[uiSwitch]",
+  exportAs: "uiSwitch",
+  // Angular writes a static attribute on the element too. These belong to the
+  // hidden input, and a button with a name joins the form beside it.
+  host: {
+    "[attr.name]": "null",
+    "[attr.value]": "null",
+    "[attr.form]": "null",
+  },
+})
 class Switch {
   readonly #field = useFieldControl()
   /** Logs every state change with its reason to the console, in development builds. */

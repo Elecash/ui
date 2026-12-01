@@ -58,7 +58,17 @@ const groupFields = new WeakMap<object, FieldScope | null>()
  * The control and the hidden native input that takes part in the form.
  * @experimental
  */
-@Directive({ selector: "[uiCheckbox]", exportAs: "uiCheckbox" })
+@Directive({
+  selector: "[uiCheckbox]",
+  exportAs: "uiCheckbox",
+  // Angular writes a static attribute on the element too. These belong to the
+  // hidden input, and a button with a name joins the form beside it.
+  host: {
+    "[attr.name]": "null",
+    "[attr.value]": "null",
+    "[attr.form]": "null",
+  },
+})
 class Checkbox {
   readonly #group = inject(CheckboxGroup, { optional: true })
   readonly #nearest = inject(FieldContext, { optional: true })
