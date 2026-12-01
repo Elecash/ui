@@ -211,6 +211,8 @@ Button tracks the Promise returned by its own `@click`, not one from the form’
 
 Use `data-pending` to show a spinner or waiting cursor, and `data-disabled` to style an unavailable action. The button's `data-slot` is `button`, and its attributes are listed under [Data Attributes](#data-attributes).
 
+`web.css` sizes a button with an `aria-label` and a single icon as a square icon button. It can't see text written straight inside the button, so wrap visible text beside an icon in an element, like `<span>Team</span>`, to keep the button's padding. Triggers styled as buttons, like a Menu trigger, work the same way.
+
 [Styling and Animation](/docs/vue/styling-and-animation) covers the styling patterns shared by all components.
 
 ## Data Attributes
