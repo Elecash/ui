@@ -34,6 +34,8 @@ Tree
 
 Give the tree an accessible name and every item a unique `value`. An item with a `TreeGroup` inside it is a branch. The group holds its children; the label names the item. The indicator and checkbox are optional, and they belong to the item around them, so put them inside its label to make them part of the row.
 
+On the server, an item's attributes are written before its group renders, so the server HTML can't show it's a branch. Set `branch` on an item with a `TreeGroup` inside it to give it `aria-expanded`, `data-branch` and `data-expanded` before the page hydrates.
+
 ## Usage
 
 Import the parts and put them together:
