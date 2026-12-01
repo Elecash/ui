@@ -89,12 +89,14 @@ function bindableSpecsOf(primitive: Primitive) {
 /**
  * Tracks who controls each bindable key of an instance of `primitive`, from
  * the `first` options it was made with, and the component's `options` getter,
- * which passes each bindable prop as a getter.
+ * which passes each bindable prop as a getter. With `refuses`, a parent that
+ * kept its value through the change callback refused the change.
  */
 function trackBindable(
   primitive: Primitive,
   first: Record<string, unknown>,
-  options: () => object
+  options: () => object,
+  refuses = true
 ) {
   const specs = bindableSpecsOf(primitive)
   const hasAny = specs.length > 0
@@ -137,7 +139,7 @@ function trackBindable(
       if (details?.canceled) {
         return
       }
-      if (details && refused(before, held(key), asked)) {
+      if (refuses && details && refused(before, held(key), asked)) {
         details.cancel()
         if (!own.on) {
           take(own)

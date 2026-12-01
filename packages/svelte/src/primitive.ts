@@ -1,12 +1,33 @@
 // Helpers for building custom parts on the same primitives the components use.
+import type { OptionsOf, Primitive } from "@ui-sdk/core"
+import { usePrimitive as useInstance } from "./use-primitive.svelte"
+
+/**
+ * Creates the instance for a component's life. `options` is a getter, so
+ * the props it reads stay in sync, and carries the component's `$props.id()`
+ * as `id`, prefixed so a page using ui-sdk is recognizable
+ * from its HTML. Part ids stay unprefixed, since some are keys, like saved
+ * resizable layouts. Only a component's script can call `$props.id()`, and
+ * only it matches between the server and the client, so the id is passed in.
+ * A controlled change is accepted when the change callback returns, even
+ * if the app passes the value back later.
+ * @stable
+ */
+function usePrimitive<P extends Primitive>(
+  primitive: P,
+  options: () => OptionsOf<P> & { id: string }
+) {
+  return useInstance(primitive, options, false)
+}
+
 export { createParts, type Parts } from "./create-parts"
 export { default as Part } from "./part.svelte"
 export { usePart } from "./instance"
 export {
-  usePrimitive,
   type Part as PartHandle,
   type PartProps,
   type PopupContainer,
   type Portal,
   type PrimitiveHandle,
 } from "./use-primitive.svelte"
+export { usePrimitive }
