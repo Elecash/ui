@@ -21,6 +21,8 @@ Style the element that receives the behavior. For a toggle, that is the button i
 
 State attributes such as `data-pressed` and `data-disabled` are present or absent. Others have values, such as `data-side="top"`. Each component's Styling section lists its attributes and CSS variables.
 
+`data-slot` belongs to the part. Styles and the testing helpers find parts by it, so a part keeps its own `data-slot` over one you pass. To mark an element of your own, use another attribute, such as `data-name`.
+
 ## CSS Modules
 
 CSS Modules need a bundler that imports a class-name map. With plain CSS, use an ordinary class name and load the stylesheet instead. Import the module and pass its class to the button:

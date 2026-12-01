@@ -27,6 +27,8 @@ export { Example }
 
 Most state attributes are present or absent. Others have values, such as `data-side="top"`. Each component's Styling section lists its attributes and CSS variables. Use those rather than generated IDs.
 
+`data-slot` belongs to the part. Styles and the testing helpers find parts by it, so a part keeps its own `data-slot` over one you pass. To mark an element of your own, use another attribute, such as `data-name`.
+
 ## CSS Modules
 
 Import a CSS Module and pass its class to the part. State selectors work the same way:
