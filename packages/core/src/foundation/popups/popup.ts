@@ -701,6 +701,7 @@ function createPopupLayer<
   }
 
   let wasOpen = store.get().open
+  let attaching = false
   store.subscribe(() => {
     const { open } = store.get()
     if (open === wasOpen) {
@@ -747,7 +748,9 @@ function createPopupLayer<
       // go of the inert page and the close watcher, and focus has to move in.
       // Content that binds as it mounts has attached by now, so only once.
       if (bound) {
-        if (exiting) {
+        // An open delivered while the content attaches, like a controlled
+        // `open` a write in `onShow` hands over, is the show already running.
+        if (exiting && !attaching) {
           hide()
         }
         show()
@@ -1494,7 +1497,12 @@ function createPopupLayer<
     }
     const { el, config } = bound
     shown = { el, cleanup: () => {}, backdrop: config.backdrop?.() }
-    shown.cleanup = attach(el, config, binding)
+    attaching = true
+    try {
+      shown.cleanup = attach(el, config, binding)
+    } finally {
+      attaching = false
+    }
   }
 
   function showBackdrop(backdrop: HTMLElement, inline = false) {
