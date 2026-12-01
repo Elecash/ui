@@ -58,4 +58,22 @@ describe("server rendering toggles and toolbars", () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Undo/)
     expect(html).toMatch(/<a[^>]*tabindex="-1"[^>]*href="#help"/)
   })
+
+  test.each(["buttons", "toggles"])(
+    "a toolbar that starts with a group of %s puts its tab stop on the group's first item",
+    (items) => {
+      const Item = items === "buttons" ? ToolbarButton : Toggle
+      const html = renderToString(() => (
+        <Toolbar aria-label="Edit">
+          <ToolbarGroup aria-label="History">
+            <Item>Undo</Item>
+            <Item>Redo</Item>
+          </ToolbarGroup>
+          <ToolbarButton>Share</ToolbarButton>
+        </Toolbar>
+      ))
+      expect(html.match(/tabindex="0"/g)).toHaveLength(1)
+      expect(html).toMatch(/tabindex="0"[^>]*>Undo/)
+    }
+  )
 })

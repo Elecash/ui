@@ -90,10 +90,14 @@ function ToolbarGroup(
       return (state: ToolbarGroupState) =>
         provided(
           <ToolbarGroupContext value={() => state.disabled}>
-            {typeof props.children === "function" && props.children.length > 0
-              ? props.children(state)
-              : // A function that takes nothing is a child's accessor, which Solid renders.
-                (props.children as JSX.Element)}
+            {(() => {
+              // Each read of `props.children` makes the children again, so it's read once.
+              const children = props.children
+              return typeof children === "function" && children.length > 0
+                ? children(state)
+                : // A function that takes nothing is a child's accessor, which Solid renders.
+                  (children as JSX.Element)
+            })()}
           </ToolbarGroupContext>
         )
     },
