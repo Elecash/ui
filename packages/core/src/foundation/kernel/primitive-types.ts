@@ -41,8 +41,9 @@ type BaseSlotProps = { id?: string }
  * Promise that makes the part pending, so Vue passes it as a prop, not an
  * emit; `"id"` is a string the renderer makes unique when it's left out;
  * `"key"` is a list item's value, of any type, which keys the part by
- * `api.internal.keyOf(value)`, and which the parts inside it take as that key.
- * Without `keyOf`, a string keys it as is, and an object by its `value` or `id`.
+ * `api.internal.keyOf(value)`; a part inside it that takes `value` with
+ * `from: "item"` gets that key. Without `keyOf`, a string keys it as is, and
+ * an object by its `value` or `id`.
  */
 type PropKind =
   | "string"
