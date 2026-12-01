@@ -77,7 +77,7 @@ For this page, it returns:
 
 `ref` identifies this component. `actions` lists what the agent can ask it to do now.
 
-The snapshot includes ui-sdk components. It can also include components that left the page, such as a field in a closed tab, marked with `offPage: true`. A page with more than 100 components lists the first 100 and ends with an entry that says how many more there are; use `query` to find the rest.
+The snapshot includes ui-sdk components. A plain `<a href>` or a router link isn't one, so the agent can't find or press it. Render a link the agent should follow through a `Button`, as the Links section of the Button page shows, and it's listed with a `press` action. The snapshot can also include components that left the page, such as a field in a closed tab, marked with `offPage: true`. A page with more than 100 components lists the first 100 and ends with an entry that says how many more there are; use `query` to find the rest.
 
 ## Change a Value
 
