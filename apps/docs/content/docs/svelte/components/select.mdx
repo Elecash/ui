@@ -84,6 +84,8 @@ const plans: ListData = [
 
 The select can render bare items from this data. To style them, keep `items` on `Select` and render `SelectItem` parts inside `SelectContent`, as the example does. Keeping the data on the root also makes labels available before the list opens, including during server rendering.
 
+With only `SelectItem` parts, Svelte can't read their labels until they render. On the server the trigger shows the value's key, and once mounted the closed list stays in the page, hidden, so each item can give its label. For a server-rendered page, pass `items` or `itemToLabel`.
+
 <ComponentExample
   name="select/data"
   caption="Open Plan to see the options, separator, and Contact sales group. Education is disabled; choose Enterprise to update the value."
