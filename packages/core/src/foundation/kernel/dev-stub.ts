@@ -88,7 +88,8 @@ function checkMarks(_elements: Element[], _marks: string[]) {}
 function checkControlled(
   _from: { component: string; id: string },
   _keys: string[],
-  _options: object
+  _options: object,
+  _paired: string[]
 ) {}
 
 export {

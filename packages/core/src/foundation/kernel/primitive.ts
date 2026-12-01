@@ -101,8 +101,10 @@ function definePrimitive<
     /**
      * State keys a user can control with `<key>`, `default<Key>` and
      * `on<Key>Change`. Development builds warn when one starts with both `<key>`
-     * and `default<Key>`, or was controlled and becomes undefined. Defaults
-     * to whichever of `open`, `value` and `checked` the state has.
+     * and `default<Key>`, or was controlled and becomes undefined. A primitive
+     * with a `form` option may take `value` or `checked` with its default,
+     * which a form reset returns to. Defaults to whichever of `open`, `value`
+     * and `checked` the state has.
      */
     controlled?: (keyof State & string)[]
     /**
@@ -173,8 +175,13 @@ function definePrimitive<
           (key) => key in store.get()
         )
       : noControlled
+    // A form reset returns a form control to its default, so the two come together.
+    const paired =
+      dev && definition.options && "form" in definition.options
+        ? controlled.filter((key) => key === "value" || key === "checked")
+        : noControlled
     if (dev) {
-      checkControlled(from!, controlled, options)
+      checkControlled(from!, controlled, options, paired)
     }
 
     const baseSlots = dev ? warnMissing(slots, from!) : slots
@@ -395,7 +402,7 @@ function definePrimitive<
         const shown = dev && following ? syncFrom(arriving, held) : undefined
         options = arriving
         if (dev) {
-          checkControlled(from!, controlled, options)
+          checkControlled(from!, controlled, options, paired)
         }
         // Options that need it awake, like a controller attached once React commits.
         if (owner.sleeping && !definition.asleep!(options)) {

@@ -9,6 +9,7 @@ import { createDetails } from "../src/foundation/kernel/details"
 import { applyAttrs } from "../src/foundation/kernel/live"
 import { definePrimitive } from "../src/foundation/kernel/primitive"
 import { tabs, type TabsController } from "../src/components/tabs/tabs"
+import { checkbox } from "../src/components/checkbox/checkbox"
 import { attrs, partState, press } from "../src/foundation/kernel/part"
 import { kept } from "./kept"
 
@@ -58,6 +59,41 @@ describe("controlled and uncontrolled warnings", () => {
     expect(warn).toHaveBeenCalledOnce()
     expect(warn.mock.calls[0][0]).toContain(
       "`value` and `defaultValue`. Pass one."
+    )
+    warn.mockRestore()
+  })
+
+  test("stay quiet for a form control's value and the default a reset returns to", () => {
+    const field = definePrimitive({
+      name: "field-thing",
+      options: {
+        value: "string",
+        defaultValue: "string",
+        open: "boolean",
+        defaultOpen: "boolean",
+        form: "string",
+      },
+      state: (options: {
+        value?: string
+        defaultValue?: string
+        open?: boolean
+        defaultOpen?: boolean
+        form?: string
+      }) => ({
+        value: options.defaultValue ?? "",
+        open: options.defaultOpen ?? false,
+      }),
+      api: () => ({}),
+      slots: () => ({}),
+    })
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    field({ id: "e", value: "x", defaultValue: "y" })
+    checkbox({ id: "g", checked: false, defaultChecked: true })
+    expect(warn).not.toHaveBeenCalled()
+    field({ id: "f", open: true, defaultOpen: false })
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0][0]).toContain(
+      "`open` and `defaultOpen`. Pass one."
     )
     warn.mockRestore()
   })
