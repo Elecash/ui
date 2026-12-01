@@ -131,6 +131,8 @@ move: (event, { from, items, rtl }) => {
 
 `move` receives the focused item, the focusable items in document order, and the text direction. Return a key to move there, or `undefined` to leave the key press alone. It replaces the built-in arrow, Home, End and wrapping rules, so include any of those your component needs.
 
+Presses with Alt never reach `move`. Alt with an arrow is often a browser or system shortcut, like going back a page, so roving focus leaves those to the browser. If your group needs one, handle it in the item's own `keydown` before calling `roving.keydown`.
+
 Like `focus(key)`, it can return the key of an item about to render. A calendar can use this to move from the last day of one month into the next.
 
 ### Around a Ring

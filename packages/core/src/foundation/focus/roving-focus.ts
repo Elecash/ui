@@ -73,7 +73,8 @@ type RovingFocusOptions<State extends object, Props = any> = {
    * alone. Replaces the default, which moves along `orientation` with the
    * arrows, Home and End. Use it for any other shape: a tree's visible order,
    * or a grid's rows. Shift is never swallowed, so a list can extend a range.
-   * The key may be one that isn't rendered or focusable yet, like the first
+   * A press with Alt never reaches it, since Alt with an arrow is often a
+   * browser or system shortcut, like going back a page. The key may be one that isn't rendered or focusable yet, like the first
    * day of next month in a calendar: the stop moves to it at once, and focus
    * follows when its item can take it, as long as focus is still where the
    * press left it.
