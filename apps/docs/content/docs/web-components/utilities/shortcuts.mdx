@@ -55,6 +55,8 @@ Format browser-specific hints after the page loads. The text keeps its left-to-r
 
 Shortcuts with Command, Control, or Option can run in text fields. Plain letters and other keys stay available for typing. Set `allowInInput: true` when a shortcut should work there too, such as Escape to clear a search. A shortcut runs once per press. Set `repeat: true` to keep it running while the keys are held, like `j` moving down a list.
 
+A key the focused control already handles, like an arrow key in a toolbar or Escape in an open menu, stays with that control and doesn't run a shortcut.
+
 ## Limit a Shortcut to an Area
 
 A named `scope` runs only while it is enabled. This connection turns it on when the textarea has focus and clears it on cleanup:
