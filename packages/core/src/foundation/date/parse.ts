@@ -103,8 +103,10 @@ function fieldNames(locale: string | undefined) {
  * "16 10 2026"), digits alone ("16102026"), month names ("16 Oct 2026",
  * "October 16"), the locale's own digits, and ISO dates. A missing year is
  * `referenceDate`'s, today's by default. Years read in the locale's calendar,
- * like Buddhist years in Thai. A two-digit year lands in the hundred years that
- * end 20 years after the reference year: "26" is 2026 and "70" is 1970 in 2026.
+ * like Buddhist years in Thai, or in a named era, like Japanese "R8/10/16". A
+ * month the short date writes in letters, like Hawaiian "5/i/26", reads too.
+ * A two-digit year lands in the hundred years that end 20 years after the
+ * reference year: "26" is 2026 and "70" is 1970 in 2026.
  * @stable
  */
 function parseDate(
@@ -134,6 +136,17 @@ function parseDate(
 
   let namedMonth: number | undefined
   let words = normalized.toLocaleLowerCase(locale)
+  const { named, first } = eras(locale)
+  for (const [name] of named) {
+    for (const word of first) {
+      words = words.replaceAll(name + word, `${name}1`)
+    }
+  }
+  const era = named.find(([name]) => wordIndex(words, name, true) >= 0)
+  if (era) {
+    const at = wordIndex(words, era[0], true)
+    words = `${words.slice(0, at)} ${words.slice(at + era[0].length)}`
+  }
   // Names with a space, apostrophe or number in them, like Irish "deireadh
   // fómhair" or Vietnamese "tháng 10", are found before the text splits.
   for (const [name, month] of months(locale).spaced) {
@@ -174,7 +187,7 @@ function parseDate(
       order
         .filter((field) => field !== "month")
         .forEach((field, index) => (named[field] = numbers[index]))
-      const date = dateOf(named, locale, referenceYear)
+      const date = dateOf(named, locale, referenceYear, era)
       if (date) {
         return date
       }
@@ -207,20 +220,105 @@ function parseDate(
     return undefined
   }
 
-  return dateOf(values, locale, referenceYear)
+  return dateOf(values, locale, referenceYear, era)
 }
 
 function dateOf(
   values: Partial<Record<DateField, string>>,
   locale: string | undefined,
-  referenceYear: number
+  referenceYear: number,
+  era?: Era
 ) {
+  if (era) {
+    if (values.year === undefined) {
+      return undefined
+    }
+    const date = isoDate(
+      Number(values.year) + era[1],
+      Number(values.month),
+      Number(values.day)
+    )
+    // "平成31年5月1日" names a day after its era ended.
+    return date && eraNamesOf(date, locale).includes(era[0]) ? date : undefined
+  }
   const offset = yearOffset(locale)
   const year =
     values.year === undefined
       ? referenceYear
       : fullYear(values.year, referenceYear + offset) - offset
   return isoDate(year, Number(values.month), Number(values.day))
+}
+
+// An era's name as a locale writes it in dates, and how many years its first
+// year is after year 0, like 2018 for Japanese "令和" and "R".
+type Era = [name: string, offset: number]
+
+const eraStyles: Intl.DateTimeFormatOptions[] = [
+  numericDate,
+  { dateStyle: "short" },
+  { dateStyle: "long" },
+]
+
+// A locale's eras, and the words it writes an era's first year with, like Japanese "元".
+const eraLists = new Map<string, { named: Era[]; first: string[] }>()
+
+function eras(locale: string | undefined) {
+  const key = locale ?? ""
+  let list = eraLists.get(key)
+  if (!list) {
+    eraLists.set(key, (list = readEras(locale)))
+  }
+  return list
+}
+
+function readEras(locale: string | undefined) {
+  if (!eraNamesOf("2026-10-16", locale).length) {
+    return { named: [], first: [] }
+  }
+  const offsets = new Map<string, number>()
+  const counting = new Set<string>()
+  const first = new Set<string>()
+  for (let year = 1868; year <= 2100; year++) {
+    for (const style of eraStyles) {
+      const parts = dateFormatter(locale, style).formatToParts(
+        Date.UTC(year, 6, 1)
+      )
+      const name = parts.find((part) => part.type === "era")
+      const written = parts.find((part) => part.type === "year")
+      if (!name || !written) {
+        continue
+      }
+      const era = name.value
+        .replace(directionMarks, "")
+        .toLocaleLowerCase(locale)
+      const offset = year - Number(toLatinDigits(written.value, locale))
+      if (Number.isNaN(offset)) {
+        first.add(written.value.toLocaleLowerCase(locale))
+        continue
+      }
+      // An era that counts down, like "民國前", has no one offset.
+      if (offsets.has(era) && offsets.get(era) !== offset) {
+        counting.add(era)
+      }
+      offsets.set(era, offset)
+    }
+  }
+  const named = [...offsets]
+    .filter(([name]) => !counting.has(name))
+    .sort(([a], [b]) => b.length - a.length)
+  return { named, first: [...first] }
+}
+
+function eraNamesOf(date: ISODate, locale: string | undefined) {
+  const [year, month, day] = date.split("-").map(Number)
+  return eraStyles.flatMap((style) =>
+    dateFormatter(locale, style)
+      .formatToParts(Date.UTC(year!, month! - 1, day))
+      .filter((part) => part.type === "era")
+      .map((part) =>
+        part.value.replace(directionMarks, "").toLocaleLowerCase(locale)
+      )
+  )
 }
 
 const yearOffsets = new Map<string, number>()
@@ -307,12 +405,13 @@ function fieldOrdersOf(locale: string | undefined) {
 const namedOrder = (locale: string | undefined) => fieldOrdersOf(locale).named
 const shortPattern = (locale: string | undefined) => fieldOrdersOf(locale).short
 
-// Where a name stands in the text as whole words, or -1.
-function wordIndex(text: string, name: string) {
+// Where a name stands in the text as whole words, or -1. An era's name may
+// touch its year, like "R8" or "民國115".
+function wordIndex(text: string, name: string, beforeDigits = false) {
   for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
     const after = text[at + name.length] ?? ""
     if (
-      !/[\p{L}\p{M}\p{N}]/u.test(after) &&
+      !(beforeDigits ? /[\p{L}\p{M}]/u : /[\p{L}\p{M}\p{N}]/u).test(after) &&
       !/[\p{L}\p{M}]/u.test(text[at - 1] ?? "")
     ) {
       return at
@@ -384,6 +483,16 @@ function monthLookup(locale: string | undefined) {
       if (name) {
         add(name.value, index + 1)
       }
+    }
+  }
+  // Some short dates write the month in letters, like Hawaiian "5/i/26".
+  const short = dateFormatter(locale, { dateStyle: "short" })
+  for (let index = 0; index < 12; index++) {
+    const name = short
+      .formatToParts(Date.UTC(2026, index, 16))
+      .find((part) => part.type === "month")
+    if (name && /\p{L}/u.test(name.value)) {
+      add(name.value, index + 1)
     }
   }
   return lookup
