@@ -504,7 +504,7 @@ function createScrollView(store: Store<ScrollAreaModel>) {
 
     // Keyboard users reach a viewport that scrolls and holds nothing focusable.
     const scrollable = () => store.get().overflowX || store.get().overflowY
-    const tabStop = bindTabStop(el, scrollable)
+    const tabStop = bindTabStop(el, scrollable, { skipWhenUnwanted: true })
     let wasScrollable = scrollable()
     const unsubscribe = store.subscribe(() => {
       if (scrollable() === wasScrollable) {
