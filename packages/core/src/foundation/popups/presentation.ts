@@ -40,6 +40,16 @@ const matches = (query: string) =>
   isBrowser && typeof matchMedia === "function" && matchMedia(query).matches
 
 /**
+ * Whether `presentation="auto"` shows a sheet now, on a small touch screen.
+ * False on the server. Read it as a popup opens, when `"auto"` decides, to
+ * make a Drawer's `side` follow the popups that use it.
+ * @experimental
+ */
+function matchesSheet() {
+  return matches("(max-width: 640px) and (pointer: coarse)")
+}
+
+/**
  * A popup's presentation, kept in its state as `presentation`. Call `open()`
  * as it opens, from `createPopupLayer`'s `onOpenChange`, and `bind()` from the
  * content's `bind` in place of `popup.bind`.
@@ -55,9 +65,9 @@ function createPresentation<Default extends string>(
 ) {
   const resolve = () => {
     const value = setting()
-    const phone =
-      value === "auto" && matches("(max-width: 640px) and (pointer: coarse)")
-    return value === "sheet" || phone ? "sheet" : fallback
+    return value === "sheet" || (value === "auto" && matchesSheet())
+      ? "sheet"
+      : fallback
   }
   const open = () => store.set({ presentation: resolve() })
   const value = setting()
@@ -197,6 +207,7 @@ const held = new WeakMap<object, boolean>()
 export {
   bindSheetInput,
   createPresentation,
+  matchesSheet,
   type PresentationSetting,
   type SheetConfig,
   sheetModal,

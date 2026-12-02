@@ -259,6 +259,14 @@ return (
 )
 ```
 
+Popups with `presentation="auto"` show a sheet on a small touch screen. To make a drawer switch at the same point, such as a side panel that becomes a bottom sheet on a phone, read `matchesSheet()` from `@ui-sdk/core` as the drawer opens. It's false on the server.
+
+```ts
+import { matchesSheet } from "@ui-sdk/core"
+
+const side = matchesSheet() ? "bottom" : "right"
+```
+
 ## Driver and Physics
 
 `driver` picks how the sheet moves. `"scroll-snap"` uses native scrolling and CSS snap points for a bottom sheet; `"pointer"` uses pointer dragging and spring motion on every side. The default `"auto"` chooses native scrolling for a bottom sheet on a touch screen, and pointer dragging for mouse and pen, other sides, `modalAbove`, or `expandOnScroll` false. `data-driver` reports the active choice.

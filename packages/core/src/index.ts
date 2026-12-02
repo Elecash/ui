@@ -38,6 +38,7 @@ export type { Listener, Store } from "./foundation/kernel/store"
 export type { ActionDetails } from "./foundation/kernel/action"
 export { isComposing } from "./foundation/kernel/events"
 export { isRTL } from "./foundation/platform/env"
+export { matchesSheet } from "./foundation/popups/presentation"
 export {
   bindAvoidKeyboard,
   bindViewport,
