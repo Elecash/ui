@@ -187,7 +187,7 @@ const internalOf = (instance: PrimitiveInstance) =>
         allowCustomValue?: () => boolean
         options?: () => { emptyItems?: unknown; disabled?: unknown }
         isBranch?: (key: string) => boolean
-        keys?: () => string[]
+        items?: () => { element?: Element; disabled?: boolean }[]
         editor?: () => { element?: Element } | undefined
         control?: unknown
       }
@@ -2983,10 +2983,13 @@ function createAgent(
             entry.secret &&
             replaces &&
             (disabled.size > 0 ||
-              (internalOf(instance)?.keys?.() ?? []).some((item) => {
-                const el = elementOf?.(item)
-                return !!el && isDisabledElement(el)
-              }))
+              internalOf(instance)
+                ?.items?.()
+                .some(
+                  (item) =>
+                    item.disabled ||
+                    (item.element && isDisabledElement(item.element))
+                ))
           ) {
             throw new Error(
               `${entry.label ?? entry.component} (${entry.ref}) has a disabled item, so its value can't be replaced. Change its items one at a time.`

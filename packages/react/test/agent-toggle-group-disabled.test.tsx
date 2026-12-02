@@ -117,6 +117,39 @@ test("an agent's setValue([]) keeps a toggle pressed in a group that can't be em
   expect({ ok, pressed: on }).toEqual({ ok: false, pressed: ["Left"] })
 })
 
+async function clearSecret(allow?: () => boolean) {
+  root = createRoot(document.body.appendChild(document.createElement("div")))
+  await React.act(async () =>
+    root!.render(
+      <div data-agent-secret="">
+        <CheckboxGroup aria-label="Channels" defaultValue={["email"]}>
+          <Checkbox value="email" aria-label="Email" disabled />
+          <Checkbox value="push" aria-label="Push" />
+        </CheckboxGroup>
+      </div>
+    )
+  )
+  let result: { ok: boolean; error?: { message: string } } | undefined
+  await React.act(async () => {
+    result = await createAgent({ allow }).act({
+      steps: [{ ref: "Channels", action: "setValue", args: [[]] }],
+    })
+  })
+  return { ok: result!.ok, message: result!.error?.message ?? "" }
+}
+
+test("an agent's setValue([]) on a secret group never names the disabled choice it keeps", async () => {
+  const { ok, message } = await clearSecret()
+  expect(ok).toBe(false)
+  expect(message).not.toMatch(/email/i)
+})
+
+test("an agent's setValue([]) on a secret group hears no disabled choice when allow refuses", async () => {
+  const { ok, message } = await clearSecret(() => false)
+  expect(ok).toBe(false)
+  expect(message).not.toMatch(/email/i)
+})
+
 type Step = { action: string; args: unknown[] }
 
 async function secretAnswer(view: React.ReactNode, ref: string, step: Step) {
