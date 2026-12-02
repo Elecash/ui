@@ -9,6 +9,7 @@ import { css } from "../kernel/inline-style"
 import { announce } from "../platform/announce"
 import { clamp } from "../../foundation/number/steps"
 import { createDragSession, dragThreshold } from "../drag-and-drop/pointer"
+import type { SnapGuide } from "./move"
 
 /**
  * Where a box sits and how big it is, in the units your boxes use, usually CSS pixels.
@@ -26,7 +27,13 @@ type ResizeHandle = "n" | "e" | "s" | "w" | "ne" | "nw" | "se" | "sw" | "move"
  * The box a pointer is changing, kept in state under `ResizeOptions.draft`.
  * @experimental
  */
-type ResizeDraft = { key: string; handle: ResizeHandle; box: ResizeBox }
+type ResizeDraft = {
+  key: string
+  handle: ResizeHandle
+  box: ResizeBox
+  /** The lines `snap` says the box lines up with now. */
+  guides?: SnapGuide[]
+}
 
 /**
  * Why a box changed: a pointer drag, a key on a handle, or a call from code.
@@ -82,6 +89,26 @@ type ResizeOptions<State extends object> = {
   largeStep?: () => number
   /** How many screen pixels one unit takes, like a canvas's zoom. Defaults to 1. */
   scale?: () => number
+  /**
+   * Changes the box a drag makes on every step, to pull its edges onto
+   * something near, like another box's edge. It gets the box after the
+   * limits; return the one to use, with the `guides` to show while it holds.
+   * `details.event` is the pointer move, to read a held key from, like Alt to
+   * size freely.
+   */
+  snap?: (
+    box: ResizeBox,
+    details: { key: string; handle: ResizeHandle; event: PointerEvent }
+  ) => ResizeBox & { guides?: SnapGuide[] }
+  /**
+   * Runs each time a drag changes the draft: as it starts, on every step,
+   * and with `null` when it ends, before a drop commits. For something
+   * outside to follow the drag, like another person's screen.
+   */
+  onDraftChange?: (
+    draft: ResizeDraft | null,
+    details: { event: PointerEvent }
+  ) => void
   /** Whether a box can't be changed. */
   disabled?: (key: string) => boolean
   /** The name screen readers hear for a box. */
@@ -179,9 +206,12 @@ function resizeBox(
   if (ratio) {
     // A corner follows whichever edge moved further; an edge sets the other side.
     if ((west || east) && (north || south)) {
-      if (
-        Math.abs(width / from.width - 1) >= Math.abs(height / from.height - 1)
-      ) {
+      const widthLeads =
+        from.width && from.height
+          ? Math.abs(width / from.width - 1) >=
+            Math.abs(height / from.height - 1)
+          : width >= height * ratio
+      if (widthLeads) {
         height = width / ratio
       } else {
         width = height * ratio
@@ -257,8 +287,10 @@ function createResize<State extends object>(
 ) {
   const { store } = context
   const boxes = () => options.boxes(store.get())
-  const setDraft = (draft: ResizeDraft | null) =>
+  const setDraft = (draft: ResizeDraft | null, event: PointerEvent) => {
     store.set({ [options.draft]: draft } as Partial<State>)
+    options.onDraftChange?.(draft, { event })
+  }
   const drags = createDragSession(context.onDestroy)
 
   const fit = (
@@ -284,6 +316,33 @@ function createResize<State extends object>(
     width: Math.round(box.width / size) * size,
     height: Math.round(box.height / size) * size,
   })
+
+  const drag = (
+    key: string,
+    handle: ResizeHandle,
+    box: ResizeBox,
+    event: PointerEvent
+  ) => {
+    const { guides, ...snapped }: ResizeBox & { guides?: SnapGuide[] } =
+      options.snap?.(box, { key, handle, event }) ?? box
+    setDraft({ key, handle, box: snapped, guides }, event)
+  }
+
+  const drop = (event: PointerEvent, canceled: boolean) => {
+    const draft = store.get()[options.draft] as ResizeDraft | null
+    if (!draft) {
+      return
+    }
+    setDraft(null, event)
+    if (!canceled) {
+      api.resizeTo(
+        draft.key,
+        round(draft.box, options.step?.() ?? 1),
+        { reason: "drag", event },
+        draft.handle
+      )
+    }
+  }
 
   const api = {
     /** The box as it shows now: the draft's while a pointer drags it, else the one in state. */
@@ -395,8 +454,8 @@ function createResize<State extends object>(
       drags.start(el, event, {
         threshold: dragThreshold,
         cancelOnEscape: true,
-        onStart: () => {
-          setDraft({ key, handle, box: from })
+        onStart: (start) => {
+          setDraft({ key, handle, box: from }, start)
         },
         onMove: ({ x, y, event: move }) => {
           const scale = options.scale?.() ?? 1
@@ -408,20 +467,50 @@ function createResize<State extends object>(
             (y - startY) / scale,
             move.shiftKey
           )
-          setDraft({ key, handle, box })
+          drag(key, handle, box, move)
         },
-        onEnd: (endEvent, canceled) => {
-          const draft = store.get()[options.draft] as ResizeDraft | null
-          setDraft(null)
-          if (draft && !canceled) {
-            api.resizeTo(
-              key,
-              round(draft.box, options.step?.() ?? 1),
-              { reason: "drag", event: endEvent },
-              handle
-            )
-          }
+        onEnd: drop,
+      })
+    },
+    /**
+     * Draws a new box from a press on empty space, once the pointer moves
+     * past `dragThreshold`: the drag pulls a corner out from `at`, the press
+     * in box units, and the drop commits the box under `key`. Until then
+     * `box(state, key)` is the one to show. Shift keeps it square.
+     */
+    surfacePointerdown(
+      event: PointerEvent,
+      key: string,
+      at: { x: number; y: number },
+      surface: HTMLElement
+    ) {
+      if (!drags.accepts(event) || options.disabled?.(key)) {
+        return
+      }
+      const from = { ...at, width: 0, height: 0 }
+      const startX = event.clientX
+      const startY = event.clientY
+      drags.start(surface, event, {
+        threshold: dragThreshold,
+        cancelOnEscape: true,
+        onStart: (start) => {
+          setDraft({ key, handle: "se", box: from }, start)
         },
+        onMove: ({ x, y, event: move }) => {
+          const scale = options.scale?.() ?? 1
+          const dx = (x - startX) / scale
+          const dy = (y - startY) / scale
+          const handle =
+            `${dy < 0 ? "n" : "s"}${dx < 0 ? "w" : "e"}` as ResizeHandle
+          const box = resizeBox(from, handle, dx, dy, {
+            bounds: options.bounds?.(key),
+            min: options.min?.(key),
+            max: options.max?.(key),
+            aspect: options.aspect?.(key) ?? (move.shiftKey ? 1 : undefined),
+          })
+          drag(key, handle, box, move)
+        },
+        onEnd: drop,
       })
     },
     /** The handle being dragged on a box, if any. */

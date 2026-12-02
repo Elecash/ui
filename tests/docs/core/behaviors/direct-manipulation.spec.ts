@@ -31,7 +31,7 @@ const example = (page: Page, name: string) =>
 
 test("every example renders without errors", async ({ page }) => {
   const { errors } = await openBehaviors(page, "direct-manipulation")
-  await expect(page.locator("[data-example]")).toHaveCount(19)
+  await expect(page.locator("[data-example]")).toHaveCount(22)
   expect(errors).toEqual([])
 })
 
@@ -39,7 +39,7 @@ test("move: a drag commits once on drop, and Alt with an arrow nudges", async ({
   page,
 }) => {
   await openBehaviors(page, "direct-manipulation")
-  const lemon = page.getByLabel("Lemon", { exact: true })
+  const lemon = example(page, "move").getByLabel("Lemon", { exact: true })
   await press(page, lemon, 40, -20)
   await expect(lemon).toHaveCSS("left", "108px")
   await page.mouse.up()
@@ -68,6 +68,61 @@ test("resize: a corner drag resizes the box, and Escape puts it back", async ({
   await expect(lastLog(example(page, "resize"))).toHaveText(
     "176 × 116 at 68, 40 (drag)"
   )
+})
+
+test("move snap: a widget lines up with another and shows a guide, and Alt places it freely", async ({
+  page,
+}) => {
+  await openBehaviors(page, "direct-manipulation")
+  const snap = example(page, "move-snap")
+  const orders = snap.getByLabel("Orders", { exact: true })
+  const guides = snap.locator('[data-slot="widgets-guide"]:not([hidden])')
+  await press(page, orders, -20, -9)
+  await expect(guides).toHaveCount(1)
+  await page.mouse.up()
+  await expect(guides).toHaveCount(0)
+  await expect(lastLog(snap)).toHaveText("Orders moved to 148, 16 (drag)")
+  await page.keyboard.down("Alt")
+  await press(page, orders, 0, 5)
+  await expect(guides).toHaveCount(0)
+  await page.mouse.up()
+  await page.keyboard.up("Alt")
+  await expect(lastLog(snap)).toHaveText("Orders moved to 148, 21 (drag)")
+})
+
+test("move live: the small board follows a drag before the drop", async ({
+  page,
+}) => {
+  await openBehaviors(page, "direct-manipulation")
+  const live = example(page, "move-live")
+  const lemon = live.getByLabel("Lemon", { exact: true })
+  const twin = live.locator('[data-slot="stickers-mirror"] [data-key="Lemon"]')
+  await press(page, lemon, 40, -20)
+  await expect(twin).toHaveCSS("translate", "20px -10px")
+  await page.mouse.up()
+  await expect(twin).toHaveCSS("translate", "none")
+  await expect(twin).toHaveCSS("left", "74px")
+  await expect(lastLog(live)).toHaveText(/^Sent \d+ updates before the drop$/)
+})
+
+test("resize draw: a drag on empty space draws a mark, and the button adds one", async ({
+  page,
+}) => {
+  await openBehaviors(page, "direct-manipulation")
+  const draw = example(page, "resize-draw")
+  const stage = draw.getByRole("group", { name: "Photo" })
+  const marks = draw.locator('[data-slot="marks-mark"]')
+  await stage.scrollIntoViewIfNeeded()
+  const box = (await stage.boundingBox())!
+  await page.mouse.move(box.x + 150, box.y + 100)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 220, box.y + 150, { steps: 10 })
+  await expect(draw.locator('[data-slot="marks-drawing"]')).toBeVisible()
+  await page.mouse.up()
+  await expect(lastLog(draw)).toHaveText("Mark 2 drawn, 70 × 50")
+  await expect(marks).toHaveCount(2)
+  await draw.getByRole("button", { name: "Add Mark" }).click()
+  await expect(marks).toHaveCount(3)
 })
 
 test("swipe actions: Left opens a row's actions, and a swipe shows them too", async ({

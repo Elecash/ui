@@ -101,6 +101,67 @@ move.moveBy(["circle"], 10, 0)
 
 Both methods report `imperative` and apply `bounds`. They don't apply the drag grid or filter disabled keys, so check those application rules before calling them if needed.
 
+### Snap to What's Near
+
+`step` puts a drop on a grid. To line an item up with something else while it moves, like another item's edge, pass `snap`. It runs on every step of a drag with the offset from where the drag started, and returns the offset to use:
+
+```ts
+snap: ({ dx, dy }, { keys, event }) => {
+  const pull = event.altKey ? undefined : nearestEdge(keys[0], dx)
+  return pull
+    ? {
+        dx: dx + pull.shift,
+        dy,
+        guides: [{ x1: pull.at, y1: 0, x2: pull.at, y2: 176 }],
+      }
+    : { dx, dy }
+},
+```
+
+Here, `nearestEdge` is your own function. It looks at the other items and says how far the dragged one is from lining up, and where. `event` is the pointer move, so a held key can turn snapping off.
+
+Whatever you return in `guides` comes back on the draft while the drag holds it. Each guide is a line from `x1, y1` to `x2, y2` in the units your positions use, so a slot can draw it:
+
+```ts
+guide: slot({
+  live: live((state) => {
+    const [line] = state.moving?.guides ?? []
+    return {
+      hidden: line ? undefined : "",
+      style:
+        line &&
+        css({
+          left: `${line.x1}px`,
+          top: `${line.y1}px`,
+          height: `${line.y2 - line.y1}px`,
+        }),
+    }
+  }),
+}),
+```
+
+<ComponentExample
+  name="behaviors/move-snap"
+  caption="Drag a widget near another one. It lines up with the other's edges and middle, and a line shows what it lined up with. Hold Alt to place it freely."
+/>
+
+`snap` shapes pointer drags. Arrow keys still move by `step`, and a drop still lands on `step` and inside `bounds`.
+
+### Follow a Drag
+
+Positions change once, on the drop. To show a drag somewhere else while it happens, like on another person's screen, pass `onDraftChange`:
+
+```ts
+onDraftChange: (draft) => channel.send({ type: "moving", draft }),
+```
+
+Here, `channel` is whatever carries your updates. `onDraftChange` runs with the draft when a drag starts and on every step, then with `null` when the drag ends, before a drop commits. The draft has the `keys` being moved and how far they've gone, as `dx` and `dy`, so the other side adds that offset to the positions it already has.
+
+<ComponentExample
+  name="behaviors/move-live"
+  caption="Drag a sticker and watch the small board follow it before you let go. Press Escape during a drag to put both back."
+/>
+
 ## Resizing Boxes
 
 ### Handles on a Box
@@ -184,6 +245,62 @@ resize.resizeBy("mail", "se", 40, 40)
 `resizeBy` applies the handle's size limits and disabled rule. `resizeTo` writes the supplied box directly, so validate its dimensions and permissions yourself. Both report `imperative`.
 
 To render a live size label, leave the draft out of `live` and read `resize.box(state, key)`. It returns the draft box during the drag and the committed box otherwise. `dragging(state, key)` returns the active handle. `label` and `message` customize announcements, with `resizeMessage` as the default.
+
+### Draw a New Box
+
+Call `surfacePointerdown` to start a box from a press on empty space. Give it a key for the new box and the point that was pressed, in the units your boxes use:
+
+```ts
+stage: slot({
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target !== el) {
+        return
+      }
+      const frame = el.getBoundingClientRect()
+      api.resize.surfacePointerdown(
+        event,
+        api.next(),
+        { x: event.clientX - frame.left, y: event.clientY - frame.top },
+        el
+      )
+    },
+  },
+}),
+```
+
+Here, `api.next()` is your own function that makes a key. The drag pulls a corner out from the point, within `min`, `max` and `bounds`, and Shift keeps the box square. The drop adds the box under its key through `set`, with the reason `drag`. A press that doesn't move draws nothing, and Escape cancels.
+
+Until the drop, the box is only in the draft. Render a slot from `draft.box` to show it while it's drawn:
+
+```ts
+drawing: slot({
+  live: live((state) => {
+    const box =
+      state.draft && !state.boxes[state.draft.key] ? state.draft.box : undefined
+    return {
+      hidden: box ? undefined : "",
+      style:
+        box &&
+        css({
+          left: `${box.x}px`,
+          top: `${box.y}px`,
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+        }),
+    }
+  }),
+}),
+```
+
+<ComponentExample
+  name="behaviors/resize-draw"
+  caption="Drag on an empty part of the photo to draw a mark. Hold Shift for a square, or press Escape to cancel. Add Mark makes one without a pointer."
+/>
+
+Drawing needs a pointer, so offer another way to add a box, like the button here. It calls `resizeTo` with a new key.
+
+`createResize` takes [`snap`](#snap-to-whats-near) and [`onDraftChange`](#follow-a-drag) too. Its `snap` gets the box a drag makes, after the limits, and returns the box to use, with any `guides`.
 
 ## Swiping Rows Aside
 
@@ -584,6 +701,8 @@ The option tables link back to the examples that introduce them.
     label: "Several at Once",
     message: "Several at Once",
     scale: "Zoom and Moving from Code",
+    snap: "Snap to What's Near",
+    onDraftChange: "Follow a Drag",
   }}
 />
 
@@ -606,6 +725,8 @@ The option tables link back to the examples that introduce them.
     disabled: "Several Boxes, and from Code",
     label: "Several Boxes, and from Code",
     message: "Several Boxes, and from Code",
+    snap: "Draw a New Box",
+    onDraftChange: "Draw a New Box",
   }}
 />
 

@@ -206,6 +206,7 @@ export {
   type MoveOptions,
   type MovePoint,
   type MoveReason,
+  type SnapGuide,
 } from "./foundation/direct-manipulation/move"
 export {
   createResize,

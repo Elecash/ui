@@ -987,6 +987,7 @@
     [data-slot="board-reset"],
     [data-slot="map-reset"],
     [data-slot="map-action"],
+    [data-slot="marks-add"],
     [data-slot="contacts-action"],
     [data-slot="notebook-action"],
     [data-slot="notes-undo"],

@@ -1508,6 +1508,7 @@
   /* A canvas sized to fit a phone, so every bound the demo sets stays on screen. */
   :is(
     [data-slot="stickers"],
+    [data-slot="widgets"],
     [data-slot="notes"][role="listbox"],
     [data-slot="move-area"]
   ) {
@@ -1523,7 +1524,11 @@
     overflow: hidden;
   }
 
-  :is([data-slot="stickers-sticker"], [data-slot="notes-note"]) {
+  :is(
+    [data-slot="stickers-sticker"],
+    [data-slot="widgets-widget"],
+    [data-slot="notes-note"]
+  ) {
     box-sizing: border-box;
     border-radius: var(--radius-control);
     background: var(--surface-1);
@@ -1548,6 +1553,51 @@
     width: 56px;
     height: 56px;
     font-size: 24px;
+  }
+
+  [data-slot="widgets-widget"] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 var(--space-3);
+    font-size: var(--text-md);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    & > [data-slot="hint"] {
+      font-size: var(--text-xs);
+      font-weight: 400;
+    }
+  }
+
+  /* A guide is a line, so its zero side still shows. */
+  [data-slot="widgets-guide"] {
+    position: absolute;
+    z-index: 2;
+    min-width: 1px;
+    min-height: 1px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+
+  /* Half the board's size, the way a teammate's smaller window shows it. */
+  [data-slot="stickers-mirror"] {
+    position: relative;
+    box-sizing: border-box;
+    width: 136px;
+    height: 88px;
+    border-radius: var(--radius-control);
+    background: var(--tint);
+    box-shadow: inset 0 0 0 1px var(--line-faint);
+
+    & > span {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      font-size: 12px;
+    }
   }
 
   [data-slot="notes-note"] {
@@ -2516,6 +2566,37 @@
     border: 1px solid var(--ink);
     background: color-mix(in oklab, var(--ink) 6%, transparent);
     cursor: move;
+  }
+
+  [data-slot="marks-stage"] {
+    width: 272px;
+    height: 176px;
+    overflow: hidden;
+    border-radius: var(--radius-surface);
+    background: linear-gradient(160deg, var(--tint), var(--surface-1) 60%);
+    box-shadow: var(--shadow-1);
+    cursor: crosshair;
+  }
+
+  :is([data-slot="marks-mark"], [data-slot="marks-drawing"]) {
+    box-sizing: border-box;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--ink) 6%, transparent);
+  }
+
+  [data-slot="marks-mark"] {
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    user-select: none;
+    cursor: move;
+  }
+
+  [data-slot="marks-drawing"] {
+    position: absolute;
+    border-style: dashed;
+    pointer-events: none;
   }
 
   [data-slot="video-box"] {
