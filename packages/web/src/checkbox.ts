@@ -32,8 +32,9 @@ function defineCheckboxElements() {
     root: {
       tag: "ui-checkbox",
       formAssociated: true,
-      // Its group is the one around it, never an attribute or a property.
-      kinds: { group: null },
+      // Its group and the group's value come from the one around it, never
+      // an attribute or a property.
+      kinds: { group: null, groupValue: null },
       options: (el) => ({
         // Read when needed, since the group may upgrade after the checkbox.
         group: () =>

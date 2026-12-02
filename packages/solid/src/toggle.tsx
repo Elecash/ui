@@ -22,9 +22,11 @@ import {
 const parts = createParts(toggle, { icon: "span" })
 
 // The group's own context, so a toggle can join a group without bundling it.
-const ToggleGroupContext = createContext<PrimitiveHandle<
-  typeof toggleGroupPrimitive
-> | null>(null)
+// A controlled `value` reaches toggles from the props, in the flush it changes.
+const ToggleGroupContext = createContext<{
+  handle: PrimitiveHandle<typeof toggleGroupPrimitive>
+  value: () => readonly string[] | undefined
+} | null>(null)
 
 /**
  * A button that stays pressed. Inside a ToggleGroup, the group decides whether it's pressed.
@@ -46,7 +48,8 @@ const Toggle = /* @__PURE__ */ rootScope(function Toggle(
     value: props.value,
     disabled: props.disabled,
     focusableWhenDisabled: props.focusableWhenDisabled,
-    group: group ? () => group.api : undefined,
+    group: group ? () => group.handle.api : undefined,
+    groupValue: group?.value()?.slice(),
     toolbar: toolbar?.(),
     controller: props.controller,
     debug: props.debug,
@@ -114,7 +117,7 @@ const ToggleGroup = /* @__PURE__ */ rootScope(function ToggleGroup<
     "debug"
   )
   return provided(
-    <ToggleGroupContext value={group}>
+    <ToggleGroupContext value={{ handle: group, value: () => props.value }}>
       {usePart(group, "group", undefined, rest, "div")}
     </ToggleGroupContext>
   )

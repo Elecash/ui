@@ -306,6 +306,8 @@ function checkboxGroupApiBody(
     },
     subscribe: store.subscribe,
     internal: {
+      // A parent checkbox's state for a value the renderer has before the group takes it.
+      parentCheckedIn: (value: readonly string[]) => groupChecked(value, all()),
       items: () =>
         all().map((value) => {
           const child = children.get(value)

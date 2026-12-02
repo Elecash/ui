@@ -28,8 +28,9 @@ function defineToggleElements() {
       tag: "ui-toggle",
       target: wrappedButton,
       display: "contents",
-      // Its group and toolbar are the ones around it, never properties.
-      kinds: { group: null, toolbar: null },
+      // Its group, the group's value and its toolbar come from the ones around
+      // it, never properties.
+      kinds: { group: null, groupValue: null, toolbar: null },
       options: (el) => ({
         // Read when needed, since the group may upgrade after the toggle.
         group: () =>

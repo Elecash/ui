@@ -392,6 +392,23 @@ const touch = (store: object) => held.get(store)!.touch()
  */
 type Store<State extends object> = ReturnType<typeof createStore<State>>
 
+// Writes what a member takes from its group. A key the framework already shows
+// with this value, from the props it delivers, counts as delivered, so a part
+// that read it in that flush doesn't run again from the group's effect.
+function setFromGroup<State extends object>(
+  store: Store<State>,
+  patch: Partial<State>
+) {
+  const shown = store.get()
+  const delivered: Partial<State> = {}
+  const rest: Partial<State> = {}
+  for (const key in patch) {
+    ;(sameValue(shown[key], patch[key]) ? delivered : rest)[key] = patch[key]
+  }
+  store.set(delivered, true)
+  store.set(rest)
+}
+
 export {
   createStore,
   heldState,
@@ -401,6 +418,7 @@ export {
   renders,
   sameSlotState,
   sameValue,
+  setFromGroup,
   standFor,
   type Store,
   subscribeSkipping,

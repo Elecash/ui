@@ -28,9 +28,11 @@ import {
 const parts = createParts(checkbox, { indicator: "span" })
 
 // The group's own context, so a checkbox can join a group without bundling it.
-const CheckboxGroupContext = createContext<PrimitiveHandle<
-  typeof checkboxGroupPrimitive
-> | null>(null)
+// A controlled `value` reaches checkboxes from the props, in the flush it changes.
+const CheckboxGroupContext = createContext<{
+  handle: PrimitiveHandle<typeof checkboxGroupPrimitive>
+  value: () => readonly string[] | undefined
+} | null>(null)
 
 // The field the group joined, so a checkbox joins only a field of its own.
 const GroupFieldContext = createContext<FieldContextValue | null>(null)
@@ -51,7 +53,7 @@ const Checkbox = /* @__PURE__ */ rootScope(function Checkbox(
       : null
   // Made once. A new function on each options run hands the options over again
   // in the group's own update, and the parent checkbox then shows stale state.
-  const groupApi = group ? () => group.api : undefined
+  const groupApi = group ? () => group.handle.api : undefined
   const handle = usePrimitive(checkbox, () => ({
     checked: props.checked,
     defaultChecked: props.defaultChecked,
@@ -64,6 +66,7 @@ const Checkbox = /* @__PURE__ */ rootScope(function Checkbox(
     form: props.form,
     parent: props.parent,
     group: groupApi,
+    groupValue: group?.value()?.slice(),
     controller: props.controller,
     debug: props.debug,
   }))
@@ -144,7 +147,7 @@ const CheckboxGroup = /* @__PURE__ */ rootScope(function CheckboxGroup<
     "debug"
   )
   return provided(
-    <CheckboxGroupContext value={group}>
+    <CheckboxGroupContext value={{ handle: group, value: () => props.value }}>
       <GroupFieldContext value={useContext(FieldContext)}>
         {usePart(
           group,
