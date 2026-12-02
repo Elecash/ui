@@ -294,11 +294,11 @@ Solid follows React's column and Svelte follows Vue's, with `bind:` for two-way 
 
 ## 12. Keyboard shortcuts
 
-`shortcut` uses one syntax everywhere, like `"mod+k"`, where `mod` is ⌘ on Apple platforms and Ctrl elsewhere.
+`shortcut` uses one syntax everywhere, like `"mod+k"`, where `mod` is ⌘ on Apple platforms and Ctrl elsewhere. Several shortcuts for one action share the string, with a space between, like `"mod+shift+z mod+y"`; hints show the first.
 
 - **Where it goes:** every Trigger, where it opens or toggles what the trigger controls, with the reason `shortcut`; Menu and Command items, where it runs the item, and data APIs run it while the layer is closed; Tooltip, as a hint only.
 - **It sets `aria-keyshortcuts`,** and a `<Component>Shortcut` part (`MenuShortcut`, `TooltipShortcut`) shows the formatted keys. `formatShortcut()` from core formats them anywhere else.
-- **Bind through the core shortcut manager,** never a keydown listener of your own. `registerShortcut(shortcut, handler, { scope?, layer?, allowInInput?, when?, description? })` in `@ui-sdk/core/shortcuts` returns `unregister`. It's layer-scoped (a handler fires only when its scope isn't under an open modal layer, and the topmost layer wins), ignores editable fields unless the shortcut has a modifier or `allowInInput` is set, ignores IME composition, and warns in development when two live handlers claim the same keys.
+- **Bind through the core shortcut manager,** never a keydown listener of your own. `registerShortcut(shortcut, handler, { scope?, layer?, allowInInput?, when?, description? })` in `@ui-sdk/core/shortcuts` returns `unregister`. It's layer-scoped (a handler fires only when its scope isn't under an open modal layer, and the topmost layer wins), runs in editable fields only when the shortcut has a modifier, unless `allowInInput` is `true` (always) or `false` (never), ignores IME composition, and warns in development when two live handlers claim the same keys.
 - **Parts bind only while mounted.** For anything else, the framework packages export `useShortcut(shortcut, handler, options)`, and web components call `registerShortcut`.
 
 ```tsx

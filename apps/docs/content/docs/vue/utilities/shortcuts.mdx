@@ -44,7 +44,7 @@ Outside rendering, use `formatShortcut` for display text or `ariaKeyshortcuts` f
 
 ## While Someone Is Typing
 
-Shortcuts with Command, Control, or Option can run in text fields. Plain letters and other keys stay available for typing. Set `allowInInput: true` when a shortcut should work there too, such as Escape to clear a search. A shortcut runs once per press. Set `repeat: true` to keep it running while the keys are held, like `j` moving down a list.
+Shortcuts with Command, Control, or Option can run in text fields. Plain letters and other keys stay available for typing. That's the default, `allowInInput: "modifier"`. Set `allowInInput: true` when a shortcut should work there too, such as Escape to clear a search. Set it to `false` to keep a shortcut out of text fields whatever its keys, like an undo that leaves a field's own undo alone. A shortcut runs once per press. Set `repeat: true` to keep it running while the keys are held, like `j` moving down a list.
 
 A key the focused control already handles, like an arrow key in a toolbar or Escape in an open menu, stays with that control and doesn't run a shortcut.
 
@@ -83,6 +83,27 @@ Scope names are shared, so choose one for each area you want to enable together.
 <ComponentExample
   name="shortcuts/scope"
   caption="Focus the note and type some text. Press Command+Enter on Mac or Control+Enter elsewhere to save, or Escape to clear it. Move focus outside the note to turn off its shortcuts."
+/>
+
+## Several Keys for One Action
+
+Some actions have more than one shortcut, like redo. Put them in one string with a space between. These lines go in a component's `<script setup>` that has `undo` and `redo` functions:
+
+```ts
+useShortcut("mod+z", undo, { allowInInput: false, description: "Undo" })
+useShortcut("mod+shift+z mod+y", redo, {
+  allowInInput: false,
+  description: "Redo",
+})
+const { text: redoKeys, ariaKeyshortcuts: redoAria } =
+  useShortcutHint("mod+shift+z mod+y")
+```
+
+Either set of keys runs the handler. A hint shows the first set, and its `aria-keyshortcuts` lists both. Undo and redo also pass `allowInInput: false` here, so Command+Z or Control+Z in the text field undoes typing, as it does in any field.
+
+<ComponentExample
+  name="shortcuts/keys"
+  caption="Add a task, then undo it with Command+Z on Mac or Control+Z elsewhere. Redo with Shift added, or with Command+Y or Control+Y. Type in the field and undo there: only your typing is undone."
 />
 
 ## Inside a Popup

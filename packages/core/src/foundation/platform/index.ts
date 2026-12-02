@@ -39,6 +39,7 @@ export {
   hasCommandModifier,
   initialApple,
   isApple,
+  matchedShortcut,
   matchesShortcut,
   prefersReducedMotion,
   supportsTopLayer,

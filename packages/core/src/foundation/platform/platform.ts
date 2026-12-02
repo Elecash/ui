@@ -137,11 +137,7 @@ const keyNames: Record<string, string> = {
   pagedown: "PageDown",
 }
 
-/**
- * "mod+shift+n" becomes "Meta+Shift+N" on Apple platforms and "Control+Shift+N" elsewhere.
- * @stable
- */
-function ariaKeyshortcuts(shortcut: string, apple = isApple()) {
+function ariaKeys(shortcut: string, apple: boolean) {
   return shortcut
     .split("+")
     .map((key) => {
@@ -157,6 +153,17 @@ function ariaKeyshortcuts(shortcut: string, apple = isApple()) {
         : key.toUpperCase()
     })
     .join("+")
+}
+
+/**
+ * "mod+shift+n" becomes "Meta+Shift+N" on Apple platforms and "Control+Shift+N" elsewhere.
+ * Several shortcuts for one action, like "mod+shift+z mod+y", stay apart by a space.
+ * @stable
+ */
+function ariaKeyshortcuts(shortcut: string, apple = isApple()) {
+  return eachShortcut(shortcut)
+    .map((one) => ariaKeys(one, apple))
+    .join(" ")
 }
 
 const appleGlyphs: Record<string, string> = {
@@ -200,11 +207,12 @@ const names: Record<string, string> = {
 /**
  * What to show next to an item: "⌘N" on Apple platforms, "Ctrl+N" elsewhere.
  * The text is wrapped in a left-to-right isolate, so a right-to-left layout
- * never reorders it into "N⌘".
+ * never reorders it into "N⌘". Of several shortcuts for one action, like
+ * "mod+shift+z mod+y", it shows the first.
  * @stable
  */
 function formatShortcut(shortcut: string, apple = isApple()) {
-  const aria = ariaKeyshortcuts(shortcut, apple)
+  const aria = ariaKeys(eachShortcut(shortcut)[0] ?? "", apple)
   if (!aria) {
     return ""
   }
@@ -240,27 +248,17 @@ function matchesKey(event: KeyboardEvent, key: string) {
 }
 
 const parsed = [new Map<string, string[]>(), new Map<string, string[]>()]
+const alternatives = new Map<string, string[]>()
 
-/**
- * Whether a key press matches a shortcut like `"mod+k"`. `mod` is Command on
- * Apple platforms and Control elsewhere, and letters match by physical key
- * when the layout types another character, like Option+N on a Mac. A symbol
- * matches whether or not the layout needs Shift to type it, like `"?"`.
- * @experimental
- */
-function matchesShortcut(
-  event: KeyboardEvent,
-  shortcut: string,
-  apple = isApple()
-) {
-  // Chrome's autofill sends a keydown that isn't a KeyboardEvent, with no key.
-  if (typeof event.key !== "string") {
-    return false
-  }
+function eachShortcut(shortcut: string) {
+  return shortcut.split(/\s+/).filter(Boolean)
+}
+
+function matchesKeys(event: KeyboardEvent, shortcut: string, apple: boolean) {
   const cache = parsed[+apple]
   let keys = cache.get(shortcut)
   if (!keys) {
-    cache.set(shortcut, (keys = ariaKeyshortcuts(shortcut, apple).split("+")))
+    cache.set(shortcut, (keys = ariaKeys(shortcut, apple).split("+")))
   }
   const key = keys.at(-1)!
   const shift = keys.includes("Shift")
@@ -279,9 +277,43 @@ function matchesShortcut(
   )
 }
 
+// Which of a shortcut's keys a press matches: "mod+y" of "mod+shift+z mod+y".
+function matchedShortcut(
+  event: KeyboardEvent,
+  shortcut: string,
+  apple = isApple()
+) {
+  // Chrome's autofill sends a keydown that isn't a KeyboardEvent, with no key.
+  if (typeof event.key !== "string") {
+    return undefined
+  }
+  let all = alternatives.get(shortcut)
+  if (!all) {
+    alternatives.set(shortcut, (all = eachShortcut(shortcut)))
+  }
+  return all.find((one) => matchesKeys(event, one, apple))
+}
+
+/**
+ * Whether a key press matches a shortcut like `"mod+k"`. `mod` is Command on
+ * Apple platforms and Control elsewhere, and letters match by physical key
+ * when the layout types another character, like Option+N on a Mac. A symbol
+ * matches whether or not the layout needs Shift to type it, like `"?"`.
+ * Several shortcuts with a space between, like `"mod+shift+z mod+y"`, match
+ * when any does.
+ * @experimental
+ */
+function matchesShortcut(
+  event: KeyboardEvent,
+  shortcut: string,
+  apple = isApple()
+) {
+  return matchedShortcut(event, shortcut, apple) !== undefined
+}
+
 // Whether a shortcut holds Command, Control or Option, so it can't be typing.
 function hasCommandModifier(keys: string) {
-  return /(^|\+)(Meta|Control|Alt)(\+|$)/.test(ariaKeyshortcuts(keys, true))
+  return /(^|\+)(Meta|Control|Alt)(\+|$)/.test(ariaKeys(keys, true))
 }
 
 export {
@@ -294,6 +326,7 @@ export {
   hasCommandModifier,
   initialApple,
   isApple,
+  matchedShortcut,
   matchesShortcut,
   portalTarget,
   prefersReducedMotion,

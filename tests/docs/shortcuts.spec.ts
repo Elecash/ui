@@ -28,6 +28,24 @@ testExamples(
       await expect(preview.getByText("Cleared", { exact: true })).toBeVisible()
       await expect(note).toHaveValue("")
     },
+    keys: async (preview) => {
+      const input = preview.getByRole("textbox", { name: "New task" })
+      const tasks = preview.locator('[data-slot="list"] li')
+      await input.fill("Pack the bags")
+      await input.press("Enter")
+      await expect(tasks).toHaveCount(2)
+      await input.fill("Renew")
+      await input.press("ControlOrMeta+z")
+      await expect(tasks).toHaveCount(2)
+      await preview.getByRole("button", { name: /^Undo/ }).focus()
+      await preview.page().keyboard.press("ControlOrMeta+z")
+      await expect(tasks).toHaveCount(1)
+      await preview.page().keyboard.press("ControlOrMeta+y")
+      await expect(tasks).toHaveCount(2)
+      await preview.page().keyboard.press("ControlOrMeta+z")
+      await preview.page().keyboard.press("ControlOrMeta+Shift+z")
+      await expect(tasks.last()).toHaveText("Pack the bags")
+    },
   },
   "utilities"
 )

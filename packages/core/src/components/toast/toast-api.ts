@@ -490,7 +490,7 @@ function toastRegionApiBody(
         ? registerShortcut(next, () => focus(), {
             layer: el,
             // A function key, like F6, types nothing, so it works from text fields too.
-            allowInInput: /^F\d+$/i.test(next),
+            allowInInput: /^F\d+$/i.test(next) || "modifier",
             when: () => hasToasts(store.get().items),
             description: "Move focus to notifications",
           })

@@ -15,5 +15,9 @@
       width: 20rem;
       max-width: 100%;
     }
+
+    & [data-slot="list"] {
+      width: 20rem;
+    }
   }
 }

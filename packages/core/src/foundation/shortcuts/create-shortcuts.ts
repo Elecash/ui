@@ -12,7 +12,7 @@ import {
   formatShortcut,
   hasCommandModifier,
   isApple,
-  matchesShortcut,
+  matchedShortcut,
 } from "../platform/platform"
 import { inPopupElement } from "../popups/popup-elements"
 import { isComposing, on } from "../kernel/events"
@@ -44,11 +44,12 @@ type ShortcutOptions = {
    */
   layer?: Element | (() => Element | null | undefined)
   /**
-   * Whether it runs while focus is in a text field. Shortcuts with Command, Control or Option
-   * always do. Other keys typed into a field are text, so they don't run unless this is set.
-   * @defaultValue false
+   * Whether it runs while focus is in a text field: `true` always, `false` never, like an undo
+   * that leaves a field's own undo alone, and `"modifier"` only when the keys hold Command,
+   * Control or Option, since other keys typed into a field are text.
+   * @defaultValue "modifier"
    */
-  allowInInput?: boolean
+  allowInInput?: boolean | "modifier"
   /**
    * Whether it runs again while the keys are held down, like `j` moving through a list.
    * @defaultValue false, so it runs once per press
@@ -78,7 +79,9 @@ type ShortcutInfo = {
 }
 
 /**
- * Keys like `"mod+k"`, or a function read on every key press, for keys that change. Nothing turns it off.
+ * Keys like `"mod+k"`, or a function read on every key press, for keys that change. Nothing turns
+ * it off. Several shortcuts for one action go in one string with a space between, like
+ * `"mod+shift+z mod+y"`; hints show the first.
  * @stable
  */
 type ShortcutKeys = string | (() => string | null | undefined)
@@ -106,7 +109,9 @@ function escapesLayerAbove(order: number) {
 
 // The same keys on every platform, to tell conflicting registrations apart.
 function normalize(keys: string) {
-  return ariaKeyshortcuts(keys, true).split("+").sort().join("+")
+  return ariaKeyshortcuts(keys, true)
+    .split(" ")
+    .map((one) => one.split("+").sort().join("+"))
 }
 
 /**
@@ -153,17 +158,18 @@ function createShortcuts() {
     const apple = isApple()
     for (const entry of entries) {
       const keys = keysOf(entry)
-      if (!keys || !matchesShortcut(event, keys, apple)) {
+      const matched = keys && matchedShortcut(event, keys, apple)
+      if (!matched) {
         continue
       }
       context ??= {
         typing: isTypingIn(event.composedPath()[0]),
         blocking: topBlocking(),
       }
+      const allow = entry.options.allowInInput ?? "modifier"
       if (
         context.typing &&
-        !entry.options.allowInInput &&
-        !hasCommandModifier(keys)
+        !(allow === "modifier" ? hasCommandModifier(matched) : allow)
       ) {
         continue
       }
@@ -209,21 +215,21 @@ function createShortcuts() {
       handler: ShortcutHandler,
       options: ShortcutOptions = {}
     ) {
-      const key = typeof keys === "string" ? normalize(keys) : undefined
       // Development builds only, so production skips the scan.
-      const clash =
-        dev &&
-        key !== undefined &&
-        !options.when &&
-        entries.some(
-          (entry) =>
-            typeof entry.keys === "string" &&
-            normalize(entry.keys) === key &&
-            entry.options.scope === options.scope &&
-            entry.options.layer === options.layer &&
-            !entry.options.when
-        )
-      if (clash) {
+      const taken =
+        dev && typeof keys === "string" && !options.when
+          ? normalize(keys).find((key) =>
+              entries.some(
+                (entry) =>
+                  typeof entry.keys === "string" &&
+                  normalize(entry.keys).includes(key) &&
+                  entry.options.scope === options.scope &&
+                  entry.options.layer === options.layer &&
+                  !entry.options.when
+              )
+            )
+          : undefined
+      if (taken) {
         warn(
           `The shortcut "${keys}" is registered twice in the same scope. The newest one wins.`
         )

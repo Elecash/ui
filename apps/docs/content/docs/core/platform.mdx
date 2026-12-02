@@ -91,6 +91,8 @@ formatShortcut("mod+b") // Displays “⌘B” on Apple platforms, “Ctrl+B” 
 ariaKeyshortcuts("mod+b") // "Meta+B" or "Control+B".
 ```
 
+When an action has more than one shortcut, put them in one string with a space between, like `"mod+shift+z mod+y"`. `matchesShortcut` matches either, `formatShortcut` shows the first, and `ariaKeyshortcuts` lists both.
+
 These labels depend on the user's platform. In a primitive, set them in `bind` so the server and initial client render stay consistent:
 
 ```ts
