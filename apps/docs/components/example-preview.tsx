@@ -86,6 +86,45 @@ function ExamplePreview({
     }
   }, [isNear, preload])
 
+  // Holds an example where it was when the reader first touched it, so growing
+  // or shrinking afterwards never recenters it. A new width centers it again.
+  React.useEffect(() => {
+    const element = frame.current
+    if (!element) {
+      return
+    }
+    let width = element.clientWidth
+    const unpin = () => {
+      element.style.justifyContent = ""
+      element.style.paddingTop = ""
+    }
+    const pin = () => {
+      const content = element.firstElementChild as HTMLElement | null
+      if (!content || element.style.paddingTop) {
+        return
+      }
+      const top =
+        content.getBoundingClientRect().top -
+        element.getBoundingClientRect().top -
+        element.clientTop
+      element.style.paddingTop = `${top}px`
+      element.style.justifyContent = "flex-start"
+    }
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth !== width) {
+        width = element.clientWidth
+        unpin()
+      }
+    })
+    observer.observe(element)
+    const events = ["pointerdown", "keydown", "focusin"] as const
+    events.forEach((type) => element.addEventListener(type, pin, true))
+    return () => {
+      observer.disconnect()
+      events.forEach((type) => element.removeEventListener(type, pin, true))
+    }
+  }, [])
+
   // The other frameworks' mounts turn each logged message into an event.
   React.useEffect(() => {
     const element = frame.current

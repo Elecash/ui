@@ -1,0 +1,222 @@
+---
+title: bindLayer
+description: Close a floating element of your own on Escape or an outside press, in the same order as every other popup.
+---
+
+`bindLayer` lets people close a floating element you built yourself the way they close any popup: they press Escape, or press somewhere else. Use it for a details panel that opens over a list, a ring of actions around the pointer, or a toolbar over selected text.
+
+<ComponentExample
+  name="behaviors/layer-details"
+  caption="Press an order to open its details over the list. Press Escape, or anywhere outside the panel, to close it. Press another order to switch to it. With the keyboard, Tab to an order and press Enter."
+/>
+
+## What It Does
+
+You keep whether the element is open in state. `bindLayer` tells you when it should close:
+
+- **Escape.** Escape goes to the topmost open layer, so a menu opened inside yours closes first, and the next Escape closes yours.
+- **Outside presses.** A press outside the element closes it. A press inside a popup opened from yours counts as inside, so choosing from that menu keeps your element open. A finger closes it once the tap ends, so scrolling the page with a finger leaves it open.
+- **One stack.** Your element joins the same stack as the SDK's popups. Menus, popovers and dialogs close in the order they opened, whichever built them.
+- **Modal presses.** A modal layer keeps the press that closed it from reaching the page beneath.
+- **The top layer.** The element can show above dialogs and above ancestors that clip it.
+
+Everything else stays yours: the open state, the role, focus, and placement.
+
+## Use It
+
+Import `bindLayer` from `@ui-sdk/core`. It runs in a slot's `bind` inside a [primitive](../kernel/define-a-primitive), while the element is on the page.
+
+```ts
+import { bindLayer } from "@ui-sdk/core"
+```
+
+### Keep It Open in State
+
+A boolean is enough. The orders list keeps the number of the open order instead, so one panel can show any of them:
+
+```ts
+state: () => ({ open: null as string | null }),
+```
+
+### Bind the Layer
+
+Render the panel only while it's open, with `present`, and bind the layer in `bind`. `bindLayer` returns a cleanup, so return it and the layer leaves the stack when the panel goes:
+
+```ts
+details: slot({
+  present: (state) => state.open !== null,
+  attrs: () => ({ role: "dialog", "aria-label": "Order details" }),
+  bind: (el, { api }) =>
+    bindLayer(el, {
+      contains: (target) => !!api.row()?.contains(target),
+      onDismiss: () => api.close(),
+    }),
+}),
+```
+
+`onDismiss(reason, event)` asks your code to close the layer. The reason is one of these:
+
+| Reason          | When                                                              |
+| --------------- | ----------------------------------------------------------------- |
+| `escape-key`    | Someone pressed Escape, and this is the topmost layer.            |
+| `outside-press` | Someone pressed outside the layer and every layer opened from it. |
+| `window-blur`   | The window lost focus, when you turn on `closeOnBlur`.            |
+
+`contains` counts other elements as inside the layer, usually the trigger that opened it. Without it, pressing the trigger would close the layer as the button goes down and open it again on the click. Here it's the row of the open order, so pressing that row again closes the panel, and pressing any other row switches to it.
+
+### Close It and Return Focus
+
+`onDismiss` only asks. Your `close` sets the state, and [`keepFocus`](./keep-focus) brings focus back to the trigger when it was inside the panel that just went away:
+
+```ts
+close() {
+  const trigger = row()
+  store.set({ open: null })
+  keepFocus(() => trigger)
+},
+```
+
+After a press outside, focus stays on whatever the person pressed, when that takes focus.
+
+## Popups Inside Your Layer
+
+A popup whose trigger sits inside your layer nests under it. Escape closes the nested one first, and pressing inside it doesn't count as outside yours:
+
+<ComponentExample
+  name="behaviors/layer"
+  caption="Open Share, then its access menu. Press Escape once to close the menu and again to close Share. Choosing an access level keeps Share open."
+/>
+
+A second layer of your own, opened from inside the first, closes in the same order.
+
+## Show It Above Everything
+
+Pass `topLayer: true` to put the element in the browser's top layer, above dialogs and outside any `overflow: hidden` ancestor:
+
+```ts
+bindLayer(el, {
+  topLayer: true,
+  contains: (target) => !!api.trigger()?.contains(target),
+  onDismiss: () => api.close(),
+})
+```
+
+The element becomes a manual popover while it's bound, and you place it yourself, for example with [`position`](./position). It also picks up the browser's own popover styles, so reset `inset`, `margin`, `padding`, `border` and `background` in yours. When the browser has no top layer, the element stays where it is in the page. `supportsTopLayer()` tells you which case you're in.
+
+## Keep Presses from Reaching the Page
+
+By default, the press that closes a layer goes on to whatever was under it. Pass `modal: true` and that press only closes the layer: the page beneath doesn't get its click, and focus doesn't move.
+
+```ts
+bindLayer(el, {
+  topLayer: true,
+  modal: true,
+  closeOnBlur: true,
+  onDismiss: (reason) => api.close(reason),
+})
+```
+
+`modal` is about outside presses only. When you also need focus held inside and the rest of the page made inert, use a dialog preset with [`createPopup`](./create-popup).
+
+<ComponentExample
+  name="behaviors/layer-modal"
+  caption="Open the timer and press Count with Modal on, then off. Try Pause while the panel is open: the player stays usable. Switching windows dismisses the panel too."
+/>
+
+## Close When the Window Loses Focus
+
+`closeOnBlur: true` closes the layer when the window loses focus, with the reason `window-blur`. That covers a click into an iframe or a switch to another window, which never reach the page as presses.
+
+## Keep Something Usable Over Every Layer
+
+Some things should keep working whatever opens on top of them, like a toast region, a media player or a chat. `bindPersistentLayer` marks an element that way:
+
+```ts
+import { bindPersistentLayer } from "@ui-sdk/core"
+
+player: slot({ bind: (el) => bindPersistentLayer(el) }),
+```
+
+While it's bound:
+
+- Presses inside the element never dismiss a layer.
+- Modal layers leave it usable instead of making it inert, whether they opened before it or after.
+- If the element is in the top layer, it moves back above each popup that opens later.
+
+It returns a function that undoes all of this, so return it from `bind`. Putting the element in the top layer is up to you.
+
+## Tell a Dismissal from a Choice
+
+`isDismissal(reason)` says whether a reason means the person dismissed a layer rather than chose something in it. It's `true` for `escape-key`, `outside-press`, `focus-out`, `window-blur`, `back` and `swipe`:
+
+```ts
+import { isDismissal } from "@ui-sdk/core"
+
+onClose: (reason) => {
+  setStatus(isDismissal(reason) ? "Dismissed" : "Closed")
+},
+```
+
+It works with the reasons from `bindLayer` and from any popup's `onOpenChange`. A form in a dialog can use it to keep unsaved work when someone presses Escape, while its own Save button still closes it:
+
+```ts
+onOpenChange: (open, details) => {
+  if (!open && isDismissal(details.reason) && dirty) {
+    details.cancel()
+  }
+},
+```
+
+## Examples
+
+### Notifications
+
+A bell in an app's header opens a notifications panel with `topLayer`, placed below the bell with [`position`](./position). Each notification has its own Menu. The menus nest under the panel, so Escape closes a menu, then the panel, and choosing from a menu keeps the panel open.
+
+<ComponentExample
+  name="behaviors/layer-stack"
+  caption="Press the bell, then a notification's options button. Press Escape once to close the menu and again to close the panel. Mark a notification as read and the panel stays open."
+/>
+
+### Support Chat
+
+A chat stays usable while a modal dialog is open on the same page. The chat is bound with `bindPersistentLayer`, so the dialog leaves it out when it makes the page inert, and typing or pressing Send in it doesn't dismiss the dialog. When the dialog closes, `isDismissal` tells a dismissal apart from a choice of Cancel or Delete.
+
+<ComponentExample
+  name="behaviors/layer-support"
+  caption="Press Delete Workspace, then type a message in the chat and send it. The dialog stays open. Close it with Escape, then with Cancel, and the console says how it closed."
+/>
+
+## Keyboard
+
+| Key    | What It Does                                                                  |
+| ------ | ----------------------------------------------------------------------------- |
+| Escape | Asks the topmost open layer to close. Another Escape reaches the one beneath. |
+
+An Escape that ends a text composition, like picking a candidate in a Japanese input method, stays with the composition. Tab and the arrow keys are yours.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/platform/bind-layer.ts"
+  name="BindLayerOptions"
+  type="NonNullable<Parameters<typeof bindLayer>[1]>"
+  events={false}
+  examples={{
+    onDismiss: "Bind the Layer",
+    contains: "Bind the Layer",
+    topLayer: "Show It Above Everything",
+    modal: "Keep Presses from Reaching the Page",
+    closeOnBlur: "Close When the Window Loses Focus",
+  }}
+/>
+
+### Functions
+
+| Function                  | What It Does                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `bindLayer(el, options)`  | Adds the element to the layer stack. Returns a cleanup that takes it out.     |
+| `bindPersistentLayer(el)` | Keeps the element usable over every layer. Returns a function that undoes it. |
+| `isDismissal(reason)`     | Whether a close reason is a dismissal, like Escape or an outside press.       |

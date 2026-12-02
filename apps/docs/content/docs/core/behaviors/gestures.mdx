@@ -1,0 +1,237 @@
+---
+title: Gestures
+description: Turn a drag into a throw, a spring, a stretch past an edge, or a direction.
+---
+
+The gesture functions turn pointer movement into motion that feels physical: a bottom sheet you flick open, a list you pull down to refresh, a radial menu you open with a stroke. They measure how fast a pointer was going, how far a throw would carry, how a spring settles, how hard an edge pulls back, and which way a stroke points.
+
+<ComponentExample
+  name="behaviors/gesture-sheet"
+  caption="Drag the sheet up by its top and let go, then try a quick flick: a flick carries farther than a slow drag. Pull past the top or bottom and it resists. Tap the top to open it halfway, or to close it. Focus the handle and press Up, Down, Home or End to change its size."
+/>
+
+## What It Does
+
+You keep the position in state and run the animation frames. The gesture functions answer the questions in between:
+
+- **Speed.** `createVelocityTracker` reads how fast the pointer moved just before it let go. A pointer that stopped first reads 0, so holding still never counts as a flick.
+- **Throws.** `projectDistance` says how far that speed would carry something as it slows down, so you can pick where it comes to rest.
+- **Springs.** `solveSpring` gives the position and speed of a spring at any moment, settling with or without a bounce.
+- **Resistance.** `rubberBand` makes a pull past an edge move less the farther it goes.
+- **Direction.** `sectorOf` turns a stroke into one of a few equal wedges, for radial menus and swipes that mean different things in different directions.
+
+Each one is plain math that takes numbers and returns numbers, so you call it from your own pointer handlers and animation loop. The same math moves the Drawer and the Carousel.
+
+## Use It
+
+Import the functions from `@ui-sdk/core/gesture`. It's an entry of its own, so a page that never imports it doesn't load it:
+
+```ts
+import {
+  createVelocityTracker,
+  projectDistance,
+  rubberBand,
+  sectorOf,
+  solveSpring,
+} from "@ui-sdk/core/gesture"
+```
+
+These steps build the fan control below: a thumb you throw along a track, which settles on one of four speeds.
+
+### Keep the Position in State
+
+Keep the value people choose, and a second field for where the thumb is while it moves. Start it at `null`, and list it in `live` so a drag doesn't render your component on every frame:
+
+```ts
+state: (): FanState => ({ speed: 0, offset: null }),
+live: ["offset"],
+```
+
+The thumb's slot reads `offset` while it's set, and the speed otherwise.
+
+### Track the Pointer
+
+Follow the pointer with [`bindDrag`](./bind-drag), and record its position on every move. Make the tracker once, and call `reset()` at the start of each gesture so it starts fresh:
+
+```ts
+const tracker = createVelocityTracker()
+
+tracker.reset()
+stop = bindDrag(thumb, event, {
+  onMove: ({ x, event: move }) => {
+    tracker.add(move.timeStamp, x)
+    store.set({ offset: from + (x - event.clientX) / span })
+  },
+  onEnd: (end) => settle(end),
+})
+```
+
+Here, `from` is where the thumb started and `span` is the length of the track, so `offset` is a fraction of the track. `settle` is your own function, and the next steps fill it in. `add(time, position)` takes a sample along one axis. Use the event's `timeStamp`, so the time matches when the move really happened. Track x and y with one tracker each.
+
+### Read the Speed on Release
+
+When the pointer lets go, `settle` gets the release event. Ask for the speed at that moment:
+
+```ts
+const speed = tracker.velocity(end.timeStamp)
+```
+
+`velocity(time)` returns pixels per millisecond, positive when the position was growing. It fits a curve through the last 70 milliseconds of samples, so one jittery move doesn't throw it off. If the newest sample is older than 40 milliseconds, the pointer had stopped, and it returns 0.
+
+## Throw It Farther
+
+`projectDistance` estimates how far a speed would carry an object as it slows down. Add it to where the pointer let go, then settle on the resting place nearest that point:
+
+```ts
+const target = x + projectDistance(speed, 0.994)
+```
+
+The second argument is how much speed is left after each millisecond. A rate of 0.998 glides like a scrolling page: a release at 1 pixel per millisecond travels 499 pixels. A rate of 0.99 stops sooner, after 99 pixels.
+
+<ComponentExample
+  name="behaviors/gestures"
+  caption="Drag the fan control slowly, then try a quick flick. A faster release travels farther. Left and Right also change the speed."
+/>
+
+## Settle with a Spring
+
+To glide onto a target, create a spring and read its position each frame:
+
+```ts
+const spring = solveSpring(0.4, 0.8, x - target, speed)
+const position = target + spring.position(elapsedMilliseconds)
+```
+
+The first argument is the response in seconds: how long one swing would take without damping. The second is the damping ratio: `1` settles without overshooting, and a lower value bounces. The last two are where it starts, as a distance from the target, and how fast it's already going. Pass the release speed there and the motion carries on smoothly from the throw.
+
+`position(t)` and `velocity(t)` take elapsed milliseconds. Any unit works for the distance, as long as the speed is in that unit per millisecond. The fan works in fractions of its track.
+
+An underdamped spring passes through the target at speed, so check both values before you stop the loop. Here, `start` is when the release happened and `frame` keeps the pending frame. Multiplying by `span` turns the fan's fractions back into pixels, so it stops within half a pixel of the target:
+
+```ts
+const tick = () => {
+  const t = performance.now() - start
+  if (
+    Math.abs(spring.position(t) * span) < 0.5 &&
+    Math.abs(spring.velocity(t) * span) < 0.02
+  ) {
+    return store.set({ offset: null })
+  }
+  store.set({ offset: target + spring.position(t) })
+  frame = requestAnimationFrame(tick)
+}
+```
+
+Cancel the frame when a new drag starts or the component goes away. Someone who prefers reduced motion should get the end at once: check `matchMedia("(prefers-reduced-motion: reduce)")` and skip the spring.
+
+## Resist Past an Edge
+
+`rubberBand` makes a pull resist more the farther it goes past an edge. Pass how far past the edge the pointer is, and a size for the stretch:
+
+```ts
+const offset = rubberBand(distancePastEdge, list.clientHeight)
+```
+
+<ComponentExample
+  name="behaviors/gesture-band"
+  caption="Pull the inbox down far enough to refresh, then release. Try a short pull held still before release; it returns without refreshing. Refresh also works by button."
+/>
+
+The result grows toward the size you pass and never reaches it. A distance of 0 or less gives 0. A larger size gives a looser band, and a smaller one a stiffer band. The bottom sheet on this page uses 40 pixels, so the sheet barely moves past its open and closed positions. An optional third argument sets how quickly it stiffens, 0.55 unless you pass one.
+
+The inbox shows why the tracker reads a resting pointer as 0. A short pull held still before release reads 0 pixels per millisecond, so only a real flick, or a pull past the threshold, refreshes.
+
+## Pick a Direction
+
+`sectorOf` turns a stroke into a numbered wedge. Pass how far the pointer moved from where it started, and how many wedges there are. With four, zero is up, then right, down and left:
+
+```ts
+const index = sectorOf(dx, dy, 4) // -1 near the center
+```
+
+<ComponentExample
+  name="behaviors/gesture-sector"
+  caption="Drag from the center toward a reaction and release to choose it. A short stroke chooses nothing. You can also click a reaction directly."
+/>
+
+Each wedge is centered on its direction and counts clockwise from the top. Within the `deadZone`, `sectorOf` returns `-1`, so a stroke too short to point anywhere chooses nothing. The default is 18 pixels. Check for `-1` before you use the index. Pass a `start` offset, measured in turns, to rotate the wedges:
+
+```ts
+sectorOf(dx, dy, 6, { deadZone: 24, start: 1 / 12 })
+```
+
+## Tune the Tracker
+
+`createVelocityTracker` takes options for unusual input:
+
+```ts
+const tracker = createVelocityTracker({ maxSpeed: 3, staleAfter: 60 })
+```
+
+`maxSpeed` caps the speed it reads, in pixels per millisecond either way, so one wild flick can't send a sheet flying. `staleAfter` is how long the pointer can rest before it counts as stopped. `horizon` is how far back samples count, and `capacity` is how many it keeps. A sample with the same time as the previous one, or an earlier time, is ignored.
+
+## Give Every Gesture Another Way
+
+A gesture is a shortcut. Give each one a second way that works from the keyboard and with assistive technology, as the examples on this page do:
+
+- The sheet's handle is a slider. Up and Down change its size, and the same spring runs.
+- The activity list has a **Refresh** button that plays the same pull.
+- The board's radial menu opens with Enter, and the arrow keys go around it.
+
+## Examples
+
+### Pull to Refresh
+
+A team activity feed. The pull starts only when the list is scrolled to the top, and `rubberBand` stretches it against the list's height. Let go past 56 pixels and a spring holds the list open while it loads, then a second spring closes it. Screen readers hear how many updates arrived.
+
+<ComponentExample
+  name="behaviors/gesture-refresh"
+  caption="Pull the list down until the arrow turns, then let go to load new activity. A short pull springs back. Scroll down first and the pull stays off. The Refresh button does the same from the keyboard."
+/>
+
+On a touchscreen, the list sets `touch-action: pan-x pan-down` while it's at the top, so a finger pulling down reaches your handler and a finger pushing up still scrolls.
+
+### Radial Menu
+
+A board where a press opens a menu of six things to add, centered on the pointer. `sectorOf` with a `deadZone` of 24 picks the wedge the stroke points into, and letting go adds that item under the menu. A press without a stroke leaves the menu open to click.
+
+<ComponentExample
+  name="behaviors/gesture-radial"
+  caption="Press anywhere on the board and drag toward an item, then let go to add it there. Focus the board and press Enter to open the menu, the arrow keys to go around it, Enter to add and Escape to close."
+/>
+
+The menu measures the stroke from where the press began. Near an edge, the menu moves inward to fit, so a press there still points nowhere until the pointer moves.
+
+## API Reference
+
+### createVelocityTracker
+
+`createVelocityTracker(options)` returns a tracker for one axis.
+
+<TypeTable
+  path="../../packages/core/src/foundation/motion/velocity.ts"
+  name="VelocityTrackerOptions"
+  type="NonNullable<Parameters<typeof createVelocityTracker>[0]>"
+  events={false}
+  examples={{
+    maxSpeed: "Tune the Tracker",
+    staleAfter: "Tune the Tracker",
+    horizon: "Tune the Tracker",
+    capacity: "Tune the Tracker",
+  }}
+/>
+
+| Method                | What It Does                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `add(time, position)` | Adds a sample: the position along the axis at `time`, in milliseconds.                  |
+| `velocity(time)`      | The speed at `time`, in pixels per millisecond, or 0 when the newest sample is too old. |
+| `reset()`             | Forgets every sample, so the next gesture starts fresh.                                 |
+
+### Functions
+
+| Function                                                      | What It Does                                                                                                   |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `projectDistance(velocity, rate)`                             | How far something thrown at `velocity` travels before it stops, slowing by `rate` each millisecond.            |
+| `solveSpring(response, dampingRatio, displacement, velocity)` | A spring with `position(t)` and `velocity(t)`, `t` in milliseconds, measured from its target.                  |
+| `rubberBand(overshoot, dimension, coefficient)`               | How far a pull of `overshoot` past an edge shows. Approaches `dimension`. `coefficient` defaults to 0.55.      |
+| `sectorOf(dx, dy, count, options)`                            | The wedge from 0 to `count - 1` a stroke points into, or `-1` inside `deadZone`. Takes `deadZone` and `start`. |

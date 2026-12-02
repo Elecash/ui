@@ -1,0 +1,410 @@
+---
+title: createVirtualizer
+description: Render only the rows in view, so a list of any length stays fast.
+---
+
+`createVirtualizer` lets people scroll through lists far longer than a page could hold: a contact list with thousands of names, a server log, every frame of a film. It works out which rows are in view and where each one goes, so you render a few dozen elements however long the list is.
+
+<ComponentExample
+  name="behaviors/virtualizer-contacts"
+  caption="Scroll the contacts, or click a letter on the right and drag along the letters to jump. Focus the list to move with the arrow keys, Page Up, Page Down, Home and End, or type a letter. Enter or a click picks a contact."
+/>
+
+## What It Does
+
+You keep the list's data. `createVirtualizer` tells you which rows to render and where to place them:
+
+- **Rows in view.** It reads the scroller's position and size on every scroll and resize, and returns the rows in view with a few more past each edge.
+- **A full scrollbar.** It adds up every row's size, so the box the rows sit in is as tall as the whole list and the scrollbar matches it.
+- **Rows of any size.** Each row starts at an estimated size and is measured once it renders. The rows after it move to fit, and the list stays still when a row above the view changes size.
+- **Jumping.** It scrolls any row into view, rendered or not.
+- **Loading more.** It asks for the next page as the end of the list comes into view.
+- **Find in page.** The browser's find in page can find every row, including the ones that aren't rendered.
+
+## Use It
+
+Import `createVirtualizer` from `@ui-sdk/core`. It takes only options, so it works on its own or in a [primitive](../kernel/define-a-primitive)'s `api`.
+
+### Create the Virtualizer
+
+Start with the number of rows and an estimated size in pixels:
+
+```ts
+import { createVirtualizer } from "@ui-sdk/core"
+
+const virtual = createVirtualizer({
+  count: () => entries.length,
+  estimate: () => 32,
+})
+```
+
+`count` is read on every update, so the list can grow. `estimate` receives the row's index, so different kinds of rows can start at different sizes. A close guess keeps the scrollbar steady. The contact list on top returns 28 for a letter's heading and 48 for a contact, the sizes its styles give them, so none of its rows need measuring.
+
+### Connect the Scroller
+
+Once the scroller mounts, connect it and subscribe to changes:
+
+```ts
+const disconnect = virtual.connect(scroller)
+const unsubscribe = virtual.subscribe(render)
+```
+
+`connect` reads the scroller on every scroll and resize. `subscribe` calls `render` whenever the rows to render change. Call `disconnect()` and `unsubscribe()` when the view unmounts.
+
+In a primitive, return `virtual.connect(el)` from the scroller slot's `bind`, and copy the rows into state from `subscribe`:
+
+```ts
+api: (context) => {
+  const virtual = createVirtualizer({
+    count: () => entries.length,
+    estimate: () => 32,
+  })
+  context.onDestroy(
+    virtual.subscribe(() =>
+      context.store.set({ items: virtual.items(), size: virtual.size() })
+    )
+  )
+  return { virtual }
+},
+```
+
+```ts
+scroller: slot({
+  attrs: () => ({ tabindex: "0", style: css({ overflow: "auto" }) }),
+  bind: (el, { api }) => api.virtual.connect(el),
+}),
+```
+
+### Render the Rows
+
+Render `virtual.items()` inside a relatively positioned box `virtual.size()` pixels tall. Each item gives you its `index`, `key`, `start` and `size`. Position its element absolutely at `start`, and leave the full-height box to provide the scrollbar:
+
+```ts
+body: slot({
+  attrs: (state) => ({
+    role: "list",
+    style: css({ position: "relative", height: `${state.size}px` }),
+  }),
+}),
+row: slot<{ value: string; index: number; start: number }>({
+  props: { value: "string", index: "number", start: "number" },
+  attrs: (state, { props }) => ({
+    role: "listitem",
+    "aria-setsize": String(entries.length),
+    "aria-posinset": String(props.index + 1),
+    style: css({
+      position: "absolute",
+      top: "0",
+      left: "0",
+      right: "0",
+      transform: `translateY(${props.start}px)`,
+    }),
+  }),
+}),
+```
+
+<ComponentExample
+  name="behaviors/virtualizer"
+  caption="Scroll through the ledger. The count shows how few of its 10,000 rows are rendered at once."
+/>
+
+`items()` returns the same array until its contents change, so it works with subscriptions such as React's `useSyncExternalStore`. Give each row `aria-setsize` and `aria-posinset`, or use `aria-rowcount` and `aria-rowindex` for a grid, so assistive technology can tell where it sits in the full list.
+
+Call `virtual.refresh()` after the row count or order changes without a scroll.
+
+## Rows of Any Height
+
+For rows that wrap, estimate their height first and measure them after rendering. Give each row a stable data `key` so its measured size follows it when you sort or filter:
+
+```ts
+const virtual = createVirtualizer({
+  count: () => notes.length,
+  key: (index) => notes[index].id,
+  estimate: () => 52,
+  overscan: 2,
+})
+```
+
+In the row slot, return the measurement cleanup:
+
+```ts
+bind: (el, { api, props }) => api.virtual.measure(props.index, el),
+```
+
+`measure` also observes later size changes. Keep each measurement binding with its index: a slot's `bind` runs once per element, so this demo keys the rendered rows by index while the virtualizer tracks sizes by data key.
+
+<ComponentExample
+  name="behaviors/virtualizer-measure"
+  caption="Scroll through the notes, then try Newest First and Larger Text. Row positions adjust to their measured heights."
+/>
+
+Call `virtual.reset()` to forget every measured size after a change that affects every row, such as a new text size. `overscan` keeps a few extra rows beyond each edge, so a fast scroll or Tab doesn't show a gap. It defaults to 4. Fixed-height rows can skip measurement.
+
+## Jump to a Row
+
+Use `scrollToIndex` to bring a row into view. Indexes start at zero:
+
+```ts
+virtual.scrollToIndex(49, { align: "center" })
+virtual.scrollToIndex(79)
+```
+
+`align` can be `"start"`, `"center"`, `"end"` or `"auto"`. The default, `"auto"`, scrolls only far enough to show the row. `behavior` goes to the browser's `scrollTo`, so `"smooth"` animates the scroll. Without it, the scroller's CSS `scroll-behavior` decides. Each letter beside the contact list calls `scrollToIndex` with `align: "start"`, which puts the letter's heading at the top.
+
+<ComponentExample
+  name="behaviors/virtualizer-jump"
+  caption="Try Center 50 and Last. Near the end, more contacts load. Click a contact and scroll away; its focused element stays rendered."
+/>
+
+## Leave Room for a Sticky Header
+
+A header inside the scroller sits above the first row. Set `scrollMargin` to its height, so the virtualizer knows the rows start below it. It then picks the rows in view correctly, and `scrollToIndex` puts a row under the header rather than behind it:
+
+```ts
+scrollMargin: 32,
+```
+
+The [server log](#server-log) keeps its column header in the scroller this way.
+
+## Keep a Row Rendered
+
+`keep` returns indexes that stay rendered wherever the scroller is, such as the row holding focus. Without it, scrolling the focused row away would remove it, and focus would drop to the page:
+
+```ts
+keep: () => (focusedIndex === null ? [] : [focusedIndex]),
+```
+
+The contact list on top keeps its highlighted contact, which the list points `aria-activedescendant` at.
+
+## Load More at the End
+
+Provide `onEnd` to load the next page, and optionally `endThreshold`:
+
+```ts
+onEnd: () => loadMore(),
+endThreshold: 5,
+```
+
+`onEnd` runs when the rows in view come within `endThreshold` rows of the last one, 10 unless you set it. It runs once per row count, so it doesn't ask again before the list grows. After loading, update the count and call `refresh()`. The contacts in [Jump to a Row](#jump-to-a-row) load more this way as you near the end.
+
+## Scroll Sideways
+
+For a horizontal list, set `horizontal: true`:
+
+```ts
+const virtual = createVirtualizer({
+  count: () => 365,
+  estimate: () => 56,
+  horizontal: true,
+})
+```
+
+Now `start` and `size` describe horizontal positions. Use a spacer `virtual.size()` pixels wide and position items with `translateX`.
+
+<ComponentExample
+  name="behaviors/virtualizer-horizontal"
+  caption="Scroll sideways through the days. Only the visible days and a few nearby ones are rendered."
+/>
+
+## Find in Page
+
+Find in page (⌘F, or Ctrl+F) sees only the rows a virtualizer renders. Give it the text of each row with `findable`, and connect with the findable layers, so it finds every row and the list scrolls to the one it matched:
+
+```ts
+const virtual = createVirtualizer({
+  count: () => invoices.length,
+  estimate: () => 36,
+  findable: (index) => [invoices[index].id, invoices[index].customer],
+})
+
+virtual.connect(scroller, { findable: true })
+```
+
+Keep `findable` the text the row shows, so a row is found the same rendered or not. Pass only the text worth finding, like a title rather than a timestamp.
+
+Then render that text through `findableText`, one empty element per piece, from its ref:
+
+<FrameworkContent value="react">
+
+```tsx
+<span ref={(el) => virtual.findableText(item.index, el, 0)} />
+<span ref={(el) => virtual.findableText(item.index, el, 1)} />
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```vue
+<span
+  :ref="(el) => virtual.findableText(item.index, el as HTMLElement | null, 0)"
+/>
+<span
+  :ref="(el) => virtual.findableText(item.index, el as HTMLElement | null, 1)"
+/>
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```svelte
+<span {@attach (el) => virtual.findableText(item.index, el, 0)}></span>
+<span {@attach (el) => virtual.findableText(item.index, el, 1)}></span>
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```tsx
+<span ref={(el) => virtual.findableText(item.index, el, 0)} />
+<span ref={(el) => virtual.findableText(item.index, el, 1)} />
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+const [idText, customerText] = row.querySelectorAll("span")
+const off = [
+  virtual.findableText(index, idText, 0),
+  virtual.findableText(index, customerText, 1),
+]
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+A directive hands `findableText` its element:
+
+```ts
+import { Directive, effect, ElementRef, inject, input } from "@angular/core"
+
+@Directive({ selector: "[appFindableText]" })
+export class FindableText {
+  readonly index = input.required<number>()
+  readonly part = input(0)
+
+  constructor() {
+    const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+    effect((onCleanup) =>
+      onCleanup(virtual.findableText(this.index(), el, this.part()))
+    )
+  }
+}
+```
+
+```angular-html
+<span appFindableText [index]="item.index"></span>
+<span appFindableText [index]="item.index" [part]="1"></span>
+```
+
+</FrameworkContent>
+
+A row that leaves `items()` gives its text back on its own, so frameworks that call a ref with `null` instead of running what it returned work the same.
+
+The element holds the very text find in page searches, so the browser highlights the match in the row itself, in the row's own styles, and counts it once. `part`, the last argument, picks the piece when `findable` returns several.
+
+<ComponentExample
+  name="behaviors/virtualizer-find"
+  caption="Press ⌘F or Ctrl+F and search for Acme. The find bar counts every Acme invoice, rendered or not; press Enter to step through them, and the list scrolls to each one."
+/>
+
+### Mark the Row It Found
+
+The row find in page matched is `found` in `items()` until the next match, until it scrolls away, or until someone presses or types in the list. A row that renders its text without `findableText` still scrolls into view, but the browser's highlight can't show on it, so mark it yourself:
+
+```tsx
+<div data-found={item.found ? "" : undefined}>
+```
+
+Then give `[data-found]` a background in your styles.
+
+### How It Works
+
+The findable layers are two elements that take no space, one at the start of the scroller and one at its end. They hold a stand-in for every row that isn't rendered: an element with just the row's text, `hidden="until-found"`, which find in page can search and nothing renders.
+
+1. **Order:** find in page steps through matches in page order, so the stand-ins of the rows above the ones in view sit in the first layer, and the rest in the last. Rendered rows have no stand-in in the page, so their text is found once, where it shows.
+2. **A match** fires the stand-in's `beforematch` before the browser scrolls to it. The list scrolls to the row first and renders it, with the stand-in lying clear over the row, so the browser's own scroll has nothing to do.
+3. **On the next frame,** the matched text moves into the row's `findableText` elements, so the browser's highlight shows there and the find bar's Enter continues with the rows after it. A row without them takes the clear stand-in instead, and the find bar counts it twice until it scrolls away.
+4. **Groups of stand-ins** are hidden until found too, so the browser skips style and layout for all of them until one matches.
+
+Each row costs a stand-in and a text node per piece, with a space between pieces: two DOM nodes for a single string, four for two pieces. They cost almost no layout, since the browser lays out only the groups. Call `virtual.refresh()` after the rows change: it updates only the text that changed, in place, and rebuilds the stand-ins only when the count changes.
+
+The stand-ins' code loads the first time a list connects with `findable`, so lists without it don't download it.
+
+Browsers without `hidden="until-found"` don't get the layers, and find in page sees only the rows on screen, as without `findable`; `supportsHiddenUntilFound()` tells you. Closed tabs, accordions, collapsibles, trees and navigation menus are findable the same way, through their `hiddenUntilFound` option or [`bindFindable`](./bind-panel), and a list inside a closed panel opens the panel first.
+
+## Examples
+
+### Server Log
+
+A log of 5,000 lines whose messages wrap and whose errors carry a stack trace. Each line is measured, and `key` follows a line's measured size through the filter. The column header is sticky, so `scrollMargin` starts the rows below it. Turning **Wrap Lines** off or on calls `reset()`, since every line changes height at once, then `scrollToIndex` with `align: "start"` brings back the line that was on top.
+
+<ComponentExample
+  name="behaviors/virtualizer-logs"
+  caption="Scroll the log, or focus it and use the arrow keys and Page Down. Switch to Errors to see the stack traces, then turn Wrap Lines off and on. Every line still sits right below the one before it, and the line on top stays in place."
+/>
+
+### Filmstrip
+
+A ninety-minute film with a frame for every second, 5,400 in all. `horizontal: true` lays the frames out sideways, and the strip turns the mouse wheel into a sideways scroll. The keys move the chosen frame with `scrollToIndex`, `keep` holds it in the page, and the scene buttons center the first frame of a scene with `align: "center"`.
+
+<ComponentExample
+  name="behaviors/virtualizer-frames"
+  caption="Scroll the strip and click a frame to show it. Focus the strip and use Left and Right, add Shift to move ten frames, or use Page Up, Page Down, Home and End. The arrows by the title jump a scene."
+/>
+
+## Keyboard
+
+`createVirtualizer` adds no keys. A scroller with `tabindex="0"` scrolls with the arrow keys, Page Up, Page Down, Home and End, the way the server log does.
+
+To move through rows one at a time, keep focus on the scroller and point `aria-activedescendant` at the highlighted row, as the contact list and the filmstrip do. Your `keydown` moves the highlight by index and calls `scrollToIndex`, and `keep` holds the highlighted row in the page so the reference always finds it.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/lists/virtualizer.ts"
+  name="VirtualizerOptions"
+  events={false}
+  examples={{
+    count: "Create the Virtualizer",
+    estimate: "Create the Virtualizer",
+    key: "Rows of Any Height",
+    overscan: "Rows of Any Height",
+    horizontal: "Scroll Sideways",
+    scrollMargin: "Leave Room for a Sticky Header",
+    keep: "Keep a Row Rendered",
+    onEnd: "Load More at the End",
+    endThreshold: "Load More at the End",
+    findable: "Find in Page",
+  }}
+/>
+
+### Methods
+
+`createVirtualizer` returns these methods.
+
+| Method                           | What It Does                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `items()`                        | The rows to render now, in order. The same array until something changes.                                                       |
+| `size()`                         | The height of every row together, or the width when `horizontal`, for the box the rows sit in.                                  |
+| `subscribe(listener)`            | Calls `listener` whenever `items()` changes. Returns a function that stops it.                                                  |
+| `connect(el, options?)`          | Reads the scroller on every scroll and resize. `{ findable: true }` adds the findable layers. Returns a function that stops it. |
+| `measure(index, el)`             | Measures a rendered row, now and whenever it resizes. Returns a function that stops it.                                         |
+| `scrollToIndex(index, options?)` | Scrolls so a row shows, with `align` and `behavior`.                                                                            |
+| `refresh()`                      | Reads the list again after its rows change without a scroll. Find in page sees the new text.                                    |
+| `reset()`                        | Forgets every measured size, then refreshes.                                                                                    |
+| `findableText(index, el, part?)` | Renders a piece of a row's `findable` text into an empty element. Returns a function that gives it back.                        |
+
+### Items
+
+Each item in `items()` describes one row to render.
+
+| Field   | What It Is                                                                       |
+| ------- | -------------------------------------------------------------------------------- |
+| `index` | The row's position in the list, from zero.                                       |
+| `key`   | The row's `key`, or its index as a string without one.                           |
+| `start` | Where the row starts along the scroller, in pixels, not counting `scrollMargin`. |
+| `size`  | The row's measured size, or its estimate before it's measured.                   |
+| `found` | `true` on the row find in page matched last.                                     |

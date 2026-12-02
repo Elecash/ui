@@ -1,0 +1,329 @@
+---
+title: createMove
+description: Drag items anywhere on a surface, or nudge them with the keyboard.
+---
+
+`createMove` lets people place things wherever they like: notes on a board, tables on a floor plan, icons on a desktop. They drag an item with a mouse, finger, or pen, or focus it and nudge it with the keyboard.
+
+<ComponentExample
+  name="behaviors/move-board"
+  caption="Drag a note to rearrange the board. Focus a note and hold Alt with an arrow key to nudge it. Plain arrows move between notes."
+/>
+
+## What It Does
+
+You keep each item's position in state. `createMove` changes those positions for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels, so a click stays a click. Escape puts everything back.
+- **Keyboard.** Alt with an arrow key nudges the focused item one step. Add Shift for a larger step.
+- **One change per move.** While someone drags, the item follows the pointer without rendering your component. Your callback hears about the new position once, on drop.
+- **Announcements.** Screen readers hear where the item landed.
+- **Rules.** A grid to land on, edges to line up with, an area to stay inside, items that stay put, and groups that move together are each one option.
+
+## Use It
+
+Import `createMove` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep Positions in State
+
+Positions are a record of points, one for each item. Add a second field for the drag in progress, and start it at `null`:
+
+```ts
+type StickersState = {
+  positions: Record<string, MovePoint>
+  moving: MoveDraft | null
+}
+```
+
+A `MovePoint` is `{ x, y }` in the units you position with, usually CSS pixels.
+
+### Add the Behavior
+
+Call `createMove` in `api` and tell it which fields to use. `set` is how it asks for new positions, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+live: ["moving"],
+api: (context) => {
+  const change = createChange(context)
+  return {
+    move: createMove(context, {
+      key: "positions",
+      draft: "moving",
+      set: (value, details) => change("positions", value, details),
+    }),
+  }
+},
+```
+
+Listing `moving` in `live` is what keeps a drag from rendering your component on every pointer move.
+
+### Connect the Item
+
+The item's slot places itself from the saved position. The `live` binding adds the drag offset on top, and the two event handlers hand the pointer and the keyboard to the behavior:
+
+```ts
+sticker: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, { key }) => ({
+    tabindex: "0",
+    style: css({
+      position: "absolute",
+      left: `${state.positions[key].x}px`,
+      top: `${state.positions[key].y}px`,
+      "touch-action": "none",
+    }),
+  }),
+  live: live((state, { api, key }) => ({
+    "data-dragging": api.move.dragging(state, key) ? "" : undefined,
+    style: api.move.style(state, key),
+  })),
+  on: {
+    keydown: (event, { api, key }) => api.move.keydown(event, key),
+    pointerdown: (event, { el, api, key }) =>
+      api.move.pointerdown(event, key, el!),
+  },
+}),
+```
+
+Render the item inside a container with `position: relative`, and give it an accessible name. `touch-action: none` lets a finger drag the item instead of scrolling the page.
+
+<ComponentExample
+  name="behaviors/move"
+  caption="Drag a sticker, or focus it and press Alt with an arrow to move it 4 pixels. Add Shift to move ten times as far. Escape during a drag puts it back."
+/>
+
+During a drag, `move.style` returns a `translate` for the item, along with `--move-x` and `--move-y` if your styles want the offset. `move.dragging` tells you which items are in the air, which the example uses to lift the sticker's shadow.
+
+`keydown` returns `true` when it handled the key. That makes it easy to share the arrow keys with another behavior. The stickers use plain arrows to walk between items with [spatial focus](./spatial-move):
+
+```ts
+keydown: (event, { el, api, key }) =>
+  api.move.keydown(event, key) || api.roving.keydown(event, el!),
+```
+
+## Snap to a Grid
+
+Pass `step` to choose the grid a dropped item lands on. It's also how far Alt with an arrow moves:
+
+```ts
+step: () => 8,
+largeStep: () => 40,
+```
+
+`step` is 1 by default. `largeStep` is the distance for Alt with Shift, ten steps unless you set it. The item follows the pointer freely while it's dragged and settles on the grid when it's dropped.
+
+## Snap to What's Near
+
+`step` puts a drop on a grid. To line an item up with something else while it moves, like another item's edge, pass `snap`. It runs on every step of a drag with the offset from where the drag started, and returns the offset to use:
+
+```ts
+snap: ({ dx, dy }, { keys, event }) => {
+  const pull = event.altKey ? undefined : nearestEdge(keys[0], dx)
+  return pull
+    ? {
+        dx: dx + pull.shift,
+        dy,
+        guides: [{ x1: pull.at, y1: 0, x2: pull.at, y2: 176 }],
+      }
+    : { dx, dy }
+},
+```
+
+Here, `nearestEdge` is your own function. It looks at the other items and says how far the dragged one is from lining up, and where. `event` is the pointer move, so a held key can turn snapping off.
+
+Whatever you return in `guides` comes back on the draft while the drag holds it. Each guide is a line from `x1, y1` to `x2, y2` in the units your positions use, so a slot can draw it:
+
+```ts
+guide: slot({
+  live: live((state) => {
+    const [line] = state.moving?.guides ?? []
+    return {
+      hidden: line ? undefined : "",
+      style:
+        line &&
+        css({
+          left: `${line.x1}px`,
+          top: `${line.y1}px`,
+          height: `${line.y2 - line.y1}px`,
+        }),
+    }
+  }),
+}),
+```
+
+<ComponentExample
+  name="behaviors/move-snap"
+  caption="Drag a widget near another one. It lines up with the other's edges and middle, and a line shows what it lined up with. Hold Alt to place it freely."
+/>
+
+`snap` shapes pointer drags. Arrow keys still move by `step`, and a drop still lands on `step` and inside `bounds`.
+
+## Stay Inside an Area
+
+`bounds` keeps positions inside a box. Positions are the item's top left corner, so subtract the item's size from the far edges:
+
+```ts
+bounds: () => ({ minX: 0, minY: 0, maxX: 264, maxY: 144 }),
+```
+
+`bounds` receives the item's key, so each item can have its own box. An item can be dragged past the edge, and comes back inside when it's dropped.
+
+## Move Several at Once
+
+Add `group` to move a selection together. It receives the pressed item's key and returns every key that travels with it:
+
+```ts
+group: (key) => {
+  const { selected } = context.store.get()
+  return selected.includes(key) ? selected : [key]
+},
+```
+
+<ComponentExample
+  name="behaviors/move-group"
+  caption="Click a note to select it, or Shift-click to add one. Drag a selected note to move the group. Alt with an arrow nudges it 20 pixels; the pinned note stays put."
+/>
+
+Select on `pointerdown`, before you call `move.pointerdown`, and keep the selection when the pressed item is already in it. The whole group commits in one change.
+
+## Keep an Item in Place
+
+`disabled` turns moving off for an item. It ignores the pointer and the keyboard, and stays behind when its group moves:
+
+```ts
+disabled: (key) => key === "ship",
+```
+
+## Move on a Zoomed Surface
+
+When the surface is scaled, tell the behavior how many screen pixels one unit takes. The item then keeps up with the pointer at any zoom:
+
+```ts
+scale: () => context.store.get().zoom,
+```
+
+<ComponentExample
+  name="behaviors/move-zoom"
+  caption="Change the zoom, then drag a shape. Use the buttons to move the circle without dragging."
+/>
+
+For a surface people can pan and zoom, pair this with [`createViewport`](./create-viewport) and pass its zoom as the scale.
+
+## Move from Code
+
+Two methods move items without a drag. Both use your own units:
+
+```ts
+move.moveTo("circle", { x: 100, y: 60 })
+move.moveBy(["circle", "square"], 10, 0)
+```
+
+Each returns whether the positions changed. They respect `bounds` and report the reason `imperative`. The grid and `disabled` are rules for people, so code can place an item anywhere inside the bounds.
+
+## Respond to a Move
+
+`set` receives the new positions and a `details` object with a `reason`:
+
+| Reason       | When                                   |
+| ------------ | -------------------------------------- |
+| `drag`       | A pointer dropped the item.            |
+| `move-key`   | Alt with an arrow nudged it.           |
+| `imperative` | Your code called `moveTo` or `moveBy`. |
+
+Return `false` from `set` to refuse a move. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback, and the items go back to where they were.
+
+## Follow a Drag
+
+Positions change once, on the drop. To show a drag somewhere else while it happens, like on another person's screen, pass `onDraftChange`:
+
+```ts
+onDraftChange: (draft) => channel.send({ type: "moving", draft }),
+```
+
+Here, `channel` is whatever carries your updates. `onDraftChange` runs with the draft when a drag starts and on every step, then with `null` when the drag ends, before a drop commits. The draft has the `keys` being moved and how far they've gone, as `dx` and `dy`, so the other side adds that offset to the positions it already has.
+
+<ComponentExample
+  name="behaviors/move-live"
+  caption="Drag a sticker and watch the small board follow it before you let go. Press Escape during a drag to put both back."
+/>
+
+## What's Read Out
+
+After each move, screen readers hear a short sentence such as "Lemon moved to 108, 96." `label` supplies the item's name, and `message` writes the sentence:
+
+```ts
+label: (key) => titles[key],
+message: ({ keys, label, at }) =>
+  keys.length > 1 ? `Moved ${keys.length} notes.` : `${label} is at ${at.x}, ${at.y}.`,
+```
+
+`message` receives the `keys` that moved, the first item's `label`, and its new position `at`. `moveMessage` is the default wording, in English.
+
+## Examples
+
+### Seating Chart
+
+A floor plan where tables land on a 16 pixel grid. The stage is `disabled`, the `bounds` start below it, and `message` reads positions as squares instead of pixels. **Reset Layout** writes every position back in one change.
+
+<ComponentExample
+  name="behaviors/move-seating"
+  caption="Drag a table and it settles on the grid. Focus one and hold Alt with an arrow to move it a square. The stage stays where it is."
+/>
+
+### Desktop Icons
+
+Icons you select with a click, Shift-click, or a rectangle, then drag together. [`createLasso`](./create-lasso) draws the rectangle and `group` returns the selection, so one drag moves every selected icon.
+
+<ComponentExample
+  name="behaviors/move-desktop"
+  caption="Drag across the desktop to select several icons, then drag one of them to move them all. Space selects the focused icon."
+/>
+
+## Keyboard
+
+| Key                    | What It Does                               |
+| ---------------------- | ------------------------------------------ |
+| Alt + Arrow            | Moves the item, and its group, one `step`. |
+| Alt + Shift + Arrow    | Moves it one `largeStep`.                  |
+| Escape, while dragging | Ends the drag and puts every item back.    |
+
+Plain arrow keys are yours. The examples on this page use them to move focus between items.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/direct-manipulation/move.ts"
+  name="MoveOptions"
+  type="MoveOptions<{ positions: Record<string, MovePoint>; moving: MoveDraft | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    draft: "Add the Behavior",
+    set: "Respond to a Move",
+    step: "Snap to a Grid",
+    largeStep: "Snap to a Grid",
+    bounds: "Stay Inside an Area",
+    group: "Move Several at Once",
+    disabled: "Keep an Item in Place",
+    scale: "Move on a Zoomed Surface",
+    snap: "Snap to What's Near",
+    onDraftChange: "Follow a Drag",
+    label: "What's Read Out",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createMove` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                        | What It Does                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `pointerdown(event, key, el)` | Starts a drag for the item once the pointer travels 3 pixels.                    |
+| `keydown(event, key)`         | Nudges the item on Alt with an arrow. Returns whether it handled the key.        |
+| `style(state, key)`           | The drag offset as a `style` value for a `live` binding, or `undefined` at rest. |
+| `dragging(state, key)`        | Whether a pointer is dragging the item.                                          |
+| `moveTo(key, point)`          | Moves one item to a point. Returns whether its position changed.                 |
+| `moveBy(keys, dx, dy)`        | Moves items by an offset in one change. Returns whether a position changed.      |

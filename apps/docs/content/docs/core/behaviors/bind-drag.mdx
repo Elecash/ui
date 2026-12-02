@@ -1,0 +1,302 @@
+---
+title: bindDrag
+description: Follow a pointer from press to release to build a drag of your own, with a threshold and a way to cancel.
+---
+
+`bindDrag` follows one pointer from the moment it presses an element until it lifts. Use it to build a drag of your own: the divider between two panes, the handle of a before and after slider, a dial that turns. It tells you where the pointer is, and you decide what that means.
+
+<ComponentExample
+  name="behaviors/bind-drag-split"
+  caption="Drag the divider to resize the sidebar. Drag it well below its smallest width and it collapses to icons. Focus the divider and press Left or Right to resize it, or Enter to collapse and reopen it. Escape during a drag puts the width back."
+/>
+
+## What It Does
+
+You keep the value the drag changes in state, such as a width, a position, or a volume. `bindDrag` reports the pointer so you can update it:
+
+- **One pointer, start to finish.** It follows the pointer that pressed, outside the element, outside the window, and while the element moves on the page.
+- **One report a frame.** `onMove` runs at most once per frame, with the latest position and how far the pointer moved since the last report.
+- **Clicks stay clicks.** With a `threshold`, a press that barely moves reports no moves and still clicks what it pressed. After a real drag, the click from the release is swallowed, so the drag never presses what it ends on, like a link.
+- **Canceling.** `onEnd` says whether the drag finished or was canceled, by Escape when you turn it on, or by the browser taking the pointer for a scroll.
+- **No limits.** With `lock`, a mouse can keep dragging past the edge of the screen.
+
+`bindDrag` only tracks the pointer. You decide what each position means, and you add the keyboard controls.
+
+To drag items around a surface, resize boxes, or sort a list, start with [`createMove`](./create-move), [`createResize`](./create-resize), or [`createReorder`](./create-reorder). They follow the pointer the same way and bring the keyboard and the announcements with them.
+
+## Use It
+
+Import `bindDrag` and `dragThreshold` from `@ui-sdk/core`. A drag starts in a [primitive](../kernel/define-a-primitive)'s `api`, from a `pointerdown` handler. The steps below build a splitter: two panes with a divider between them.
+
+### Keep the Size in State
+
+Keep the size people chose, and add a second field for the drag in progress. Start it at `null`:
+
+```ts
+type SplitState = { size: number; draft: number | null }
+```
+
+`size` is the first pane's width in percent. `draft` holds the width while the divider is dragged, so a canceled drag has a size to go back to.
+
+### Follow the Pointer
+
+Call `bindDrag` from a pointer handler, with the element, the `pointerdown` event, and your callbacks. Keep its cleanup so destroying the primitive also stops the drag:
+
+```ts
+let stop: (() => void) | undefined
+context.onDestroy(() => stop?.())
+
+return {
+  pointerdown(event: PointerEvent, el: HTMLElement) {
+    if (event.button !== 0) {
+      return
+    }
+    stop?.()
+    stop = bindDrag(el, event, {
+      threshold: dragThreshold,
+      cancelOnEscape: true,
+      onMove: ({ x }) => resizeTo(x),
+      onEnd: (_event, canceled) => (canceled ? restore() : commit()),
+    })
+  },
+}
+```
+
+Here `resizeTo`, `restore`, and `commit` are your splitter's own methods. `resizeTo` writes the draft, `restore` clears it, and `commit` saves it through your [change](../kernel/handle-changes#changes).
+
+`onMove` runs at most once a frame. `onEnd` runs when the pointer lifts, with the pointer event and a flag that says whether the drag was canceled. A move that is still waiting for its frame runs first, so the last position is never lost. The returned cleanup stops tracking without calling `onEnd`.
+
+`x` and `y` are the pointer's position in the viewport. To turn one into a size, measure the container during the move:
+
+```ts
+onMove: ({ x }) => {
+  const box = root.getBoundingClientRect()
+  store.set({ draft: clamp(((x - box.left) / box.width) * 100) })
+},
+```
+
+### Connect the Divider
+
+The divider's slot hands the press to the drag and the keys to your own handler. Its role and values tell assistive technology what it is and where it stands:
+
+```ts
+divider: slot({
+  attrs: (state) => ({
+    role: "separator",
+    tabindex: "0",
+    "aria-orientation": "vertical",
+    "aria-valuenow": String(state.draft ?? state.size),
+    "aria-valuemin": "20",
+    "aria-valuemax": "80",
+    style: "touch-action:none",
+  }),
+  on: {
+    pointerdown: (event, { el, api }) => api.pointerdown(event, el!),
+    keydown: (event, { api }) => api.keydown(event),
+  },
+}),
+```
+
+Give the divider an accessible name where you render it. `touch-action: none` lets a finger drag the divider instead of scrolling the page.
+
+The keys are yours to choose. This splitter moves 5 percent on Left and Right, through the same change a drag ends with:
+
+```ts
+keydown(event: KeyboardEvent) {
+  const by = { ArrowLeft: -5, ArrowRight: 5 }[event.key]
+  if (!by) {
+    return
+  }
+  event.preventDefault()
+  change("size", clamp(store.get().size + by), { reason: "keyboard", event })
+},
+```
+
+<ComponentExample
+  name="behaviors/bind-drag"
+  caption="Drag the divider, or focus it and use Left and Right. Press Escape during a drag to restore the width."
+/>
+
+## Tell a Click from a Drag
+
+`threshold` is how far the pointer travels, along either axis, before `onMove` starts. Pass `dragThreshold`, which is 3 CSS pixels, to wait for the same few pixels the other behaviors wait for:
+
+```ts
+threshold: dragThreshold,
+```
+
+Until the pointer passes the threshold, the press is still a click, and what was pressed receives it. A press can end below the threshold, so don't assume every `onEnd` follows a move. The splitter checks for a draft before it saves:
+
+```ts
+onEnd: (event, canceled) => {
+  const { draft } = store.get()
+  store.set({ draft: null })
+  if (!canceled && draft !== null) {
+    change("size", draft, { reason: "drag", event })
+  }
+},
+```
+
+`threshold` is 0 unless you set it, so moves are reported from the first one. With or without it, a release after the pointer has traveled 3 pixels counts as a drag, and the click it sends is swallowed.
+
+## Cancel a Drag
+
+Set `cancelOnEscape` and Escape ends the drag as canceled. `onEnd` runs with `canceled` set to `true` and the last pointer event:
+
+```ts
+cancelOnEscape: true,
+onEnd: (_event, canceled) => (canceled ? restore() : commit()),
+```
+
+The key press stops there, so a popup around the element stays open. With a `threshold`, Escape only counts once the pointer has passed it. Before that, the key goes wherever it normally would.
+
+`canceled` is also `true` when the browser takes over the pointer, as it does to scroll the page under a finger. Give a draggable surface `touch-action: none` when dragging should take precedence over scrolling.
+
+## Collapse Past a Threshold
+
+A sidebar resizes between its minimum and maximum widths, and can collapse, but never rests in between. The sidebar at the top of this page collapses in one step, once the pointer is closer to the collapsed width than to the minimum:
+
+```ts
+onMove: ({ x }) => {
+  const pointer = Math.round(x - grab)
+  const width = Math.min(limit(), Math.max(minWidth, pointer))
+  store.set({ draft: pointer < collapseAt ? 0 : width })
+},
+```
+
+`grab` is where the pointer took hold of the divider, `collapseAt` is the point halfway between the collapsed width and the minimum, and `limit()` measures how wide the sidebar can get. A draft of 0 means collapsed, and the release saves whatever the draft says.
+
+To ease into it instead, let [`scrubTo`](../number#snap-while-scrubbing) decide what happens below the minimum. Give it two snap points, collapsed and the minimum, each reaching halfway, and ease toward them:
+
+```ts
+import { scrubTo } from "@ui-sdk/core/number"
+
+const collapse = { min: 0, max: minWidth, step: 1, snap: { points: [0, minWidth], threshold: minWidth / 2 } }
+
+const widthAt = (pointer: number) =>
+  pointer >= minWidth ? { value: Math.min(maxWidth, pointer), point: undefined } : scrubTo(pointer, collapse, { ease: true })
+
+onMove: ({ x }) => {
+  const { value, point } = widthAt(x - root.getBoundingClientRect().left)
+  store.set({ draft: value, landing: point ?? null })
+},
+onEnd: () => commit(store.get().landing ?? store.get().draft),
+```
+
+While the pointer moves below the minimum, the sidebar follows it, picking up speed toward whichever point is closer, so it closes in on collapsing without a sudden jump. `point` says where it will land, so the demo can say so before release. Dragging the other way opens it the same way.
+
+<ComponentExample
+  name="behaviors/bind-drag-collapse"
+  caption="Drag the divider below the sidebar's minimum: it eases toward collapsing or back to the minimum, and says which it will do when you let go. Focus the divider for Left, Right and Enter."
+/>
+
+## Decide Whether a Drag Starts
+
+`onStart` runs once, on the first move past the threshold, before that move's `onMove`. Return `false` when the drag can't start, like on a locked control:
+
+```ts
+onStart: () => !context.options().locked,
+```
+
+Returning `false` stops tracking without calling `onEnd`.
+
+## Drag Without Limits
+
+For a scrubber, pointer lock lets the user keep dragging past the edge of the screen. Set `lock`, and read the distance moved instead of the pointer's position:
+
+```ts
+bindDrag(el, event, {
+  threshold: dragThreshold,
+  lock: true,
+  onStart: () => !context.options().locked,
+  onMove: ({ movementX, event }) => {
+    change("value", context.store.get().value + movementX / 2, {
+      reason: "drag",
+      event,
+    })
+  },
+  onEnd: () => {},
+})
+```
+
+The lock starts once a mouse has traveled 3 pixels, so a plain click never hides the cursor. A finger or a pen is followed without a lock. If the browser can't lock the pointer, tracking continues with pointer capture.
+
+<ComponentExample
+  name="behaviors/bind-drag-scrub"
+  caption="Drag the Opacity label left or right. When pointer lock is available, the cursor hides so you can keep going. Check Locked to prevent a drag."
+/>
+
+The sample passed to `onMove` is reused. Read `x`, `y`, `movementX`, `movementY`, `locked`, and `event` during the callback instead of saving the object for later.
+
+## Build a Bigger Drag
+
+A drag of your own can use the same helpers the sorting behaviors use:
+
+- [`bindDragPreview`](./bind-drag-preview) makes a copy of an element that follows the pointer.
+- [`createAutoScroll`](./create-auto-scroll) scrolls when the pointer comes near an edge.
+- [`keepFocus`](./keep-focus) puts focus back after you move a focused element.
+- [`settleDraft`](../kernel/handle-changes#changes-from-elsewhere) keeps a draft on screen while a value that a parent controls catches up.
+
+## Examples
+
+### Before and After Slider
+
+Two versions of a photo with a handle between them. The press itself moves the handle, so this drag has no `threshold`: the position updates on `pointerdown` and again on every `onMove`. The slider uses `touch-action: pan-y`, which keeps a vertical swipe for scrolling the page.
+
+<ComponentExample
+  name="behaviors/bind-drag-compare"
+  caption="Press anywhere on the photo and drag to wipe between the two versions. Focus the handle and press Left or Right to move it, or Home and End to show one photo."
+/>
+
+### Volume Dial
+
+A dial that turns as the pointer circles it. `onMove` reads `x` and `y`, works out the angle from the dial's center, and adds the change in angle to the volume. With `threshold`, a click on the dial leaves the volume alone. With `cancelOnEscape`, `onEnd` puts the volume back to where the drag began.
+
+<ComponentExample
+  name="behaviors/bind-drag-dial"
+  caption="Drag around the dial to turn it. Focus it and press the arrow keys to change the volume by one, or Page Up and Page Down to change it by ten. Escape during a drag restores the volume."
+/>
+
+## Keyboard
+
+| Key                    | What It Does                                                |
+| ---------------------- | ----------------------------------------------------------- |
+| Escape, while dragging | Ends the drag as canceled, when `cancelOnEscape` is `true`. |
+
+Every other key is yours. The examples on this page give each handle a role, a place in the tab order, and arrow keys that make the same change as a drag.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/drag-and-drop/pointer.ts"
+  name="BindDragOptions"
+  events={false}
+  examples={{
+    onMove: "Follow the Pointer",
+    onEnd: "Follow the Pointer",
+    threshold: "Tell a Click from a Drag",
+    cancelOnEscape: "Cancel a Drag",
+    onStart: "Decide Whether a Drag Starts",
+    lock: "Drag Without Limits",
+  }}
+/>
+
+### Sample
+
+`onMove` receives one sample, and the same object every time.
+
+| Field                    | What It Holds                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `x`, `y`                 | The pointer's position in the viewport.                                                 |
+| `movementX`, `movementY` | How far the pointer moved since the last report. Under pointer lock, only these change. |
+| `locked`                 | Whether the pointer is locked, so the cursor is hidden and stays still.                 |
+| `event`                  | The latest pointer event.                                                               |
+
+### Functions
+
+| Name                          | What It Does                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `bindDrag(el, down, options)` | Follows the pointer that pressed `el` until it lifts. Returns a cleanup that ends it without calling `onEnd`. |
+| `dragThreshold`               | How far a press moves, in CSS pixels, before it counts as a drag: 3.                                          |

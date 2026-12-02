@@ -9,17 +9,18 @@ Import helpers from `@ui-sdk/core` unless a different entrypoint is shown.
 
 ## Focus and Keys
 
-| Helper                                                               | What It Does                                                             |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`createRovingFocus`](./focus#roving-focus)                          | Gives a group one Tab stop and moves focus with the arrow keys.          |
-| [`createGridFocus`](./focus#grids)                                   | Moves focus by row and column, including cells that aren't rendered yet. |
-| [`byCell`](./focus#one-tab-stop-in-a-grid)                           | Updates only the cell focus leaves and the cell it lands on.             |
-| [`spatialMove`](./focus#spatial-focus)                               | Chooses the next item from its position on screen.                       |
-| [`nearestInDirection`](./focus#choose-a-target-without-moving-focus) | Finds the nearest item in a direction without moving focus.              |
-| [`createTypeahead`](./focus#typeahead)                               | Finds an item as someone types its name.                                 |
-| [`createFocusRecovery`](./focus#focus-recovery)                      | Restores focus when the focused item is removed.                         |
-| [`keepFocus`](./focus#focus-that-follows-a-move)                     | Preserves focus through a change that moves an element.                  |
-| [`inputHints`](./focus#input-hints)                                  | Picks the on-screen keyboard and autofill for a kind of field.           |
+| Helper                                                                      | What It Does                                                             |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`createRovingFocus`](./create-roving-focus)                                | Gives a group one Tab stop and moves focus with the arrow keys.          |
+| [`createGridFocus`](./create-grid-focus)                                    | Moves focus by row and column, including cells that aren't rendered yet. |
+| [`byCell`](./create-grid-focus#bycell)                                      | Updates only the cell focus leaves and the cell it lands on.             |
+| [`spatialMove`](./spatial-move#spatialmove)                                 | Chooses the next item from its position on screen.                       |
+| [`nearestInDirection`](./spatial-move#choose-a-target-without-moving-focus) | Finds the nearest item in a direction without moving focus.              |
+| [`createTypeahead`](./create-typeahead)                                     | Finds an item as someone types its name.                                 |
+| [`createFocusRecovery`](./create-focus-recovery)                            | Restores focus when the focused item is removed.                         |
+| [`keepFocus`](./keep-focus#keepfocus)                                       | Preserves focus through a change that moves an element.                  |
+| [`inputHints`](./input-hints)                                               | Picks the on-screen keyboard and autofill for a kind of field.           |
+| [`registerShortcut`](./shortcuts)                                           | Connects keys to an action, with one registry for the whole page.        |
 
 ## Text
 
@@ -45,128 +46,128 @@ Import these helpers from `@ui-sdk/core/text-match`.
 
 ## Selection
 
-| Helper                                                | What It Does                                                     |
-| ----------------------------------------------------- | ---------------------------------------------------------------- |
-| [`createSelection`](./selection#selecting-items)      | Tracks selected items, including multiple selections and ranges. |
-| [`createLasso`](./selection#rectangle-selection)      | Selects items touched by a rectangle drawn with the pointer.     |
-| [`createCellRange`](./selection#ranges-of-cells)      | Selects a rectangular range of grid cells.                       |
-| [`byCellRange`](./selection#select-a-block)           | Updates only the cells that join or leave a range.               |
-| [`cellRangeMessage`](./selection#selecting-from-code) | Provides the default announcements for a range of cells.         |
-| [`cellsToText`](./selection#copy-and-paste)           | Converts cell values to text for copying.                        |
-| [`textToCells`](./selection#copy-and-paste)           | Parses pasted text into rows of cell values.                     |
+| Helper                                              | What It Does                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------------- |
+| [`createSelection`](./create-selection)             | Tracks selected items, including multiple selections and ranges. |
+| [`createLasso`](./create-lasso)                     | Selects items touched by a rectangle drawn with the pointer.     |
+| [`createCellRange`](./create-cell-range)            | Selects a rectangular range of grid cells.                       |
+| [`byCellRange`](./create-cell-range)                | Updates only the cells that join or leave a range.               |
+| [`cellRangeMessage`](./create-cell-range)           | Provides the default announcements for a range of cells.         |
+| [`cellsToText`](./create-cell-range#copy-and-paste) | Converts cell values to text for copying.                        |
+| [`textToCells`](./create-cell-range#copy-and-paste) | Parses pasted text into rows of cell values.                     |
 
 ## Drag and Drop
 
-| Helper                                                              | What It Does                                                       |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [`bindDrag`](./drag-and-drop#pointer-drags)                         | Tracks a pointer drag with capture, thresholds, and cancellation.  |
-| [`dragThreshold`](./drag-and-drop#follow-a-pointer)                 | Sets the standard drag threshold to 3 pixels.                      |
-| [`createReorder`](./drag-and-drop#reordering)                       | Reorders a list or grid with the pointer or keyboard.              |
-| [`createTreeReorder`](./drag-and-drop#reordering-a-tree)            | Reorders and nests tree items with their descendants.              |
-| [`createTransfer`](./drag-and-drop#moving-between-lists)            | Moves items within or between lists.                               |
-| [`bindDragPreview`](./drag-and-drop#dragging-a-copy)                | Shows a copy of the dragged element above the page.                |
-| [`createAutoScroll`](./drag-and-drop#scrolling-while-dragging)      | Scrolls a container when a drag approaches its edge.               |
-| [`settleDraft`](./drag-and-drop#keeping-focus-and-the-draft)        | Keeps a draft visible while a controlled value catches up.         |
-| [`reorderMessage`](./drag-and-drop#whats-read-out)                  | Provides the default announcements for reordering a list.          |
-| [`subtreeEnd`](./drag-and-drop#limits-and-moving-from-code)         | Finds the first row index after a subtree.                         |
-| [`treeReorderMessage`](./drag-and-drop#limits-and-moving-from-code) | Provides the default announcements for reordering a tree.          |
-| [`transferMessage`](./drag-and-drop#a-board-with-rules)             | Provides the default announcements for moving items between lists. |
+| Helper                                              | What It Does                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| [`bindDrag`](./bind-drag)                           | Tracks a pointer drag with capture, thresholds, and cancellation.  |
+| [`dragThreshold`](./bind-drag)                      | Sets the standard drag threshold to 3 pixels.                      |
+| [`createReorder`](./create-reorder)                 | Reorders a list or grid with the pointer or keyboard.              |
+| [`createTreeReorder`](./create-tree-reorder)        | Reorders and nests tree items with their descendants.              |
+| [`createTransfer`](./create-transfer)               | Moves items within or between lists.                               |
+| [`bindDragPreview`](./bind-drag-preview)            | Shows a copy of the dragged element above the page.                |
+| [`createAutoScroll`](./create-auto-scroll)          | Scrolls a container when a drag approaches its edge.               |
+| [`settleDraft`](./create-reorder#settledraft)       | Keeps a draft visible while a controlled value catches up.         |
+| [`reorderMessage`](./create-reorder#whats-read-out) | Provides the default announcements for reordering a list.          |
+| [`subtreeEnd`](./create-tree-reorder)               | Finds the first row index after a subtree.                         |
+| [`treeReorderMessage`](./create-tree-reorder)       | Provides the default announcements for reordering a tree.          |
+| [`transferMessage`](./create-transfer)              | Provides the default announcements for moving items between lists. |
 
-## Dragging and Resizing
+## Moving and Resizing
 
-| Helper                                                               | What It Does                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [`createMove`](./direct-manipulation#moving-in-two-dimensions)       | Moves freely positioned objects with the pointer or keyboard.       |
-| [`createResize`](./direct-manipulation#resizing-boxes)               | Resizes boxes from their edges and corners.                         |
-| [`createSwipeActions`](./direct-manipulation#swiping-rows-aside)     | Reveals actions behind a row and supports full-swipe actions.       |
-| [`bindHold`](./direct-manipulation#pressing-and-holding)             | Runs an action once a press is held, and can repeat it while held.  |
-| [`bindRepeat`](./direct-manipulation#repeat-while-held)              | Steps once when a button is pressed, and keeps stepping while held. |
-| [`createArea`](./direct-manipulation#two-dimensional-values)         | Picks a value along two axes, such as a point on a pad.             |
-| [`createSpans`](./direct-manipulation#ranges-on-tracks)              | Draws, moves, and resizes ranges on tracks.                         |
-| [`stackSpans`](./direct-manipulation#days-that-run-down)             | Places overlapping ranges in separate lanes.                        |
-| [`createPreview`](./direct-manipulation#previews)                    | Tracks a value being tried before it is chosen.                     |
-| [`moveMessage`](./direct-manipulation#several-at-once)               | Provides the default announcements for changes in position.         |
-| [`resizeMessage`](./direct-manipulation#several-boxes-and-from-code) | Provides the default announcements for resizing boxes.              |
-| [`isSpanFree`](./direct-manipulation#changing-ranges-from-code)      | Checks whether a proposed range overlaps another on its track.      |
-| [`spansMessage`](./direct-manipulation#changing-ranges-from-code)    | Provides the default announcements for changes to ranges.           |
+| Helper                                         | What It Does                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| [`createMove`](./create-move)                  | Moves freely positioned objects with the pointer or keyboard.       |
+| [`createResize`](./create-resize)              | Resizes boxes from their edges and corners.                         |
+| [`createSwipeActions`](./create-swipe-actions) | Reveals actions behind a row and supports full-swipe actions.       |
+| [`bindHold`](./bind-hold)                      | Runs an action once a press is held, and can repeat it while held.  |
+| [`bindRepeat`](./bind-hold#repeat-while-held)  | Steps once when a button is pressed, and keeps stepping while held. |
+| [`createArea`](./create-area)                  | Picks a value along two axes, such as a point on a pad.             |
+| [`createSpans`](./create-spans)                | Draws, moves, and resizes ranges on tracks.                         |
+| [`stackSpans`](./create-spans)                 | Places overlapping ranges in separate lanes.                        |
+| [`createPreview`](./create-preview)            | Tracks a value being tried before it is chosen.                     |
+| [`moveMessage`](./create-move)                 | Provides the default announcements for changes in position.         |
+| [`resizeMessage`](./create-resize)             | Provides the default announcements for resizing boxes.              |
+| [`isSpanFree`](./create-spans)                 | Checks whether a proposed range overlaps another on its track.      |
+| [`spansMessage`](./create-spans)               | Provides the default announcements for changes to ranges.           |
 
 ## Lists
 
-| Helper                                                       | What It Does                                                                 |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [`createListbox`](./lists#options-you-search)                | Highlights options with the arrow keys, and filters them as someone types.   |
-| [`createVirtualizer`](./lists#long-lists)                    | Calculates which rows to render and where to place them.                     |
-| [`createStickToBottom`](./lists#logs-that-follow-their-end)  | Follows new content while preserving the reader's place when they scroll up. |
-| [`bindScrollPicker`](./lists#wheels-you-scroll-to-pick-from) | Picks the option at the center of a scrolling list, like a wheel.            |
-| [`createInlineEdit`](./lists#editing-in-place)               | Manages editing, committing, and canceling a value in place.                 |
+| Helper                                            | What It Does                                                                 |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`createListbox`](./create-listbox)               | Highlights options with the arrow keys, and filters them as someone types.   |
+| [`createVirtualizer`](./create-virtualizer)       | Calculates which rows to render and where to place them.                     |
+| [`createStickToBottom`](./create-stick-to-bottom) | Follows new content while preserving the reader's place when they scroll up. |
+| [`bindScrollPicker`](./bind-scroll-picker)        | Picks the option at the center of a scrolling list, like a wheel.            |
+| [`createInlineEdit`](./create-inline-edit)        | Manages editing, committing, and canceling a value in place.                 |
 
 ## Trees
 
-| Helper                                              | What It Does                                                         |
-| --------------------------------------------------- | -------------------------------------------------------------------- |
-| [`createTreeCollection`](./trees#a-trees-shape)     | Looks up parents, children, levels, and visible nodes.               |
-| [`treeDataNodes`](./trees#tree-data-and-file-paths) | Converts nested items into nodes for a tree collection.              |
-| [`treeFromPaths`](./trees#tree-data-and-file-paths) | Builds nested tree data from file paths.                             |
-| [`visibleTreeRows`](./trees#flat-rows)              | Flattens open branches into rows with parent, level, and index data. |
-| [`treeCheckedStates`](./trees#check-a-branch)       | Calculates checked, unchecked, and mixed states across a tree.       |
-| [`toggleTreeChecked`](./trees#check-a-branch)       | Returns the next checked value when a node is toggled.               |
+| Helper                                             | What It Does                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| [`createTreeCollection`](./create-tree-collection) | Looks up parents, children, levels, and visible nodes.               |
+| [`treeDataNodes`](./create-tree-collection)        | Converts nested items into nodes for a tree collection.              |
+| [`treeFromPaths`](./create-tree-collection)        | Builds nested tree data from file paths.                             |
+| [`visibleTreeRows`](./create-tree-collection)      | Flattens open branches into rows with parent, level, and index data. |
+| [`treeCheckedStates`](./tree-checked-states)       | Calculates checked, unchecked, and mixed states across a tree.       |
+| [`toggleTreeChecked`](./tree-checked-states)       | Returns the next checked value when a node is toggled.               |
 
-## Transitions and Gestures
+## Motion
 
-| Helper                                                         | What It Does                                                                       |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`bindPanel`](./motion#panels-and-presence)                    | Coordinates panel height, transitions, and focus when opening or closing.          |
-| [`hiddenAttrs`](./motion#find-in-page-and-opening-at-once)     | Sets visibility attributes for hidden or searchable content.                       |
-| [`bindFindable`](./motion#find-in-page-on-its-own)             | Reveals hidden content when the browser finds a match.                             |
-| [`supportsHiddenUntilFound`](./motion#find-in-page-on-its-own) | Checks whether the browser can search hidden content.                              |
-| [`animateIn`](./motion#entering-and-leaving)                   | Applies the starting state for a CSS entrance animation.                           |
-| [`animateOut`](./motion#entering-and-leaving)                  | Applies the exit state and calls your completion callback after animations finish. |
+| Helper                                                             | What It Does                                                                       |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [`bindPanel`](./bind-panel)                                        | Coordinates panel height, transitions, and focus when opening or closing.          |
+| [`hiddenAttrs`](./bind-panel)                                      | Sets visibility attributes for hidden or searchable content.                       |
+| [`bindFindable`](./bind-panel#find-in-page-on-its-own)             | Reveals hidden content when the browser finds a match.                             |
+| [`supportsHiddenUntilFound`](./bind-panel#find-in-page-on-its-own) | Checks whether the browser can search hidden content.                              |
+| [`animateIn`](./animate-in)                                        | Applies the starting state for a CSS entrance animation.                           |
+| [`animateOut`](./animate-in)                                       | Applies the exit state and calls your completion callback after animations finish. |
 
 ### Gesture Calculations
 
 Import these helpers from `@ui-sdk/core/gesture`.
 
-| Helper                                                 | What It Does                                                             |
-| ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| [`createVelocityTracker`](./motion#throws-and-springs) | Measures velocity from recent pointer positions.                         |
-| [`projectDistance`](./motion#throws-and-springs)       | Estimates how far a moving value will travel as it slows down.           |
-| [`solveSpring`](./motion#throws-and-springs)           | Calculates a spring's position and velocity over time.                   |
-| [`rubberBand`](./motion#past-an-edge)                  | Adds resistance as a value moves past an edge.                           |
-| [`sectorOf`](./motion#which-way-a-stroke-points)       | Converts a stroke's direction into a sector, such as a radial menu item. |
+| Helper                                                      | What It Does                                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`createVelocityTracker`](./gestures#createvelocitytracker) | Measures velocity from recent pointer positions.                         |
+| [`projectDistance`](./gestures#throw-it-farther)            | Estimates how far a moving value will travel as it slows down.           |
+| [`solveSpring`](./gestures#settle-with-a-spring)            | Calculates a spring's position and velocity over time.                   |
+| [`rubberBand`](./gestures#resist-past-an-edge)              | Adds resistance as a value moves past an edge.                           |
+| [`sectorOf`](./gestures#pick-a-direction)                   | Converts a stroke's direction into a sector, such as a radial menu item. |
 
 ## Popups and Layers
 
-| Helper                                                               | What It Does                                                           |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`createPopup`](./popups#make-your-own)                              | Manages opening, closing, positioning, and focus using a popup preset. |
-| [`popupState`](./popups#a-popup-of-your-own)                         | Creates the initial open, mounted, and payload state.                  |
-| [`popupTrigger`](./popups#a-popup-of-your-own)                       | Builds a trigger slot that opens and closes the popup.                 |
-| [`popupContent`](./popups#a-popup-of-your-own)                       | Builds a content slot with presence, placement, and focus handling.    |
-| [`popupClose`](./popups#a-popup-of-your-own)                         | Builds a slot that closes the popup.                                   |
-| [`popupTitle`](./popups#one-popup-many-triggers)                     | Connects a visible title to the popup's accessible name.               |
-| [`popupDescription`](./popups#one-popup-many-triggers)               | Connects descriptive text to the popup.                                |
-| [`popupArrow`](./popups#one-popup-many-triggers)                     | Builds an arrow slot that follows the popup's placement.               |
-| [`popupBackdrop`](./popups#every-part-and-parts-of-your-own)         | Builds a backdrop slot behind a modal popup.                           |
-| [`popupViewport`](./popups#every-part-and-parts-of-your-own)         | Builds a full-screen container slot for a popup sheet.                 |
-| [`popupSlots`](./popups#every-part-and-parts-of-your-own)            | Builds the standard popup parts together.                              |
-| [`position`](./popups#placing-a-popup)                               | Places an element beside an anchor and updates its placement.          |
-| [`bindLayer`](./popups#layers-of-your-own)                           | Registers a floating element for Escape and outside-press dismissal.   |
-| [`bindPersistentLayer`](./popups#modal-layers-and-what-stays-usable) | Keeps an element usable across layers, including modal popups.         |
-| [`isDismissal`](./popups#modal-layers-and-what-stays-usable)         | Identifies a dismissal reason, such as Escape or an outside press.     |
-| [`supportsTopLayer`](./popups#types-and-the-top-layer)               | Checks whether the browser supports the top layer used by popups.      |
+| Helper                                                             | What It Does                                                           |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| [`createPopup`](./create-popup)                                    | Manages opening, closing, positioning, and focus using a popup preset. |
+| [`popupState`](./create-popup)                                     | Creates the initial open, mounted, and payload state.                  |
+| [`popupTrigger`](./create-popup)                                   | Builds a trigger slot that opens and closes the popup.                 |
+| [`popupContent`](./create-popup)                                   | Builds a content slot with presence, placement, and focus handling.    |
+| [`popupClose`](./create-popup)                                     | Builds a slot that closes the popup.                                   |
+| [`popupTitle`](./create-popup#one-popup-many-triggers)             | Connects a visible title to the popup's accessible name.               |
+| [`popupDescription`](./create-popup#one-popup-many-triggers)       | Connects descriptive text to the popup.                                |
+| [`popupArrow`](./create-popup#one-popup-many-triggers)             | Builds an arrow slot that follows the popup's placement.               |
+| [`popupBackdrop`](./create-popup#every-part-and-parts-of-your-own) | Builds a backdrop slot behind a modal popup.                           |
+| [`popupViewport`](./create-popup#every-part-and-parts-of-your-own) | Builds a full-screen container slot for a popup sheet.                 |
+| [`popupSlots`](./create-popup#every-part-and-parts-of-your-own)    | Builds the standard popup parts together.                              |
+| [`position`](./position)                                           | Places an element beside an anchor and updates its placement.          |
+| [`bindLayer`](./bind-layer)                                        | Registers a floating element for Escape and outside-press dismissal.   |
+| [`bindPersistentLayer`](./bind-layer)                              | Keeps an element usable across layers, including modal popups.         |
+| [`isDismissal`](./bind-layer)                                      | Identifies a dismissal reason, such as Escape or an outside press.     |
+| [`supportsTopLayer`](./create-popup)                               | Checks whether the browser supports the top layer used by popups.      |
 
-[Popup presets](./popups#pick-its-behavior) choose the interaction for a popover, dialog, tooltip, or hover card. [Popup controllers](./popups#open-from-code) open existing popup components from code and wait for a result. Import each from its component entrypoint, such as `@ui-sdk/core/popover`.
+[Popup presets](./create-popup#pick-its-behavior) choose the interaction for a popover, dialog, tooltip, or hover card. [Popup controllers](./create-popup#open-from-code) open existing popup components from code and wait for a result. Import each from its component entrypoint, such as `@ui-sdk/core/popover`.
 
 ## Preferences
 
-| Helper                                                             | What It Does                                                                       |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| [`createPreference`](./preferences#create-a-preference)            | Holds a choice from a list, notifies subscribers, and can save it between visits.  |
-| [`createColorScheme`](./preferences#choose-a-color-scheme)         | Builds on a preference to choose light, dark, or the browser's scheme.             |
-| [`colorSchemeOf`](./preferences#browser-preferences-on-the-server) | Reads the color scheme a browser sends with a request.                             |
-| [`preferencesScript`](./preferences#server-rendering)              | Puts saved preferences on their attributes before the first paint.                 |
-| [`createPointerKind`](../mobile#pointer-kind)                      | Reports whether the main pointer is a finger or a mouse, and whether it can hover. |
-| [`pointerKindOf`](../mobile#render-on-the-server)                  | Guesses the pointer kind from a request's headers.                                 |
+| Helper                                                                     | What It Does                                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`createPreference`](./create-preference)                                  | Holds a choice from a list, notifies subscribers, and can save it between visits.  |
+| [`createColorScheme`](./create-color-scheme)                               | Builds on a preference to choose light, dark, or the browser's scheme.             |
+| [`colorSchemeOf`](./create-color-scheme#browser-preferences-on-the-server) | Reads the color scheme a browser sends with a request.                             |
+| [`preferencesScript`](./create-preference#server-rendering)                | Puts saved preferences on their attributes before the first paint.                 |
+| [`createPointerKind`](../mobile#pointer-kind)                              | Reports whether the main pointer is a finger or a mouse, and whether it can hover. |
+| [`pointerKindOf`](../mobile#render-on-the-server)                          | Guesses the pointer kind from a request's headers.                                 |
 
 ### Storage
 
@@ -178,11 +179,11 @@ Import these helpers from `@ui-sdk/core/gesture`.
 
 ## Canvas
 
-| Helper                                               | What It Does                                                                |
-| ---------------------------------------------------- | --------------------------------------------------------------------------- |
-| [`createViewport`](./canvas#panning-and-zooming)     | Pans and zooms a canvas and converts between screen and canvas coordinates. |
-| [`createConnect`](./canvas#connections)              | Tracks connections between ports with the pointer or keyboard.              |
-| [`connectMessage`](./canvas#snapping-words-and-code) | Provides the default announcements for connection steps.                    |
+| Helper                                | What It Does                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| [`createViewport`](./create-viewport) | Pans and zooms a canvas and converts between screen and canvas coordinates. |
+| [`createConnect`](./create-connect)   | Tracks connections between ports with the pointer or keyboard.              |
+| [`connectMessage`](./create-connect)  | Provides the default announcements for connection steps.                    |
 
 ## Platform
 

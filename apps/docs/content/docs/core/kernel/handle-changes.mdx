@@ -618,7 +618,7 @@ An image load or a timer doesn't need a pointer or key event. Shared reasons suc
 const change = createChange(context, () => "programmatic")
 ```
 
-A controlled drag has one more timing concern: its draft may need to stay visible until the app returns the committed value. `settleDraft(store, value, before, clear)` handles that handoff. Pass a getter as `value`, the value from before the commit as `before`, and a cleanup that checks it's still clearing the same draft. [Drag and Drop](../behaviors/drag-and-drop) shows it in a reordering example.
+A controlled drag has one more timing concern: its draft may need to stay visible until the app returns the committed value. `settleDraft(store, value, before, clear)` handles that handoff. Pass a getter as `value`, the value from before the commit as `before`, and a cleanup that checks it's still clearing the same draft. [`createReorder`](../behaviors/create-reorder) shows it in a reordering example.
 
 ## API Reference
 

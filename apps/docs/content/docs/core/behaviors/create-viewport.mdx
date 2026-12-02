@@ -1,0 +1,311 @@
+---
+title: createViewport
+description: Pan and zoom a surface that's bigger than its frame.
+---
+
+`createViewport` lets people move around something too big to show at once: a team chart, a map, a whiteboard, a photo at full size. They drag or scroll to pan, and pinch or use the keyboard to zoom.
+
+<ComponentExample
+  name="behaviors/viewport-org-chart"
+  caption="Drag the chart or scroll to pan. Pinch, or hold Control or Command while scrolling, to zoom. Tab through the people and the chart follows. Show Everyone fits the whole team in view."
+/>
+
+## What It Does
+
+A viewport is three numbers, `{ x, y, zoom }`. `x` and `y` place the surface inside its frame in screen pixels, and a `zoom` of 1 is its normal size. `createViewport` changes those numbers for you:
+
+- **Panning.** Dragging empty space, the mouse wheel, and a two finger scroll all pan. So can the middle button, or a drag while Space is held, anywhere in the frame.
+- **Zooming.** A pinch, or the wheel with Control or Command, zooms toward the pointer. `+` and `-` zoom from the keyboard, and `0` goes back to 100%.
+- **One transform.** Everything on the surface moves together through a single style, so panning stays smooth however many items there are.
+- **Points.** It converts between a point on screen and a point on the surface, so a click lands where you expect at any zoom.
+- **Finding things.** It can fit an area in view, bring a focused item into view, and follow the browser's find in page.
+
+## Use It
+
+Import `createViewport` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`.
+
+### Keep a Viewport in State
+
+Add a viewport to state and list it in `live`, so a pan updates the page without rendering your component:
+
+```ts
+state: () => ({ viewport: { x: 0, y: 0, zoom: 1 } }),
+live: ["viewport"],
+```
+
+### Add the Behavior
+
+Call `createViewport` in `api`. `surface` returns the element that frames the content and receives the gestures:
+
+```ts
+api: (context) => ({
+  viewport: createViewport(context, {
+    key: "viewport",
+    surface: () => context.element("frame"),
+  }),
+}),
+```
+
+### Connect the Frame and the World
+
+Two parts do the work. The **frame** is the window people look through. The **world** sits inside it and holds everything that pans and zooms:
+
+```ts
+frame: slot({
+  attrs: () => ({
+    tabindex: "0",
+    style: css({ position: "relative", overflow: "clip", "touch-action": "none" }),
+  }),
+  on: {
+    wheel: (event, { api }) => api.viewport.wheel(event),
+    pointerdown: (event, { el, api }) => {
+      if (event.target === el) api.viewport.pointerdown(event)
+    },
+    keydown: (event, { api }) => api.viewport.keydown(event),
+  },
+}),
+world: slot({
+  attrs: () => ({ style: css({ position: "absolute", left: "0", top: "0" }) }),
+  live: live((state, { api }) => ({ style: api.viewport.style(state) })),
+}),
+```
+
+Give the frame a size and an accessible name. Position items inside the world in the surface's own units, as if it were never zoomed. The check on `event.target` starts a pan only from empty space, which leaves presses on your items alone.
+
+<ComponentExample
+  name="behaviors/viewport"
+  caption="Drag the empty board or scroll to pan. Pinch, or hold Control or Command while scrolling, to zoom. Focus the board and try +, −, and 0; Reset View restores its starting position."
+/>
+
+## Limit the Zoom
+
+`minZoom` and `maxZoom` set how far out and in people can go. The defaults are 0.1 and 4:
+
+```ts
+minZoom: () => 0.25,
+maxZoom: () => 2,
+```
+
+## Zoom and Pan from Code
+
+Buttons such as zoom in and zoom out call the viewport's methods:
+
+```ts
+viewport.zoomBy(1.25)
+viewport.zoomTo(1)
+viewport.panBy(80, 0)
+viewport.setViewport({ x: 0, y: 0, zoom: 1 })
+```
+
+`zoomBy` and `zoomTo` keep the center of the frame still. Pass a screen point as the second argument to zoom toward it, like the spot someone double-clicked. `panBy` takes screen pixels. `setViewport` moves straight to a position and zoom.
+
+## Fit an Area in View
+
+`fit` shows a rectangle whole and centered. Its coordinates are in the surface's units:
+
+```ts
+viewport.fit({ left: 0, top: 0, right: 800, bottom: 600 }, { padding: 16 })
+```
+
+`padding` is the space left around the rectangle, 32 pixels by default. `fit` zooms out as far as it needs to, and stops zooming in at 100% so a small area stays crisp. Pass `maxZoom` to choose a different limit.
+
+When something covers part of the frame, like a toolbar along the bottom, pass a number per side, such as `{ top: 16, right: 16, bottom: 64, left: 16 }`. `fit` centers the rectangle in the room that's left, and `reveal` takes the same `padding`. A side you leave out gets no space.
+
+## Bring an Item into View
+
+When an item takes focus off screen, `reveal` pans just far enough to show it. `rectOf` reads an element's rectangle in the surface's units:
+
+```ts
+sight: slot({
+  on: {
+    focus: (_event, { el, api }) =>
+      api.viewport.reveal(api.viewport.rectOf(el!), { padding: 16 }),
+  },
+}),
+```
+
+<ComponentExample
+  name="behaviors/viewport-fit"
+  caption="Press Fit to see every sight. Try the zoom and pan buttons, then Tab through the sights: the map brings each focused sight into view."
+/>
+
+Keep `overflow: clip` on the frame, so the browser's own scroll to a focused element leaves the viewport in charge.
+
+## Pan from Anywhere
+
+A drag pans when it starts on empty space. A crowded canvas may not have any, so bind the frame with `bindPan`:
+
+```ts
+root: slot({
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target === el) api.viewport.pointerdown(event)
+    },
+    click: (event, { el, api }) => {
+      if (event.target === el) api.select(null)
+    },
+  },
+  bind: (el, { api }) => api.viewport.bindPan(el),
+}),
+```
+
+While it's bound, a drag with the middle button pans from anywhere in the frame, on an item too. So does a drag while Space is held. Space counts when focus is in the frame and isn't on something Space presses or types into, like a button or a text field, so those keep working. The frame has `data-panning` while a drag pans it and while Space is held, which is where a grab cursor goes.
+
+A press that pans doesn't click. The frame's `click` handler only hears a press that stayed put, so it's the place to clear a selection. Here, `api.select` is your own.
+
+<ComponentExample
+  name="behaviors/viewport-pan"
+  caption="Click a step to select it, then click the empty canvas to clear the selection. Drag the canvas to pan, and the selection stays. Hold Space, or use the middle button, to pan from on top of a step. Fit keeps the steps clear of the toolbar."
+/>
+
+## Convert Points
+
+A pointer event gives you a point on screen. Convert it before you place something on the surface:
+
+```ts
+const point = viewport.toCanvas(event.clientX, event.clientY)
+```
+
+`toScreen(point)` goes the other way, which is useful for a label that sits outside the scaled world. `visible()` returns the rectangle of the surface in view right now, and `get()` returns the viewport.
+
+<ComponentExample
+  name="behaviors/viewport-points"
+  caption="Double-click to add a dot. Pan or zoom, then add another: it lands where you click. The newest dot's label keeps its size while the canvas scales."
+/>
+
+## Follow Find in Page
+
+Find in page (⌘F, or Ctrl+F) shows a match by scrolling to it. To have the viewport pan there, put the world in a pane that fills the frame, and bind the pane with `bindFindable`:
+
+```ts
+pane: slot({
+  attrs: () => ({
+    style: css({
+      position: "absolute",
+      inset: "0",
+      overflow: "scroll",
+      "scrollbar-width": "none",
+      "touch-action": "none",
+      "pointer-events": "none",
+    }),
+  }),
+  bind: (el, { api }) => api.viewport.bindFindable(el),
+}),
+world: slot({
+  attrs: () => ({ style: css({ position: "absolute", left: "0", top: "0", "pointer-events": "auto" }) }),
+  live: live((state, { api }) => ({ style: api.viewport.style(state) })),
+}),
+```
+
+The pane uses `overflow: scroll` because find in page only scrolls what a person could scroll, and `scrollbar-width: none` hides its scrollbars. Keep the pane for the world alone, and put controls such as a reset button in the frame beside it.
+
+<ComponentExample
+  name="behaviors/viewport-find"
+  caption="Press ⌘F or Ctrl+F and search for lighthouse. Each one is off the map in a different direction; press Enter to go from one to the next, and the map pans to each."
+/>
+
+Every scroll the browser makes in the pane becomes a pan. That covers find in page, `scrollIntoView`, and a link to an element's id.
+
+## Respond to a Change
+
+The behavior writes its state key for you. To hear about changes, or to adjust them, pass `set`:
+
+```ts
+set: (value, details) => change("viewport", value, details),
+```
+
+`details.reason` says what moved the viewport:
+
+| Reason         | When                                        |
+| -------------- | ------------------------------------------- |
+| `drag`         | A pointer dragged the frame.                |
+| `wheel`        | The wheel or a trackpad scrolled or zoomed. |
+| `pinch`        | Two fingers pinched.                        |
+| `zoom-key`     | `+`, `-`, or `0` was pressed.               |
+| `focus-in`     | `reveal` brought an item into view.         |
+| `find-in-page` | The browser scrolled to a match.            |
+| `imperative`   | Your code called a method.                  |
+
+`set` is also the place to keep the surface from leaving the frame. The [photo viewer](#photo-viewer) below limits `x` and `y` there before saving them.
+
+## What's Read Out
+
+After a zoom key, screen readers hear the new zoom, such as "Zoom 150%". `message` changes the wording:
+
+```ts
+message: (zoom) => `Map at ${Math.round(zoom * 100)} percent`,
+```
+
+## Examples
+
+### Photo Viewer
+
+A photo you zoom into to see the details. Double-clicking zooms toward that spot with `zoomBy`, `minZoom` stops at the whole photo, and `set` keeps the photo's edges at the frame's edges so it always fills the view.
+
+<ComponentExample
+  name="behaviors/viewport-photo"
+  caption="Double-click the sign by the lake to zoom in on it, then drag to look around. Reset shows the whole photo again."
+/>
+
+### Whiteboard
+
+Notes you can move on a board that pans and zooms. The notes use [`createMove`](./create-move) with the viewport's zoom as its `scale`, so a note stays under the pointer at any zoom. **Add Note** uses `toCanvas` to place a note at the middle of whatever is in view.
+
+<ComponentExample
+  name="behaviors/viewport-whiteboard"
+  caption="Drag a note to move it, and drag the empty board to pan. Zoom out, pan away, then press Add Note: the new note appears in the middle of the view."
+/>
+
+## Keyboard
+
+| Key          | What It Does                                                |
+| ------------ | ----------------------------------------------------------- |
+| `+` or `=`   | Zooms in.                                                   |
+| `-`          | Zooms out.                                                  |
+| `0`          | Goes back to 100%.                                          |
+| Space + drag | Pans from anywhere, once the frame is bound with `bindPan`. |
+
+The keys work while focus is on the frame, or on anything inside it whose `keydown` reaches `viewport.keydown`. Give every pointer action a keyboard path too: buttons for panning and zooming, and items that can take focus so `reveal` can follow them.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/canvas/viewport.ts"
+  name="ViewportOptions"
+  type="ViewportOptions<{ viewport: Viewport }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    surface: "Add the Behavior",
+    minZoom: "Limit the Zoom",
+    maxZoom: "Limit the Zoom",
+    set: "Respond to a Change",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createViewport` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                       | What It Does                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `wheel(event)`               | Pans with the wheel, and zooms toward the pointer with Control or Command, or a pinch.                           |
+| `pointerdown(event)`         | Pans while one pointer drags, and zooms while two pinch.                                                         |
+| `keydown(event)`             | Zooms with `+`, `-`, and `0`. Returns whether it handled the key.                                                |
+| `style(state)`               | The world's `style` value, for a `live` binding.                                                                 |
+| `get()`                      | The viewport now.                                                                                                |
+| `setViewport(viewport)`      | Moves to a position and zoom.                                                                                    |
+| `panBy(dx, dy)`              | Pans by screen pixels.                                                                                           |
+| `zoomTo(zoom, at?)`          | Zooms to a scale, toward a screen point or the frame's center.                                                   |
+| `zoomBy(factor, at?)`        | Zooms by a factor, such as `1.25` in and `0.8` out.                                                              |
+| `fit(rect, options?)`        | Shows an area whole and centered.                                                                                |
+| `reveal(rect, options?)`     | Pans the least distance that brings an area into view.                                                           |
+| `toCanvas(clientX, clientY)` | Converts a point on screen to the surface's units.                                                               |
+| `toScreen(point)`            | Converts a point on the surface to screen pixels.                                                                |
+| `rectOf(el)`                 | An element's rectangle in the surface's units.                                                                   |
+| `visible()`                  | The rectangle of the surface in view.                                                                            |
+| `bindFindable(el)`           | Turns the browser's scrolls inside a pane into pans. Returns a function that stops it.                           |
+| `bindPan(el)`                | Pans from anywhere in the frame with the middle button or while Space is held. Returns a function that stops it. |

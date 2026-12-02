@@ -1,0 +1,248 @@
+---
+title: bindPanel
+description: Open and close a panel with a height transition, and let find in page open it too.
+---
+
+`bindPanel` opens and closes a panel smoothly: the answers in a list of questions, the filter groups in a shop's sidebar, the line items in an order summary. Your CSS animates the height, the panel stays on the page until it has finished closing, and find in page can still reach the text inside a closed panel.
+
+<ComponentExample
+  name="behaviors/panel-faq"
+  caption="Click a question to open its answer. The open one closes as the next one opens. Tab to a question and press Enter or Space. Use your browser's find command to search for customs, and in a supporting browser its answer opens."
+/>
+
+## What It Does
+
+You keep which panels are open, and which are still closing, in state. `bindPanel` takes care of the rest:
+
+- **Height.** It measures the panel and writes the height to a CSS variable, so a `height` transition has real numbers to go between. Once the panel is open, the height goes back to `auto` and the content can grow.
+- **Coming and going.** `data-starting-style` marks the first frame of an opening, and `data-ending-style` marks a closing. It waits for your transition to end before it lets the panel leave the page.
+- **Focus.** When a panel closes with focus inside it, focus moves to its trigger instead of dropping to the page.
+- **Find in page.** A closed panel can stay searchable with `hidden="until-found"`, and opens when the browser finds a match in it.
+- **Reduced motion.** With no transition running, an opening or a closing finishes at once, so a reduced-motion rule in your CSS is all it takes.
+
+## Use It
+
+Import `bindPanel` from `@ui-sdk/core`. It runs in the `bind` of a [primitive](../kernel/define-a-primitive)'s panel slot.
+
+### Keep Open Panels in State
+
+Keep two lists: the panels that are open, and the ones that are closed but still animating out:
+
+```ts
+type FaqState = {
+  expanded: string[]
+  exiting: string[]
+}
+```
+
+A toggle moves a key from one list to the other:
+
+```ts
+toggle(value: string) {
+  const { expanded, exiting } = store.get()
+  if (expanded.includes(value)) {
+    store.set({
+      expanded: without(expanded, value),
+      exiting: [...exiting, value],
+    })
+  } else {
+    store.set({
+      expanded: [...expanded, value],
+      exiting: without(exiting, value),
+    })
+  }
+},
+```
+
+Here, `without` is a small function of your own that returns the list minus one value.
+
+### Keep a Closing Panel Present
+
+A panel that's closing has to stay on the page until its transition ends. Count it as [present](../kernel/define-a-primitive#parts-that-come-and-go) while it's open or exiting:
+
+```ts
+present: (state, { key }) =>
+  state.expanded.includes(key) || state.exiting.includes(key),
+```
+
+If the key isn't in `exiting` when the panel closes, it closes at once, with no transition.
+
+### Bind the Panel
+
+In the panel's `bind`, hand your state to `bindPanel` and return the cleanup it gives back:
+
+```ts
+bind: (el, { api, key, store }) =>
+  bindPanel(el, {
+    size: (el, height) => el.style.setProperty("--panel-height", height),
+    isOpen: () => store.get().expanded.includes(key),
+    isExiting: () => store.get().exiting.includes(key),
+    isFindable: () => false,
+    opening: () => "animate",
+    reveal: () => api.toggle(key),
+    trigger: () => el.previousElementSibling as HTMLElement | undefined,
+    subscribe: store.subscribe,
+    settled: () => {},
+    exited: () => store.set({ exiting: without(store.get().exiting, key) }),
+  }),
+```
+
+- `isOpen` and `isExiting` read your two lists. `subscribe` tells the behavior when to read them again.
+- `trigger` returns the element that takes focus when the panel closes around it. The trigger in this example sits right before its panel.
+- `exited` runs once the closing transition ends. It removes the key from `exiting`, so the panel can unmount.
+
+<ComponentExample
+  name="behaviors/panel"
+  caption="Open a question, then close it. The answer stays mounted while its height transitions to zero."
+/>
+
+### Write the Transition
+
+Animate `height` from the variable, and use the attributes it sets for the closed ends:
+
+```css
+[data-slot="faq-panel"] {
+  height: var(--panel-height);
+  overflow: hidden;
+  transition: height 200ms ease-out;
+}
+[data-slot="faq-panel"][data-starting-style],
+[data-slot="faq-panel"][data-ending-style] {
+  height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="faq-panel"] {
+    transition: none;
+  }
+}
+```
+
+`size` receives a measured height while the panel animates, `auto` once it's open, and `0px` once it's closed. Its third argument is the width, measured the same way, for a panel that slides in from the side. While a panel animates out, it's `inert`, so nothing inside it can take focus.
+
+## Let Find in Page Open a Panel
+
+A closed panel can stay searchable with `hidden="until-found"`. Keep it mounted instead of using `present`, and let `hiddenAttrs` write its `hidden` attribute:
+
+```ts
+attrs: (state, { key }) => hiddenAttrs(state.expanded.includes(key), true),
+```
+
+Import `hiddenAttrs` from `@ui-sdk/core`. `hiddenAttrs(shown, findable)` returns `{ hidden }`: no value while the panel is shown, `"until-found"` when find in page may open it, and `""` otherwise. To keep a closing panel visible while it animates out, pass `true` while its key is in `exiting` too.
+
+In the panel's binding, turn on find in page, and open the matching panel in `reveal`:
+
+```ts
+isFindable: () => true,
+reveal: () => api.show([key]),
+opening: () => store.get().opening,
+```
+
+<ComponentExample
+  name="behaviors/panel-findable"
+  caption="Use your browser's find command to search for offline. In a supporting browser, its closed section opens. Open All reveals the remaining sections immediately."
+/>
+
+`reveal` receives the browser's `beforematch` event. Have the action it calls set `opening` to `"instant"`, so the panel opens without a transition and the match shows right away. The next section explains the choices.
+
+## Open Without Animating
+
+`opening` says how a panel opens. Return one of three values:
+
+| Value       | When                                                                    |
+| ----------- | ----------------------------------------------------------------------- |
+| `"mount"`   | The panel is open as the page first shows it. Nothing animates.         |
+| `"instant"` | It opens at once, like for a find in page match or an **Open All**.     |
+| `"animate"` | It opens with your transition. Use this when someone presses a trigger. |
+
+Keep the value in state and set it in each action that opens a panel. The findable example sets `"instant"` in `show` and `"animate"` in `toggle`.
+
+## Know When It Has Finished
+
+`settled(open)` runs once a panel has finished opening or closing, instant changes included. It doesn't run for a panel that's open on mount. Use it for work that should wait until the panel is in place, like moving focus into it:
+
+```ts
+settled: (open) => {
+  if (open) {
+    el.querySelector("input")?.focus()
+  }
+},
+```
+
+## Find in Page on Its Own
+
+For hidden content without a transition, use `bindFindable` with `hiddenAttrs`. It calls your `reveal` on a match, and puts `hidden="until-found"` back whenever it goes missing: frameworks write `hidden` as a plain boolean, and find in page removes it even when the opening is canceled.
+
+```ts
+import { bindFindable } from "@ui-sdk/core"
+
+const findable = bindFindable(el, {
+  shown: () => store.get().shown,
+  findable: () => true,
+  reveal: () => api.show(),
+})
+const unsubscribe = store.subscribe(findable.check)
+```
+
+`bindFindable` returns a cleanup with a `check()` to call whenever the state changes. Inside a slot's `bind`, return a cleanup that calls both `unsubscribe()` and `findable()`. When `findable` returns `false`, a closed element goes back to a plain `hidden`. `bindPanel` does all of this for you.
+
+<ComponentExample
+  name="behaviors/findable"
+  caption="Search the page for simmer to reveal the hidden method in a supporting browser. Show Method and Hide Method work without browser search."
+/>
+
+`supportsHiddenUntilFound()` tells you whether the browser can do this. Either way, give people a visible control that reveals the content.
+
+## Examples
+
+### Shop Filters
+
+A sidebar of filter groups that open independently. Category and Price start open: `opening` returns `"mount"` until the first toggle, so they're open on the first paint with no animation. Closed groups stay mounted and hidden with `hiddenAttrs(shown, false)`, with `isFindable` set to `false`, and each group's title shows how many of its filters are on. Tab skips the checkboxes in a closed group.
+
+<ComponentExample
+  name="behaviors/panel-filters"
+  caption="Click Color to open it, then tick a few filters to narrow the products. Tab to a group's title and press Enter or Space to close it. Clear All turns every filter off."
+/>
+
+### Order Summary
+
+A checkout summary with the line items and a promo code field tucked away. Both panels unmount when they're closed, through `present`. `trigger` finds each panel's own trigger with `context.element("trigger", key)`, so applying a code, or pressing Escape in the field, puts focus back on the promo code button. `settled` moves focus into the field once its panel has finished opening.
+
+<ComponentExample
+  name="behaviors/panel-order"
+  caption="Click 3 Items to see what's in the order. Click Add Promo Code, type WELCOME10 and press Enter: the field closes and focus goes back to the button. Press Escape in the field to close it without applying a code."
+/>
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/motion/panel.ts"
+  name="PanelBinding"
+  events={false}
+  examples={{
+    size: "Write the Transition",
+    isOpen: "Bind the Panel",
+    isExiting: "Bind the Panel",
+    trigger: "Bind the Panel",
+    subscribe: "Bind the Panel",
+    exited: "Bind the Panel",
+    isFindable: "Let Find in Page Open a Panel",
+    reveal: "Let Find in Page Open a Panel",
+    opening: "Open Without Animating",
+    settled: "Know When It Has Finished",
+  }}
+/>
+
+### Functions
+
+Import these from `@ui-sdk/core`.
+
+| Function                       | What It Does                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `bindPanel(el, binding)`       | Binds a panel that opens and closes. Returns the cleanup.                                                                           |
+| `hiddenAttrs(shown, findable)` | The panel's `hidden` attribute as `{ hidden }`: none while shown, `"until-found"` when findable, else `""`.                         |
+| `bindFindable(el, options)`    | Keeps a closed element findable and calls `options.reveal` on a match. Returns a cleanup with a `check()` to call on state changes. |
+| `supportsHiddenUntilFound()`   | Whether find in page can reveal `hidden="until-found"` content in this browser.                                                     |
+
+`bindFindable` takes three functions: `shown` (whether the element is showing), `findable` (whether find in page may open it while it's closed), and `reveal(event)` (find in page matched text inside it).

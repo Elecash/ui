@@ -13,12 +13,12 @@ It explains each concept when the example needs it, then moves to the next step:
 Read the page you're changing and choose a reference for the kind of explanation it needs:
 
 - [First Component](../apps/docs/content/docs/react/first-component.mdx) for a short framework walkthrough: create a component, render it, and style its state. Each step explains what the reader should see.
-- [Focus and Keys](../apps/docs/content/docs/core/behaviors/focus.mdx) for behavior documentation: explain one interaction with a short snippet, then let the reader try it in a demo with instructions below.
+- [createMove](../apps/docs/content/docs/core/behaviors/create-move.mdx) for behavior documentation: open with a real interface built on the behavior, explain one need at a time with a short snippet, then let the reader try it in a demo with instructions below.
 - [Select](../apps/docs/content/docs/react/components/select.mdx) for a component page: introduce its parts, show how they work together, and explain useful behaviors and compositions.
 - [Connect an Agent's Guide](../apps/docs/content/docs/agents/connect-an-agent/guide.mdx) for a complete walkthrough: carry one example from setup to a working result, with actions the reader can follow.
 - [Storage](https://github.com/vercel-labs/ui/blob/551810b9a6119ff30dd3d98c27be7f5db371c405/apps/docs/content/docs/core/storage.mdx) for helper documentation: explain the choices, return values, and limitations where they affect use.
 
-[Preferences](../apps/docs/content/docs/core/behaviors/preferences.mdx) is a supporting reference for introducing a general helper before a specialized use, and for a code-only example that defines a value in one file and reads it in another. [Permissions](../apps/docs/content/docs/agents/connect-an-agent/permissions.mdx) shows how a follow-up page can reuse the Guide's example without repeating setup.
+[createPreference](../apps/docs/content/docs/core/behaviors/create-preference.mdx) is a supporting reference for introducing a general helper before a specialized use, and for a code-only example that defines a value in one file and reads it in another. [Permissions](../apps/docs/content/docs/agents/connect-an-agent/permissions.mdx) shows how a follow-up page can reuse the Guide's example without repeating setup.
 
 Use these as writing references. API explanations still need to match the current implementation.
 

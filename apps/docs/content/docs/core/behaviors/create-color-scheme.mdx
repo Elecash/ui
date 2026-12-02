@@ -1,0 +1,312 @@
+---
+title: createColorScheme
+description: Let people choose a light or dark look, or follow whatever their system uses.
+---
+
+`createColorScheme` lets people choose how your app looks: light, dark, or whatever their device uses. It's behind the theme button in a site's header, the appearance settings of an app, and the theme menu of a code editor. While the choice is System, it follows the device and tells you which scheme is on screen.
+
+<ComponentExample
+  name="behaviors/color-scheme-header"
+  caption="Press the sun or moon button in the header to switch the site between light and dark, then reload the page. Your choice stays. Switch back to what your system uses and the site follows the system again. Tab to the button and press Enter or Space to switch from the keyboard."
+/>
+
+## What It Does
+
+You keep one choice: `"system"`, `"light"`, or `"dark"`. `createColorScheme` takes care of the rest:
+
+- **The system's preference.** It reads the browser's `prefers-color-scheme` and hears when it changes, so System follows the device. A choice of Light or Dark stays put.
+- **What shows.** Its state says which scheme is on screen, so a button can show a sun or a moon.
+- **Styling from the first paint.** The choice goes on a `data-color-scheme` attribute. CSS styles by it and handles System before any script runs.
+- **Saving.** With a storage, the choice is kept for the next visit, and tabs that share it stay in step.
+- **Changes you can stop.** `onValueChange` hears each change first and can keep the current scheme.
+- **One listener.** Every color scheme on a window shares one media query and one `change` listener, so a page can have several.
+
+## Use It
+
+Import `createColorScheme` from `@ui-sdk/core`. Create it in its own module, outside any component, so every part of your app shares the same one.
+
+### Create the Color Scheme
+
+`createColorScheme` uses [`createPreference`](./create-preference) internally. Its choice starts with these options:
+
+```ts
+const choice = createPreference({
+  values: ["system", "light", "dark"],
+  defaultValue: "system",
+  attribute: "data-color-scheme",
+})
+```
+
+That holds the choice. `createColorScheme` also reads the browser's preferred scheme and works out which scheme to use. For your app, use the helper, with a storage to remember the choice:
+
+```ts title="color-scheme.ts"
+import { createColorScheme, createLocalStorage } from "@ui-sdk/core"
+
+const colorScheme = createColorScheme({
+  storage: createLocalStorage("color-scheme"),
+})
+
+export { colorScheme }
+```
+
+It has the same `set`, `subscribe`, and `follow` as a preference, and the same cancelable `onValueChange` callback.
+
+### Put It on the Page
+
+Pass it to your framework's [`Preferences` component](/docs/components/preferences), alongside your other preferences. It puts `data-color-scheme` on its own element. Add `global: true` to put it on `<html>` instead, for a page that styles by it everywhere:
+
+```ts
+const colorScheme = createColorScheme({
+  storage: createLocalStorage("color-scheme"),
+  global: true,
+})
+```
+
+[`createPreference`](./create-preference) shows `Preferences` in each framework.
+
+### Style by the Attribute
+
+Map `data-color-scheme` to the CSS `color-scheme` property. Use `light-dark()` to choose each color:
+
+```css
+:root,
+[data-color-scheme="system"] {
+  color-scheme: light dark;
+}
+
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+:root,
+[data-color-scheme] {
+  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+}
+```
+
+For `"system"`, the browser chooses the scheme. Form controls and scrollbars follow it too. Declare the color variables on each element with its own scheme, so a dark sidebar can use different colors from the page.
+
+For a page with one global scheme, Tailwind's `dark:` variant can handle both Dark and System:
+
+```css
+@custom-variant dark {
+  &:where([data-color-scheme="dark"], [data-color-scheme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-color-scheme="system"], [data-color-scheme="system"] *) {
+      @slot;
+    }
+  }
+}
+```
+
+### Read It in a Primitive
+
+A [primitive](../kernel/define-a-primitive) keeps the color scheme in its own state. Start with `initialState`, so server rendering and hydration agree, and call `follow` from the root's `bind`:
+
+```ts
+state: () => ({ colorScheme: colorScheme.initialState }),
+```
+
+```ts
+root: slot({
+  attrs: (state) => ({ "data-color-scheme": state.colorScheme.value }),
+  bind: (_el, part) => colorScheme.follow(part.store, "colorScheme"),
+}),
+```
+
+`initialState` is what the server and the first client render show: `defaultValue`, with `initial` as the browser's preference. The state starts there, catches up a microtask later, once hydration is done, and follows every change after that. `follow` returns the cleanup for `bind`.
+
+The appearance panel and the editor below put the attribute on their root this way. The header on top passes its color scheme to `Preferences` instead, so a saved choice shows before hydration, and reads the state only for its button.
+
+Change the scheme from the primitive's `api`. The header's button flips what shows, and goes back to System when the new scheme is the one the system uses:
+
+```ts
+toggle(event?: Event) {
+  const { system, resolved } = context.store.get().colorScheme
+  const next = resolved === "dark" ? "light" : "dark"
+  colorScheme.set(next === system ? "system" : next, {
+    reason: "toggle-press",
+    event,
+  })
+},
+```
+
+## Choose a Color Scheme
+
+Call `colorScheme.set("dark")` to choose Dark. Call `colorScheme.set("system")` to follow the browser again. The default is `"system"`. An explicit Light or Dark choice stays the same when the browser's preference changes.
+
+<ComponentExample
+  name="behaviors/color-scheme"
+  caption="Choose Light or Dark. Choose Default (System), then change your system's color scheme to see it follow."
+/>
+
+`set` returns `true` when the scheme changes, and `false` when it's already that scheme or `onValueChange` canceled it. The second argument carries the `reason` and `event` that `onValueChange` receives. The reason is `imperative` unless you pass one. [Handle Changes](../kernel/handle-changes) covers these details.
+
+## Read the Color Scheme
+
+`get()` returns three fields:
+
+| Field      | What It Tells You                                                                      |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `value`    | The app's choice: `"system"`, `"light"`, or `"dark"`.                                  |
+| `system`   | The browser's preference: `"light"`, `"dark"`, or `"unknown"` when it isn't known yet. |
+| `resolved` | The scheme to use: `value`, or `system` when the choice is `"system"`.                 |
+
+For example, choosing Light while the browser prefers Dark gives `{ value: "light", system: "dark", resolved: "light" }`.
+
+`system` is `"unknown"` on the server, before hydration, and in browsers without `prefers-color-scheme`. Use `value` for your CSS attribute, so CSS can handle `"system"` before JavaScript runs. [Style by the Attribute](#style-by-the-attribute) shows how.
+
+`get()` returns the same object until something changes. To hear every change, to the choice or to the browser's preference, use `subscribe`. It returns the function that stops it:
+
+```ts
+const stop = colorScheme.subscribe(({ resolved }) => {
+  console.log(resolved)
+})
+```
+
+## Follow the Browser's Scheme
+
+`onSystemValueChange` reports browser changes while something subscribes or follows:
+
+```ts
+const colorScheme = createColorScheme({
+  onSystemValueChange: (value) => console.log(value),
+})
+```
+
+Use `onValueChange` for the app's choice and `onSystemValueChange` for the browser's preference. Browser changes can't be canceled.
+
+## Remember the Choice
+
+Pass a [storage](../storage) to keep the choice between visits. With `createLocalStorage` or `createSessionStorage`, the saved choice is read back once something subscribes or follows, after hydration, and `onValueChange` receives the reason `"restore"`. A choice saved in another tab, or by another storage with the same key, arrives with `"storage-sync"`. A saved value that isn't a scheme is ignored.
+
+A cookie from `createCookieStorage` is read as the color scheme is created, on the server too, so the saved choice renders from the first render. [`createPreference`](./create-preference) explains each storage.
+
+## Give Part of the Page Its Own Scheme
+
+Create one color scheme for each part of the page that has its own look, like the page and a code editor. Each puts its own `data-color-scheme` on its element, and the colors under it follow that scheme. Pass `defaultValue` to start somewhere other than System:
+
+```ts
+const editorScheme = createColorScheme({ defaultValue: "dark" })
+```
+
+`defaultValue` is also the choice a server read from a cookie, when you want to pass it in yourself.
+
+## Inside a Frame
+
+Pass `view` to read an iframe's browser preference:
+
+```ts
+const colorScheme = createColorScheme({ view: frame.contentWindow! })
+```
+
+## Render on the Server
+
+Pass the color scheme to `Preferences`. Its inline script puts a choice saved in localStorage or sessionStorage on `data-color-scheme` before the page paints, so CSS shows it from the start. Content that reads the state catches up after hydration. [`createPreference`](./create-preference) explains the script.
+
+### Browser Preferences on the Server
+
+When content depends on the system's color scheme, a supporting browser can send it in the `Sec-CH-Prefers-Color-Scheme` request header. Ask for it with these response headers:
+
+```http
+Accept-CH: Sec-CH-Prefers-Color-Scheme
+Critical-CH: Sec-CH-Prefers-Color-Scheme
+Vary: Sec-CH-Prefers-Color-Scheme
+```
+
+`Critical-CH` asks a supporting browser to retry a request that was missing the hint. `Vary` tells caches that the response depends on it. See [color-scheme client hints](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-CH-Prefers-Color-Scheme) for browser support.
+
+Read the header with `colorSchemeOf` and pass it as `initial`:
+
+```ts
+import { colorSchemeOf, createColorScheme } from "@ui-sdk/core"
+
+const colorScheme = createColorScheme({
+  initial: colorSchemeOf(request.headers.get("Sec-CH-Prefers-Color-Scheme")),
+})
+```
+
+`colorSchemeOf` reads the hint with or without quotes, and returns `"unknown"` when the header is missing or says something else. Keep CSS handling for `"system"` so styles still follow the browser. Share the same `initial` value with the browser when hydrating.
+
+Create color schemes from a request's cookies or hints per request. This keeps one visitor's choices separate from another's.
+
+## Examples
+
+### Appearance Settings
+
+A settings panel with System, Light and Dark, each with a small preview. The choice is a radio group whose `value` comes from the followed state, and its change calls `set`. Each preview has its own `data-color-scheme`, so it shows its scheme whatever the panel uses, and the System card reads `system` to say what the device uses right now.
+
+<ComponentExample
+  name="behaviors/color-scheme-appearance"
+  caption="Choose Light or Dark and the panel changes with it. Choose System to follow your device. Tab to the choices and use the arrow keys to move between them."
+/>
+
+### Code Editor
+
+An editor with a theme of its own. It has a second color scheme with `defaultValue: "dark"`, followed by the editor's root, so its colors and its theme menu change while the rest of the page stays as it is.
+
+<ComponentExample
+  name="behaviors/color-scheme-editor"
+  caption="Pick Light, Dark or System from the Theme menu. Type in the editor to try it. Tab to the menu and press Enter or the Down arrow to open it."
+/>
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/preferences/color-scheme.ts"
+  name="ColorSchemeOptions"
+  events={false}
+  examples={{
+    defaultValue: "Give Part of the Page Its Own Scheme",
+    initial: "Browser Preferences on the Server",
+    onValueChange: "Choose a Color Scheme",
+    onSystemValueChange: "Follow the Browser's Scheme",
+    storage: "Remember the Choice",
+    global: "Put It on the Page",
+    view: "Inside a Frame",
+  }}
+/>
+
+### State
+
+<TypeTable
+  path="../../packages/core/src/foundation/preferences/color-scheme.ts"
+  name="ColorSchemeState"
+  events={false}
+  examples={{
+    value: "Read the Color Scheme",
+    system: "Read the Color Scheme",
+    resolved: "Read the Color Scheme",
+  }}
+/>
+
+### Methods
+
+<TypeTable
+  path="../../packages/core/src/foundation/preferences/color-scheme.ts"
+  name="ColorSchemeMethods"
+  type="Pick<ColorScheme, 'initialState' | 'get' | 'set' | 'subscribe' | 'follow'>"
+  events={false}
+  examples={{
+    initialState: "Read It in a Primitive",
+    get: "Read the Color Scheme",
+    set: "Choose a Color Scheme",
+    subscribe: "Read the Color Scheme",
+    follow: "Read It in a Primitive",
+  }}
+/>
+
+### Functions
+
+| Function              | What It Does                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `colorSchemeOf(hint)` | The browser's preference a `Sec-CH-Prefers-Color-Scheme` header reports: `"light"`, `"dark"`, or `"unknown"`. |

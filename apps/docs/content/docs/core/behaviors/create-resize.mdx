@@ -1,0 +1,363 @@
+---
+title: createResize
+description: Resize boxes from their edges and corners, and drag them to a new place.
+---
+
+`createResize` lets people change the size of a box by pulling its edges and corners: a widget on a dashboard, an image on a slide, the area of a screenshot. They can also drag the box itself to move it.
+
+<ComponentExample
+  name="behaviors/resize-dashboard"
+  caption="Drag a widget's bottom right corner to resize it, or drag the widget to move it. Tab to a corner and press the arrow keys to resize from the keyboard."
+/>
+
+## What It Does
+
+You keep each box in state as `{ x, y, width, height }`. `createResize` changes those boxes for you:
+
+- **Handles.** Each edge and corner can be a handle, named by compass point: `n`, `e`, `s`, `w`, `ne`, `nw`, `se`, and `sw`. Dragging the box itself is the `move` handle.
+- **Keyboard.** Arrow keys on a focused handle move its edges one step. Add Shift for a larger step.
+- **One change per resize.** The box follows the pointer without rendering your component, and your callback hears about the new box once, on drop. Escape puts it back.
+- **Announcements.** Screen readers hear the new size.
+- **Rules.** Smallest and largest sizes, an aspect ratio, a grid, edges to line up with, and an area to stay inside are each one option.
+
+## Use It
+
+Import `createResize` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep Boxes in State
+
+Boxes are a record, one for each item you can resize. Add a second field for the drag in progress, and start it at `null`:
+
+```ts
+type FrameState = {
+  boxes: Record<string, ResizeBox>
+  draft: ResizeDraft | null
+}
+```
+
+### Add the Behavior
+
+Call `createResize` in `api`. `boxes` reads every box from state, and `set` is how the behavior asks for new ones, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+live: ["draft"],
+api: (context) => {
+  const change = createChange(context)
+  return {
+    resize: createResize(context, {
+      boxes: (state) => state.boxes,
+      draft: "draft",
+      set: (value, details) => change("boxes", value, details),
+    }),
+  }
+},
+```
+
+For a primitive with a single box, build the record in `boxes` and take it apart in `set`:
+
+```ts
+boxes: (state) => ({ crop: state.crop }),
+set: (value, details) => change("crop", value.crop, details),
+```
+
+### Connect the Box
+
+The box slot places itself with `boxStyle`, and a `live` binding applies the drag. Pressing the box starts a move:
+
+```ts
+box: slot({
+  attrs: (state, { api }) => ({ style: api.resize.boxStyle(state, "frame") }),
+  live: live((state, { api }) => ({ style: api.resize.style(state, "frame") })),
+  on: {
+    pointerdown: (event, { el, api }) =>
+      api.resize.pointerdown(event, "frame", "move", el!),
+  },
+}),
+```
+
+`boxStyle` positions the box absolutely, so render it inside a container with `position: relative`.
+
+### Add Handles
+
+A handle is a part inside the box. Give each one its own `id` and tell the behavior which edge or corner it pulls:
+
+```ts
+handle: slot<{ id: string; handle: ResizeHandle }>({
+  props: { handle: "string" },
+  attrs: (_state, { props, api }) => api.resize.handleAttrs(props.handle),
+  on: {
+    pointerdown: (event, { el, api, props }) =>
+      api.resize.pointerdown(event, "frame", props.handle, el!),
+    keydown: (event, { api, props }) =>
+      api.resize.keydown(event, "frame", props.handle),
+  },
+}),
+```
+
+Render handles as buttons with a name such as "Resize bottom right". The button makes the handle focusable and gives screen readers something to say. `handleAttrs` adds the matching resize cursor, turns off touch scrolling, and sets `data-resize-handle` so your styles can place each one.
+
+<ComponentExample
+  name="behaviors/resize"
+  caption="Drag a handle to resize the frame, or drag the frame to move it. Focus a handle and use the arrows; add Shift for larger steps. Escape cancels a drag."
+/>
+
+Use as many handles as the design needs. A window might have all eight, and a dashboard widget only the bottom right corner.
+
+## Set a Smallest and Largest Size
+
+`min` and `max` limit how small and how large a box gets:
+
+```ts
+min: () => ({ width: 96, height: 54 }),
+max: () => ({ width: 256, height: 144 }),
+```
+
+Both receive the box's key. The smallest size is 1 by 1 unless you set `min`.
+
+## Keep a Shape
+
+Set `aspect` to hold a ratio of width to height while the box is resized:
+
+```ts
+aspect: () => (context.store.get().locked ? 16 / 9 : undefined),
+```
+
+<ComponentExample
+  name="behaviors/resize-ratio"
+  caption="Resize the video frame while 16:9 is checked. Uncheck it to resize freely, or hold Shift while dragging a corner to preserve the frame's starting ratio."
+/>
+
+A corner follows whichever edge moved further. An edge handle grows the other dimension around its center. When `aspect` returns `undefined`, people can still hold Shift while dragging a corner to keep the ratio the box started with.
+
+## Snap to a Grid
+
+`step` is the grid a dropped box lands on, and how far an arrow key moves an edge:
+
+```ts
+step: () => 16,
+largeStep: () => 64,
+```
+
+`step` is 1 by default. `largeStep` is the distance for Shift with an arrow, ten steps unless you set it.
+
+## Snap to What's Near
+
+To line a box's edges up with something near while it's dragged, like another box, pass `snap`. It runs on every step with the box the drag makes, after the size limits, and returns the box to use. Add `guides` to show what it lined up with:
+
+```ts
+snap: (box, { key, handle, event }) => {
+  const edge = event.altKey ? undefined : nearestRight(key, box)
+  return edge
+    ? {
+        ...box,
+        width: edge.at - box.x,
+        guides: [{ x1: edge.at, y1: 0, x2: edge.at, y2: 270 }],
+      }
+    : box
+},
+```
+
+Here, `nearestRight` is your own function that finds an edge close to the box's right side. `handle` says which handle is being pulled, or `move` when the whole box is dragged, and `event` is the pointer move, so a held key can turn snapping off. The guides come back on the draft as `guides` while the drag holds them, each a line from `x1, y1` to `x2, y2` in your box units. [Snap to What's Near](./create-move#snap-to-whats-near) on the `createMove` page shows a slot that draws one.
+
+`snap` shapes pointer drags. Arrow keys still move by `step`.
+
+## Stay Inside an Area
+
+`bounds` keeps the whole box inside an area, such as the image under a crop:
+
+```ts
+bounds: () => ({ left: 0, top: 0, right: 320, bottom: 200 }),
+```
+
+## Resize on a Scaled Surface
+
+When the surface is zoomed, pass `scale` so the edge keeps up with the pointer. `disabled` locks a box in place, for moving and resizing alike:
+
+```ts
+scale: () => 0.75,
+disabled: (key) => key === "notes",
+```
+
+<ComponentExample
+  name="behaviors/resize-windows"
+  caption="Move or resize Mail on the scaled desktop. Notes is locked. Maximize sets Mail's box, and Grow enlarges it from the bottom-right corner."
+/>
+
+## Resize from Code
+
+Two methods change a box without a drag:
+
+```ts
+resize.resizeTo("mail", { x: 0, y: 0, width: 400, height: 240 })
+resize.resizeBy("mail", "se", 40, 40)
+```
+
+`resizeBy` pulls a handle by an offset, the way an arrow key does, so it follows your size limits and skips a `disabled` box. `resizeTo` writes the box you give it as is. Both return whether the box changed and report the reason `imperative`.
+
+## Draw a New Box
+
+Call `surfacePointerdown` to start a box from a press on empty space. Give it a key for the new box and the point that was pressed, in the units your boxes use:
+
+```ts
+stage: slot({
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target !== el) {
+        return
+      }
+      const frame = el.getBoundingClientRect()
+      api.resize.surfacePointerdown(
+        event,
+        api.next(),
+        { x: event.clientX - frame.left, y: event.clientY - frame.top },
+        el
+      )
+    },
+  },
+}),
+```
+
+Here, `api.next()` is your own function that makes a key. The drag pulls a corner out from the point, within `min`, `max` and `bounds`, and Shift keeps the box square. The drop adds the box under its key through `set`, with the reason `drag`. A press that doesn't move draws nothing, Escape cancels, and a key that's `disabled` draws nothing.
+
+Until the drop, the box is only in the draft. Render a slot from `draft.box` to show it while it's drawn:
+
+```ts
+drawing: slot({
+  live: live((state) => {
+    const box =
+      state.draft && !state.boxes[state.draft.key] ? state.draft.box : undefined
+    return {
+      hidden: box ? undefined : "",
+      style:
+        box &&
+        css({
+          left: `${box.x}px`,
+          top: `${box.y}px`,
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+        }),
+    }
+  }),
+}),
+```
+
+<ComponentExample
+  name="behaviors/resize-draw"
+  caption="Drag on an empty part of the photo to draw a mark. Hold Shift for a square, or press Escape to cancel. Add Mark makes one without a pointer."
+/>
+
+Drawing needs a pointer, so offer another way to add a box, like the button here. It calls `resizeTo` with a new key.
+
+## Show the Size While Dragging
+
+`resize.box(state, key)` returns the box as it looks right now: the one being dragged during a drag, and the saved one the rest of the time. To render it, such as in a size label, leave the draft field out of `live` so your component renders as the box changes. `resize.dragging(state, key)` returns the handle being pulled, which is useful for styling.
+
+## Respond to a Resize
+
+`set` receives every box and a `details` object with a `reason`:
+
+| Reason       | When                                       |
+| ------------ | ------------------------------------------ |
+| `drag`       | A pointer let go of a handle or the box.   |
+| `resize-key` | An arrow key moved a handle.               |
+| `imperative` | Your code called `resizeTo` or `resizeBy`. |
+
+Return `false` from `set` to refuse the change, and the box goes back to where it was.
+
+## Follow a Drag
+
+Boxes change once, on the drop. To show a drag somewhere else while it happens, like on another person's screen, pass `onDraftChange`. It runs with the draft when a drag starts and on every step, then with `null` when the drag ends, before a drop commits:
+
+```ts
+onDraftChange: (draft) => channel.send({ type: "resizing", draft }),
+```
+
+Here, `channel` is whatever carries your updates. The draft has the `key` of the box, the `handle` being pulled, and the `box` as it looks now. [Follow a Drag](./create-move#follow-a-drag) on the `createMove` page shows one in action.
+
+## What's Read Out
+
+After each change, screen readers hear a sentence such as "Mail resized to 240 by 160." `label` supplies the box's name, and `message` writes the sentence:
+
+```ts
+label: (key) => titles[key],
+message: ({ label, handle, box }) =>
+  handle === "move" ? `${label} moved.` : `${label} is ${box.width} by ${box.height}.`,
+```
+
+`message` receives the `key`, its `label`, the `handle` that was used, and the new `box`. `resizeMessage` is the default wording, in English.
+
+## Examples
+
+### Slide Editor
+
+A slide with a title and a photo. The slide scales to fit its frame, and `scale` keeps each handle under the pointer at any size. Selecting a layer shows its handles. The photo passes `aspect` so it keeps its 4:3 shape and only needs corners, while the title resizes freely from all eight handles.
+
+<ComponentExample
+  name="behaviors/resize-slide"
+  caption="Click the title or the photo to select it, then drag a handle. The photo keeps its shape. With a layer focused, the arrow keys move it."
+/>
+
+### Screenshot Area
+
+One box over a page, with a size label that follows the drag. The label reads `resize.box`, and the draft stays out of `live` so it updates on every pointer move.
+
+<ComponentExample
+  name="behaviors/resize-region"
+  caption="Drag the area to move it, or a handle to resize it. The label shows the size as it changes."
+/>
+
+## Keyboard
+
+| Key                    | What It Does                                |
+| ---------------------- | ------------------------------------------- |
+| Arrow keys             | Move the focused handle's edges one `step`. |
+| Shift + Arrow          | Move them one `largeStep`.                  |
+| Escape, while dragging | Ends the drag and puts the box back.        |
+| Shift, while drawing   | Keeps a new box square.                     |
+
+An edge handle answers the arrows along its own axis: left and right for `e` and `w`, up and down for `n` and `s`. To move a box from the keyboard, call `resize.keydown(event, key, "move")` from the box's own `keydown`.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/direct-manipulation/resize.ts"
+  name="ResizeOptions"
+  type="ResizeOptions<{ boxes: Record<string, ResizeBox>; draft: ResizeDraft | null }>"
+  events={false}
+  examples={{
+    boxes: "Add the Behavior",
+    draft: "Add the Behavior",
+    set: "Respond to a Resize",
+    min: "Set a Smallest and Largest Size",
+    max: "Set a Smallest and Largest Size",
+    aspect: "Keep a Shape",
+    step: "Snap to a Grid",
+    largeStep: "Snap to a Grid",
+    bounds: "Stay Inside an Area",
+    scale: "Resize on a Scaled Surface",
+    disabled: "Resize on a Scaled Surface",
+    snap: "Snap to What's Near",
+    onDraftChange: "Follow a Drag",
+    label: "What's Read Out",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createResize` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                                        | What It Does                                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------- |
+| `pointerdown(event, key, handle, el)`         | Starts a drag of a handle, or of the box with `move`.                            |
+| `keydown(event, key, handle)`                 | Moves a handle's edges with the arrow keys. Returns whether it handled the key.  |
+| `boxStyle(state, key)`                        | Places the box from state, as a `style` value for the box slot's `attrs`.        |
+| `style(state, key)`                           | The box being dragged, as a `style` value for a `live` binding, or `undefined`.  |
+| `handleAttrs(handle)`                         | A handle's cursor, touch behavior, and `data-resize-handle`.                     |
+| `box(state, key)`                             | The box as it shows now, including during a drag.                                |
+| `dragging(state, key)`                        | The handle being dragged on a box, or `undefined`.                               |
+| `resizeTo(key, box)`                          | Sets a box in one change. Returns whether it changed.                            |
+| `resizeBy(key, handle, dx, dy)`               | Pulls a handle by an offset, within the limits. Returns whether the box changed. |
+| `surfacePointerdown(event, key, at, surface)` | Draws a new box under `key` from a press at `at` on empty space.                 |

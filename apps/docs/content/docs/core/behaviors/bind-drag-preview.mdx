@@ -1,0 +1,306 @@
+---
+title: bindDragPreview
+description: Show a copy of a dragged element that follows the pointer, above everything else on the page.
+---
+
+`bindDragPreview` makes a copy of an element and moves it with the pointer, while the element itself stays where it is. It's what people see in their hand during a drag: a file on its way to a folder, a product headed for the cart, a stack of photos carried to an album.
+
+<ComponentExample
+  name="behaviors/drag-preview-files"
+  caption="Drag a file onto a folder, and a copy of its name follows the pointer. With the keyboard, focus a file, press Enter to pick it up, choose a folder with the arrow keys, and press Enter again to drop it. Escape cancels."
+/>
+
+## What It Does
+
+You keep the result of the drag in state, such as which folder holds each file. The copy isn't state. `bindDragPreview` makes it when a drag starts, and you remove it when the drag ends:
+
+- **A copy, not the element.** The element stays in the page, so your framework keeps rendering it, and it can show where the item came from or where it will land.
+- **Above the page.** The copy sits in the top layer when the browser has one, and falls back to a fixed position above everything else. A scrolling list can't clip it, and it never adds to a scroll area.
+- **Out of the way.** The copy is hidden from screen readers, can't take focus, and ignores the pointer, so you can still find what lies under it.
+- **Safe to add.** It has no ids, and a checked radio or a named `details` inside it leaves its group, so the original keeps its state.
+- **Same look.** It keeps the element's size, colors, font, padding, border, and corners, even though it has left its parents.
+
+`bindDragPreview` only shows the copy. You follow the pointer with [`bindDrag`](./bind-drag), decide where a drop counts, and add a keyboard path.
+
+To sort a list or move items between lists, start with [`createReorder`](./create-reorder) or [`createTransfer`](./create-transfer). They can make the copy for you, as [Drag a Copy in a Sortable List](#drag-a-copy-in-a-sortable-list) shows.
+
+## Use It
+
+Import `bindDragPreview` and the `DragPreview` type from `@ui-sdk/core`, along with `bindDrag` and `dragThreshold`. The drag starts in a [primitive](../kernel/define-a-primitive)'s `api`, from a `pointerdown` handler. The steps below build tags you can drag onto a note.
+
+### Keep the Result in State
+
+Keep what a drop changes, and add a field for whether the pointer is over the target:
+
+```ts
+type TaggerState = { value: string[]; over: boolean }
+```
+
+`value` holds the tags on the note. `over` lets the note show that it will take the tag.
+
+### Make the Copy When the Drag Starts
+
+Start a drag with `bindDrag`, and make the copy in `onStart`. Pass the element to copy and the point the press started at:
+
+```ts
+let stop: (() => void) | undefined
+context.onDestroy(() => stop?.())
+
+return {
+  pointerdown(event: PointerEvent, el: HTMLElement, tag: string) {
+    if (event.button !== 0) {
+      return
+    }
+    let preview: DragPreview | undefined
+    stop?.()
+    const release = bindDrag(el, event, {
+      threshold: dragThreshold,
+      cancelOnEscape: true,
+      onStart: () => {
+        preview = bindDragPreview(el, { x: event.clientX, y: event.clientY })
+      },
+      onMove: ({ x, y }) => preview?.move(x, y),
+      onEnd: () => stop?.(),
+    })
+    stop = () => {
+      release()
+      preview?.remove()
+      stop = undefined
+    }
+  },
+}
+```
+
+`onStart` runs once the pointer has traveled past the threshold, so a plain click never makes a copy. The copy appears exactly over the element. Each `preview.move(x, y)` then moves it as far as the pointer has traveled from the starting point.
+
+Call `preview.remove()` on every way out. Here `stop` does it, and it runs when the drag ends, when a new drag begins, and when the primitive is destroyed.
+
+### Decide on the Drop
+
+The copy only shows the drag. In `onMove`, work out whether the pointer is over the target, and in `onEnd`, make the change:
+
+```ts
+onMove: ({ x, y }) => {
+  preview?.move(x, y)
+  store.set({ over: isOver(x, y) })
+},
+onEnd: (end, canceled) => {
+  const { over } = store.get()
+  stop?.()
+  store.set({ over: false })
+  if (preview && over && !canceled) {
+    add(tag, { reason: "drag", event: end })
+  }
+},
+```
+
+Here `isOver` compares the point with the note's `getBoundingClientRect()`, and `add` is the primitive's own [change](../kernel/handle-changes#changes). Reset `over` after you read it, so the note looks plain again whether the tag was dropped or the drag was canceled. The copy ignores the pointer, so `document.elementFromPoint(x, y)` also returns what lies under it.
+
+### Connect the Item
+
+The item's slot hands its press to the handler. `touch-action: none` lets a finger drag the item instead of scrolling the page:
+
+```ts
+tag: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: () => ({
+    type: "button",
+    style: "touch-action:none;user-select:none",
+  }),
+  on: {
+    pointerdown: (event, { el, api, key }) => api.pointerdown(event, el!, key),
+    keydown: (event, { api, key }) => api.keydown(event, key),
+  },
+}),
+```
+
+The `keydown` handler adds the tag on Enter, so the keyboard makes the same change as a drag.
+
+<ComponentExample
+  name="behaviors/drag-preview"
+  caption="Drag a tag onto the note and release it when the note is highlighted. You can also focus a tag and press Enter to add it."
+/>
+
+## Style the Copy
+
+The copy has a `data-drag-preview` attribute, and it keeps the element's own attributes, so your selectors still match it. Use the attribute for the look of an item in the air:
+
+```css
+[data-drag-preview] {
+  box-shadow: 0 9px 22px -6px rgb(0 0 0 / 0.2);
+  rotate: -2deg;
+}
+```
+
+The copy is added to the end of the page's `body`, so it leaves its parents behind. To keep its look, `bindDragPreview` writes the values the element had onto the copy as inline styles: its size, text color, font, letter spacing, line height, text alignment, text transform, direction, background color, padding, border, and corner radius. Three things follow:
+
+- **Styles that need a parent are gone.** A rule that only matches inside a parent of the element, or a custom property set on a parent, doesn't reach the copy. Style the item and what's inside it by their own selectors.
+- **Inline styles win.** To change one of those properties on the copy, set it on `preview.el.style` or use `!important`. Other properties, such as `box-shadow`, `opacity`, `rotate`, and `scale`, work from a plain rule.
+- **`translate` is taken.** It's how `move` places the copy.
+
+The copy keeps the element's appearance from the moment you make it. It doesn't follow later renders, so make it before you change how the original looks.
+
+## Show Where It Will Drop
+
+`preview.el` is the copy itself. Set an attribute on it as the drag goes, and style the copy from that attribute:
+
+```ts
+onMove: ({ x, y }) => {
+  const over = isOver(x, y)
+  preview?.move(x, y)
+  preview?.el.toggleAttribute("data-over", over)
+  store.set({ over })
+},
+```
+
+The same `over` in state marks the target, so the two change together. The cart in [Add to a Cart](#add-to-a-cart) draws its +1 badge this way.
+
+## Mark the Original
+
+The element stays in place during the drag. Keep the dragged key in state and turn it into an attribute, so the original can fade or become a placeholder:
+
+```ts
+attrs: (state, { key }) => ({
+  "data-dragging": state.dragging === key ? "" : undefined,
+}),
+```
+
+Set the key in `onStart`, after you make the copy, and clear it where you remove the copy.
+
+## Copy Part of an Item
+
+You can copy any element, not only the one that was pressed. For a wide row, copy its icon and name, and people carry something small:
+
+```ts
+onStart: (start) => {
+  const label = el.firstElementChild as HTMLElement
+  const box = label.getBoundingClientRect()
+  preview = bindDragPreview(label, { x: box.left - 12, y: box.top - 8 })
+  preview.move(start.clientX, start.clientY)
+},
+```
+
+The second argument is the point the pointer holds the copy by. Pass the press point to keep the copy where it was grabbed. Pass a point of your own, and that point stays under the pointer. Here it's a little above and to the left of the label, so the copy hangs just below and to the right of the pointer.
+
+Call `move` right away, with the event `onStart` receives, so the copy starts in the pointer's hand instead of over the label. The files at the top of this page work this way.
+
+## Carry Several at Once
+
+When a drag carries a selection, copy the item that was pressed and put the count on the copy:
+
+```ts
+preview = bindDragPreview(el, { x: event.clientX, y: event.clientY })
+if (keys.length > 1) {
+  preview.el.setAttribute("data-drag-count", String(keys.length))
+}
+```
+
+A stylesheet can then draw a badge from the attribute, and a stack behind the copy:
+
+```css
+[data-drag-preview][data-drag-count]::after {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  content: attr(data-drag-count);
+}
+```
+
+The photos in [Photos to an Album](#photos-to-an-album) draw both.
+
+## Scroll While Dragging
+
+To scroll a list when the copy nears its edge, add [`createAutoScroll`](./create-auto-scroll) to the same drag. Return the copy from `ignore`, so the search for something to scroll starts with what lies under it:
+
+```ts
+const scroll = createAutoScroll({ ignore: () => preview?.el })
+```
+
+Call `scroll.update(x, y)` beside `preview.move(x, y)`, and `scroll.stop()` beside `preview.remove()`.
+
+## Drag a Copy in a Sortable List
+
+The sorting behaviors move the item itself by default. In a list that scrolls, an item moved that way can be clipped at the list's edge. Add `preview: true` to [`createReorder`](./create-reorder) or [`createTreeReorder`](./create-tree-reorder) to drag a copy above the page instead:
+
+```ts
+preview: true,
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+<ComponentExample
+  name="behaviors/reorder-preview"
+  caption="Drag a track and hold it near the playlist's top or bottom edge to scroll. Its placeholder shows where it will drop."
+/>
+
+The original stays in the list, in the order the drop would give, so you can style it as a placeholder. The copy leaves out the item's `data-moving` and `data-dragging`, so placeholder styles stay on the original. When a group moves together, the copy also gets `data-drag-count` for a count badge, and `createReorder` adds a `--drag-count` custom property with the same number.
+
+With `preview`, the list also scrolls when the pointer nears an edge. The `createAutoScroll` option takes the same `edge` and `speed` as the [`createAutoScroll`](./create-auto-scroll) function, or `false` to turn scrolling off. [`createTransfer`](./create-transfer) always drags a copy, and takes the same option.
+
+## Examples
+
+### Add to a Cart
+
+A bakery menu where a drag adds to the cart and the product stays on the shelf. The copy is the whole product, and it gets `data-over` while it's over the cart, which draws its outline and a +1 badge. Each product also has an **Add to Cart** button, so the keyboard makes the same change.
+
+<ComponentExample
+  name="behaviors/drag-preview-cart"
+  caption="Drag something from the menu into the cart, and watch the copy change when it's over the cart. With the keyboard, press Add to Cart."
+/>
+
+### Photos to an Album
+
+A photo library where a selection travels as one stack. The copy is the photo that was pressed, with `data-drag-count` for the badge, and every selected photo fades while the stack is in the air. The albums are buttons, so pressing one adds the selection without a drag.
+
+<ComponentExample
+  name="behaviors/drag-preview-album"
+  caption="Click a few photos to select them, then drag one of them onto an album. With the keyboard, move between photos with the arrow keys and press Space to select. Then Tab to an album and press Enter."
+/>
+
+## Keyboard
+
+`bindDragPreview` has no keys. The copy only follows a pointer, and screen readers never meet it, so every drag needs a second way to make the same change:
+
+- **One target.** Let a key or a button do it. The tags above add themselves on Enter, and the cart has a button on each product.
+- **Several targets.** Let people pick the item up, choose a target, and drop it. The files at the top use Enter, the arrow keys, and Enter again, with Escape to cancel.
+- **A selection.** Make each target a button that takes whatever is selected, as the albums do.
+
+Say what happened with [`announce`](../platform#announcements), since the change may be far from where focus is. Escape during a pointer drag comes from `bindDrag`, with `cancelOnEscape`.
+
+## API Reference
+
+### Arguments
+
+`bindDragPreview(el, from)` makes the copy and shows it over `el`.
+
+| Argument | Type                       | What It Is                                                                                         |
+| -------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `el`     | `HTMLElement`              | The element to copy. It stays in the page.                                                         |
+| `from`   | `{ x: number; y: number }` | The point the pointer holds the copy by, in viewport coordinates. Usually where the press started. |
+
+### Returns
+
+The returned object has the type `DragPreview`, exported beside the function.
+
+| Member       | What It Does                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `el`         | The copy, for attributes and styles you set as the drag goes.               |
+| `move(x, y)` | Moves the copy as far as the point `x`, `y` is from `from`.                 |
+| `remove()`   | Takes the copy out of the page. Call it when the drag ends or is cut short. |
+
+### The Copy
+
+| On the Copy                         | Why                                                         |
+| ----------------------------------- | ----------------------------------------------------------- |
+| `data-drag-preview`                 | A hook for your styles.                                     |
+| `aria-hidden="true"` and `inert`    | Screen readers skip it, and it can't take focus.            |
+| `pointer-events: none`              | The pointer reaches what lies under it.                     |
+| No `id` and no `tabindex`           | Ids stay unique, and the copy stays out of the tab order.   |
+| No `name` on radios and `details`   | The original's group keeps its checked radio and open item. |
+| `popover="manual"`, where supported | It shows in the top layer.                                  |
+
+### Options on the Sorting Behaviors
+
+| Option             | On                                                     | What It Does                                                                                         |
+| ------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `preview`          | `createReorder`, `createTreeReorder`                   | Drags a copy above the page while the item shows where it would drop. Defaults to `false`.           |
+| `createAutoScroll` | `createReorder`, `createTreeReorder`, `createTransfer` | How a drag with a copy scrolls near a scroller's edge: `{ edge, speed }`, or `false` to turn it off. |

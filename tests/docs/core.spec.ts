@@ -15,16 +15,6 @@ const pages = [
   ["/core/storage", "Storage"],
   ["/core/reference", "Reference"],
   ["/core/behaviors", "All Behaviors"],
-  ["/core/behaviors/focus", "Focus and Keys"],
-  ["/core/behaviors/selection", "Selection"],
-  ["/core/behaviors/drag-and-drop", "Drag and Drop"],
-  ["/core/behaviors/direct-manipulation", "Dragging and Resizing"],
-  ["/core/behaviors/lists", "Lists"],
-  ["/core/behaviors/trees", "Trees"],
-  ["/core/behaviors/motion", "Transitions and Gestures"],
-  ["/core/behaviors/popups", "Popups and Layers"],
-  ["/core/behaviors/preferences", "Preferences"],
-  ["/core/behaviors/canvas", "Canvas"],
   ["/core/date", "Dates"],
   ["/core/color", "Colors"],
   ["/core/image", "Images"],
@@ -120,7 +110,7 @@ test("old framework copies of Core and Agents redirect", async ({ page }) => {
   await page.goto("/docs/react/core")
   await expect(page).toHaveURL(/\/docs\/core$/)
   await page.goto("/docs/vue/core/popups")
-  await expect(page).toHaveURL(/\/docs\/core\/behaviors\/popups$/)
+  await expect(page).toHaveURL(/\/docs\/core\/behaviors$/)
   await page.goto("/docs/vue/utilities/building-blocks")
   await expect(page).toHaveURL(/\/docs\/core\/behaviors$/)
   await page.goto("/docs/core/building-blocks")
@@ -138,10 +128,12 @@ test("old framework copies of Core and Agents redirect", async ({ page }) => {
 test("pages that moved in the foundation docs redirect", async ({ page }) => {
   await page.goto("/docs/core/get-started")
   await expect(page).toHaveURL(/\/docs\/core\/build-a-component$/)
-  await page.goto("/docs/behaviors/focus")
-  await expect(page).toHaveURL(/\/docs\/core\/behaviors\/focus$/)
   await page.goto("/docs/core/trees")
-  await expect(page).toHaveURL(/\/docs\/core\/behaviors\/trees$/)
+  await expect(page).toHaveURL(/\/docs\/core\/behaviors$/)
+  await page.goto("/docs/core/behaviors/focus")
+  await expect(page).toHaveURL(/\/docs\/core\/behaviors$/)
+  await page.goto("/docs/behaviors/focus")
+  await expect(page).toHaveURL(/\/docs\/core\/behaviors$/)
   await page.goto("/docs/core/behaviors/date")
   await expect(page).toHaveURL(/\/docs\/core\/date$/)
   await page.goto("/docs/behaviors/date")
@@ -168,7 +160,7 @@ test("links from Core go to the framework read last", async ({ page }) => {
         )?.value
     )
     .toBe("vue")
-  await page.goto("/docs/core/behaviors/popups")
+  await page.goto("/docs/core/behaviors/create-popup")
   await page.getByRole("link", { name: "Popover", exact: true }).first().click()
   await expect(page).toHaveURL(/\/docs\/vue\/components\/popover$/)
   await page.goto("/docs/utilities/shortcuts")
@@ -255,9 +247,9 @@ test("the reference points to focused guides", async ({ page }) => {
   for (const [name, href] of [
     ["Define a Primitive", "/docs/core/kernel/define-a-primitive"],
     ["Handle Changes", "/docs/core/kernel/handle-changes"],
-    ["Focus and Keys", "/docs/core/behaviors/focus#roving-focus"],
-    ["Selection", "/docs/core/behaviors/selection"],
-    ["Popups and Layers", "/docs/core/behaviors/popups"],
+    ["createRovingFocus", "/docs/core/behaviors/create-roving-focus"],
+    ["createSelection", "/docs/core/behaviors/create-selection"],
+    ["createPopup", "/docs/core/behaviors/create-popup"],
     ["Platform", "/docs/core/platform"],
     ["Text", "/docs/core/text"],
     ["Testing", "/docs/core/testing"],

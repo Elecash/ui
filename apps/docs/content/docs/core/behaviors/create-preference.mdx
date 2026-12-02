@@ -1,0 +1,691 @@
+---
+title: createPreference
+description: Hold one choice from a list, keep every part of the page in step with it, and remember it between visits.
+---
+
+`createPreference` holds a choice people make once and expect to see everywhere: a collapsed sidebar, the density of a table, the text size of an article. Every part of the page that reads it updates when it changes, and a storage can keep it for the next visit. A theme is a preference too, with its own helper, [`createColorScheme`](./create-color-scheme).
+
+<ComponentExample
+  name="behaviors/preference-sidebar"
+  caption="Collapse the sidebar with the button beside the team name, then reload the page. It stays the way you left it. Tab to the button and press Enter to toggle it, and use the Up and Down arrows to move between pages."
+/>
+
+## What It Does
+
+You define the choice once: the values people can pick, a default, and a `data-*` attribute. `createPreference` takes care of the rest:
+
+- **One value, many readers.** Components, primitives and your own scripts all read the same preference, and each hears every change.
+- **Saving.** With a storage, the choice is saved, read back on the next visit and kept in step across tabs.
+- **Styling from the first paint.** `Preferences` puts the value on your attribute, so CSS styles by it. Its inline script applies a saved value before the page hydrates.
+- **Allowed values only.** `set` takes only values from the list, and a saved value outside the list falls back to the default.
+- **Changes you can stop.** `onValueChange` hears each change first and can keep the current value.
+
+## Use It
+
+Import `createPreference` from `@ui-sdk/core`. Create a preference in its own module, outside any component, so every part of your app shares the same one.
+
+### Define the Choice
+
+Give the preference its allowed values, a default, and a `data-*` attribute. Here's a skin-tone preference:
+
+```ts
+import { createPreference } from "@ui-sdk/core"
+
+const skinTone = createPreference({
+  values: ["default", "light", "medium-light", "medium", "medium-dark", "dark"],
+  defaultValue: "default",
+  attribute: "data-skin-tone",
+})
+
+export { skinTone }
+```
+
+The attribute gives CSS a way to use the choice, and you decide what each value looks like. Its name is `data-` followed by lowercase letters, digits and dashes. `createPreference` throws when the attribute has another shape, or when `defaultValue` isn't one of the `values`.
+
+### Read and Change the Value
+
+Call `set` to change the choice and `get` to read its state:
+
+```ts
+skinTone.set("medium")
+skinTone.get().value
+```
+
+After setting `"medium"`, `get().value` returns `"medium"`. `set` only accepts values from the allowed list. It returns `true` when the value changes, or `false` if it stays the same, isn't in the list, or the change is canceled.
+
+`get()` returns the same object until the value changes, so frameworks can compare it cheaply. In the browser it already shows a saved value before anything subscribes, for a page that renders only in the browser. A page rendered on the server hydrates from `initialState` instead, as [Server Rendering](#server-rendering) explains.
+
+### Show It on the Page
+
+Pass your preferences to your framework's [`Preferences` component](/docs/components/preferences). It puts each preference's attribute on the page and keeps it current:
+
+<FrameworkContent value="react">
+
+```tsx
+import type * as React from "react"
+import { Preferences } from "@ui-sdk/react/preferences"
+import { skinTone } from "./preferences"
+
+function App({ children }: { children: React.ReactNode }) {
+  return <Preferences preferences={[skinTone]}>{children}</Preferences>
+}
+
+export { App }
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```vue
+<script setup lang="ts">
+import { Preferences } from "@ui-sdk/vue/preferences"
+import { skinTone } from "./preferences"
+</script>
+
+<template>
+  <Preferences :preferences="[skinTone]">
+    <RouterView />
+  </Preferences>
+</template>
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```svelte
+<script lang="ts">
+  import { Preferences } from "@ui-sdk/svelte/preferences"
+  import { skinTone } from "$lib/preferences"
+
+  let { children } = $props()
+</script>
+
+<Preferences preferences={[skinTone]}>
+  {@render children()}
+</Preferences>
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```tsx
+import { Preferences } from "@ui-sdk/solid/preferences"
+import type { JSX } from "@solidjs/web"
+import { skinTone } from "./preferences"
+
+function App(props: { children: JSX.Element }) {
+  return <Preferences preferences={[skinTone]}>{props.children}</Preferences>
+}
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```html
+<ui-preferences>
+  <main>…</main>
+</ui-preferences>
+
+<script type="module">
+  import "@ui-sdk/web/preferences"
+  import { skinTone } from "./preferences.js"
+
+  document.querySelector("ui-preferences").preferences = [skinTone]
+</script>
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts title="app.ts"
+import { Component } from "@angular/core"
+import { RouterOutlet } from "@angular/router"
+import { Preferences } from "@ui-sdk/angular/preferences"
+import { skinTone } from "./preferences"
+
+@Component({
+  selector: "app-root",
+  imports: [Preferences, RouterOutlet],
+  template: `
+    <div uiPreferences [preferences]="[skinTone]">
+      <router-outlet />
+    </div>
+  `,
+})
+export class App {
+  readonly skinTone = skinTone
+}
+```
+
+</FrameworkContent>
+
+The attribute goes on the `Preferences` element, which has `display: contents`, so it doesn't change your layout. [Style by the Choice](#style-by-the-choice) shows how to use it, and [Server Rendering](#server-rendering) shows how saved values appear before the page hydrates.
+
+### Read It in a Component
+
+Read the preference's current state in a component:
+
+<FrameworkContent value="react">
+
+```tsx
+import { usePreference } from "@ui-sdk/react/preferences"
+import { skinTone } from "./preferences"
+
+function CurrentTone() {
+  const { value } = usePreference(skinTone)
+  return <span>Selected tone: {value}</span>
+}
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```vue
+<script setup lang="ts">
+import { usePreference } from "@ui-sdk/vue/preferences"
+import { skinTone } from "./preferences"
+
+const tone = usePreference(skinTone)
+</script>
+
+<template>
+  <span>Selected tone: {{ tone.value }}</span>
+</template>
+```
+
+It returns a computed ref, so the template reads `tone.value` for the state's `value`.
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```svelte
+<script lang="ts">
+  import { usePreference } from "@ui-sdk/svelte/preferences"
+  import { skinTone } from "$lib/preferences"
+
+  const tone = usePreference(skinTone)
+</script>
+
+<span>Selected tone: {tone.current.value}</span>
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```tsx
+import { usePreference } from "@ui-sdk/solid/preferences"
+import { skinTone } from "./preferences"
+
+function CurrentTone() {
+  const tone = usePreference(skinTone)
+  return <span>Selected tone: {tone().value}</span>
+}
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+Use `get()` and `subscribe()` to read the value and keep your element current, as shown in [Follow Changes](#follow-changes).
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { Component } from "@angular/core"
+import { usePreference } from "@ui-sdk/angular/preferences"
+import { skinTone } from "./preferences"
+
+@Component({
+  selector: "app-selected-tone",
+  template: `<span>Selected tone: {{ tone().value }}</span>`,
+})
+export class SelectedTone {
+  readonly tone = usePreference(skinTone)
+}
+```
+
+</FrameworkContent>
+
+The same works for [`createPointerKind`](../mobile#pointer-kind), which reports whether people use a finger or a mouse.
+
+## Remember the Choice
+
+Add [storage](../storage) to save each choice and restore it on the next visit:
+
+```ts
+import { createLocalStorage, createPreference } from "@ui-sdk/core"
+
+const skinTone = createPreference({
+  values: ["default", "light", "medium-light", "medium", "medium-dark", "dark"],
+  defaultValue: "default",
+  attribute: "data-skin-tone",
+  storage: createLocalStorage("skin-tone"),
+})
+
+export { skinTone }
+```
+
+This demo uses localStorage:
+
+<ComponentExample
+  name="behaviors/skin-tone"
+  caption="Choose a skin tone, then reload the page. Your choice is saved."
+/>
+
+| Storage                | Use It For                                                    |
+| ---------------------- | ------------------------------------------------------------- |
+| `createLocalStorage`   | A choice that lasts between visits and is shared across tabs. |
+| `createSessionStorage` | A choice that lasts while the tab is open.                    |
+| `createCookieStorage`  | A choice the server needs to read to render content.          |
+
+The first subscriber reads the saved value back. When that restores a different value, `onValueChange` receives the reason `"restore"`. Changes received from another storage instance or tab report `"storage-sync"`. Which tabs can share a value depends on the storage.
+
+If you render on the server, [apply saved preferences before the page paints](#show-a-preference-before-hydration) so styles use the saved choice from the start.
+
+### When Nothing Is Saved
+
+If there's no saved value, the preference starts with `defaultValue`. A saved value outside the allowed `values` uses that default too, and so does a saved value that someone removes later. For the skin-tone example, that's `"default"`.
+
+### When Saving Is Unavailable
+
+A browser can block storage or run out of space. The preference still changes and updates its subscribers, but the new choice may be lost on reload.
+
+`skinTone.set(...)` returns whether the preference changed. If your interface needs to tell someone whether saving is available, [check the storage](../storage#when-storage-is-unavailable).
+
+## Remember a Sidebar's State
+
+A preference can remember whether a sidebar is open or closed, like the example at the top of this page. Define `sidebarPreference` in its own file:
+
+```ts title="sidebar-preference.ts"
+import { createLocalStorage, createPreference } from "@ui-sdk/core"
+
+const sidebarPreference = createPreference({
+  values: ["open", "closed"],
+  defaultValue: "open",
+  attribute: "data-sidebar",
+  storage: createLocalStorage("sidebar-state"),
+})
+
+export { sidebarPreference }
+```
+
+Then read it in your sidebar component:
+
+<FrameworkContent value="react">
+
+```tsx title="sidebar.tsx"
+import { usePreference } from "@ui-sdk/react/preferences"
+import { sidebarPreference } from "./sidebar-preference"
+
+function Sidebar() {
+  const { value } = usePreference(sidebarPreference)
+
+  return <aside hidden={value === "closed"}>Sidebar content</aside>
+}
+
+export { Sidebar }
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```vue title="sidebar.vue"
+<script setup lang="ts">
+import { usePreference } from "@ui-sdk/vue/preferences"
+import { sidebarPreference } from "./sidebar-preference"
+
+const sidebar = usePreference(sidebarPreference)
+</script>
+
+<template>
+  <aside :hidden="sidebar.value === 'closed'">Sidebar content</aside>
+</template>
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```svelte title="sidebar.svelte"
+<script lang="ts">
+  import { usePreference } from "@ui-sdk/svelte/preferences"
+  import { sidebarPreference } from "./sidebar-preference"
+
+  const sidebar = usePreference(sidebarPreference)
+</script>
+
+<aside hidden={sidebar.current.value === "closed"}>Sidebar content</aside>
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```tsx title="sidebar.tsx"
+import { usePreference } from "@ui-sdk/solid/preferences"
+import { sidebarPreference } from "./sidebar-preference"
+
+function Sidebar() {
+  const sidebar = usePreference(sidebarPreference)
+
+  return <aside hidden={sidebar().value === "closed"}>Sidebar content</aside>
+}
+
+export { Sidebar }
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts title="sidebar.ts"
+import { sidebarPreference } from "./sidebar-preference"
+
+class AppSidebar extends HTMLElement {
+  #stop?: () => void
+
+  connectedCallback() {
+    const update = () => {
+      this.hidden = sidebarPreference.get().value === "closed"
+    }
+
+    this.#stop = sidebarPreference.subscribe(update)
+    update()
+  }
+
+  disconnectedCallback() {
+    this.#stop?.()
+  }
+}
+
+customElements.define("app-sidebar", AppSidebar)
+```
+
+```html
+<app-sidebar>
+  <aside>Sidebar content</aside>
+</app-sidebar>
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts title="sidebar.ts"
+import { Component } from "@angular/core"
+import { usePreference } from "@ui-sdk/angular/preferences"
+import { sidebarPreference } from "./sidebar-preference"
+
+@Component({
+  selector: "app-sidebar",
+  template: `
+    <aside [hidden]="sidebar().value === 'closed'">Sidebar content</aside>
+  `,
+})
+export class Sidebar {
+  readonly sidebar = usePreference(sidebarPreference)
+}
+```
+
+</FrameworkContent>
+
+Call `sidebarPreference.set("closed")` from your toggle to close the sidebar, or `sidebarPreference.set("open")` to open it. The component updates when the preference changes, and the choice is saved for the next visit.
+
+## Style by the Choice
+
+`Preferences` adds the data attribute you chose with `attribute`. For a density preference with `attribute: "data-density"`, calling `density.set("compact")` updates it:
+
+```html
+<div data-density="compact">…</div>
+```
+
+You can use that attribute in CSS or Tailwind CSS to change how the page looks.
+
+### CSS
+
+Match the attribute's value in a selector. For example, reduce the space between rows in compact mode:
+
+```css
+.row {
+  padding-block: 0.5rem;
+}
+
+[data-density="compact"] .row {
+  padding-block: 0.25rem;
+}
+```
+
+### Tailwind CSS
+
+Define a variant that matches the attribute:
+
+```css
+@custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));
+```
+
+Then use it alongside your other utilities, like `py-2 compact:py-1` on a list item.
+
+### Show Matching Content
+
+For a few versions of some content, render each one and let CSS show the matching value. The skin-tone demo uses this for its greeting:
+
+```tsx
+import { skinTone } from "./preferences"
+
+const waves = {
+  default: "👋",
+  light: "👋🏻",
+  "medium-light": "👋🏼",
+  medium: "👋🏽",
+  "medium-dark": "👋🏾",
+  dark: "👋🏿",
+}
+
+function Wave() {
+  return (
+    <span data-slot="wave" role="img" aria-label="Waving hand">
+      {skinTone.values.map((tone) => (
+        <span key={tone} data-tone={tone} aria-hidden="true">
+          {waves[tone]}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export { Wave }
+```
+
+```css
+[data-slot="wave"] [data-tone] {
+  display: none;
+}
+
+[data-skin-tone="default"] [data-slot="wave"] [data-tone="default"],
+[data-skin-tone="light"] [data-slot="wave"] [data-tone="light"],
+[data-skin-tone="medium-light"] [data-slot="wave"] [data-tone="medium-light"],
+[data-skin-tone="medium"] [data-slot="wave"] [data-tone="medium"],
+[data-skin-tone="medium-dark"] [data-slot="wave"] [data-tone="medium-dark"],
+[data-skin-tone="dark"] [data-slot="wave"] [data-tone="dark"] {
+  display: inline;
+}
+```
+
+The container supplies the accessible name. CSS shows one hand and hides the others. The sidebar at the top of this page does the same with its toggle's two icons.
+
+## Apply to the Whole Page
+
+Set `global: true` on a preference, then pass it to `Preferences`. Its attribute goes on `<html>` instead of the `Preferences` element. For example, a density setting can apply to the whole page:
+
+```ts
+const density = createPreference({
+  values: ["comfortable", "compact"],
+  defaultValue: "comfortable",
+  attribute: "data-density",
+  global: true,
+})
+```
+
+`density.set("compact")` then gives you `<html data-density="compact">`. Without `global`, the attribute stays on its own `Preferences` element. Use separate preference instances when different parts of a page need their own choices.
+
+## Respond to Changes
+
+Add `onValueChange` to the preference's options to hear a proposed change:
+
+```ts
+onValueChange: (value, details) => {
+  console.log(value, details.reason)
+},
+```
+
+This runs before the value changes. The details include the reason, event, and source. Call `details.cancel()` if your app needs to keep the current value. [Handle Changes](../kernel/handle-changes) covers these details.
+
+`set` takes the reason and event as a second argument, like `skinTone.set("medium", { reason: "item-press", event })`. The reason is `"imperative"` when you leave it out.
+
+## Follow Changes
+
+Use `subscribe` to update something outside a framework component when the value changes:
+
+```ts
+const stop = skinTone.subscribe(({ value }) => {
+  console.log(value)
+})
+```
+
+Read the current state with `get()` when you set up. Call `stop()` when you no longer need the subscription. When the last subscriber stops, the preference stops listening to its storage. For a framework component, use [Read It in a Component](#read-it-in-a-component).
+
+## Use in a Primitive
+
+Use `initialState` and `follow` when a primitive needs the preference in its own state. Start with `initialState` so server rendering and hydration agree:
+
+```ts
+state: () => ({ tone: skinTone.initialState }),
+```
+
+Then call `follow` from the root's `bind` to keep that state current. Return its cleanup function:
+
+```ts
+root: slot({
+  attrs: (state) => ({ "data-skin-tone": state.tone.value }),
+  bind: (_el, part) => skinTone.follow(part.store, "tone"),
+}),
+```
+
+The state starts at `initialState`, catches up a microtask later, once hydration is done, and follows every change after that. Call `skinTone.set(...)` from the primitive's API to change the choice. The sidebar, the table and the reader on this page are built this way.
+
+## Server Rendering
+
+The server can read cookies, but localStorage and sessionStorage are only available in the browser. Choose how to render based on what the preference changes:
+
+| What Depends on the Preference                | How to Render It                           |
+| --------------------------------------------- | ------------------------------------------ |
+| Colors, spacing, or fonts                     | Style the attribute in CSS.                |
+| A few versions of some content                | Render each version and show one with CSS. |
+| Formatted text or content throughout the page | Read a cookie on the server.               |
+| Content that can update after hydration       | Read the state with `usePreference`.       |
+
+### Show a Preference Before Hydration
+
+For a preference saved in localStorage or sessionStorage, pass it to `Preferences`. It renders an inline script as its first child that applies the saved choice before the page paints:
+
+1. The server renders using `defaultValue`.
+2. The script reads the saved choice and sets the preference's data attribute. CSS can use it immediately.
+3. After hydration, `usePreference` and `follow` pick up the saved value.
+
+For example, if someone saved `"medium"`, CSS sees `data-skin-tone="medium"` on the first paint. A label rendered from `usePreference` still starts with `"default"` and updates after hydration.
+
+When your framework checks those attributes during hydration, [account for the script's changes](/docs/server-rendering#saved-preferences-and-storage). Pass `nonce` to `Preferences` if your Content Security Policy requires one for inline scripts.
+
+For HTML you render yourself, `preferencesScript([skinTone])` generates the script. Place it inside the element that holds the preferences: it puts global preferences on `<html>` and the rest on the script's parent element. Preferences that share a storage read it once, and a saved value outside a preference's list is never written. For a single storage value, you can [render the storage's script](../storage#show-a-value-before-hydration) instead.
+
+### Read a Cookie on the Server
+
+Use a cookie when the server needs the saved choice to render content, such as an install command for someone's preferred package manager. Inside your request handler, pass the `Cookie` header to the storage:
+
+```ts
+import { createCookieStorage, createPreference } from "@ui-sdk/core"
+
+const packageManager = createPreference({
+  values: ["npm", "pnpm", "yarn", "bun"],
+  defaultValue: "npm",
+  attribute: "data-package-manager",
+  storage: createCookieStorage("package-manager", {
+    cookie: request.headers.get("cookie"),
+  }),
+})
+```
+
+If the cookie contains `"pnpm"`, `packageManager.initialState.value` and `packageManager.get().value` both start at `"pnpm"`. A missing or invalid cookie uses `"npm"`.
+
+In the browser, the storage reads `document.cookie`. [Create and share the preference for each request](/docs/server-rendering#read-a-cookie-on-the-server) so visitors don't share state. Components can then use the saved choice from their first render.
+
+## Examples
+
+### Table Density
+
+An invoice table with **Compact**, **Cozy** and **Roomy** rows. The choice is a radio group built with [`createRovingFocus`](./create-roving-focus), and each option calls `set`. Everything else is CSS on `data-table-density`: row heights change, and roomy rows also show each invoice number.
+
+<ComponentExample
+  name="behaviors/preference-density"
+  caption="Choose Compact, Cozy or Roomy, then reload the page. Tab to the choice and use the Left and Right arrows to change it."
+/>
+
+### Reader Settings
+
+Text size and typeface for an article, as two preferences passed to one `Preferences`. The size buttons step through the preference's `values` in order, and each turns off at the end of the list. Both choices are saved, and the article's font and size come from their attributes.
+
+<ComponentExample
+  name="behaviors/preference-reader"
+  caption="Make the text larger or smaller, or pick a typeface, then reload the page. Tab to the size buttons and press Enter, or use the arrow keys to pick a typeface."
+/>
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/preferences/preference.ts"
+  name="PreferenceOptions"
+  events={false}
+  examples={{
+    values: "Define the Choice",
+    defaultValue: "Define the Choice",
+    attribute: "Define the Choice",
+    global: "Apply to the Whole Page",
+    storage: "Remember the Choice",
+    onValueChange: "Respond to Changes",
+  }}
+/>
+
+### State and Methods
+
+Both `createPreference` and [`createColorScheme`](./create-color-scheme) return these fields. A color scheme's state also includes the browser's scheme and the resolved value.
+
+<TypeTable
+  path="../../packages/core/src/foundation/preferences/preference.ts"
+  name="PreferenceMethods"
+  type="Pick<Preference, 'initialState' | 'get' | 'set' | 'subscribe' | 'follow'>"
+  events={false}
+  examples={{
+    initialState: "Use in a Primitive",
+    get: "Read and Change the Value",
+    set: "Read and Change the Value",
+    subscribe: "Follow Changes",
+    follow: "Use in a Primitive",
+  }}
+/>
+
+### Functions
+
+| Function                         | What It Does                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `preferencesScript(preferences)` | The inline script that `Preferences` renders, as a string. It puts each saved value, or the default, on its attribute. |
+
+### Preferences Component
+
+<TypeTable
+  path="../../packages/react/src/preferences.tsx"
+  name="PreferencesComponentProps"
+  type="Pick<PreferencesProps, 'preferences' | 'nonce'>"
+  events={false}
+  examples={{
+    preferences: "Show It on the Page",
+    nonce: "Show a Preference Before Hydration",
+  }}
+/>

@@ -1,0 +1,240 @@
+---
+title: createLasso
+description: Select several items at once by dragging a rectangle across them.
+---
+
+`createLasso` lets people select many things in one drag: files on a desktop, seats on a seat map, shapes on a canvas. They press on the surface and drag, and everything the rectangle touches is selected when they let go.
+
+<ComponentExample
+  name="behaviors/lasso-desktop"
+  caption="Drag from an empty spot across the icons to select them. Hold Shift as you start to add to the selection, or press Escape before you let go to cancel. With the keyboard, the arrows move between icons and Space selects one."
+/>
+
+## What It Does
+
+You keep the selected keys in state. `createLasso` changes them for you:
+
+- **Drawing.** A press becomes a rectangle once the pointer travels 3 pixels, so a click stays a click. An item is in as soon as the rectangle overlaps it.
+- **Adding.** With Shift held when the drag starts, the rectangle adds to what was already selected. Without it, the rectangle replaces the selection.
+- **One change per drag.** While someone draws, the rectangle and the items it touches update without rendering your component. Your callback hears about the new selection once, on release.
+- **Canceling.** Escape removes the rectangle and leaves the selection as it was.
+- **Announcements.** Screen readers hear how many items were selected.
+- **Rules.** Items the rectangle passes over without selecting, like seats that are taken, are one option.
+
+## Use It
+
+Import `createLasso` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Selection in State
+
+The selection is a list of keys. Add a second field for the rectangle being drawn, and start it at `null`:
+
+```ts
+type ShapesState = {
+  selected: string[]
+  lasso: LassoDraft | null
+}
+```
+
+A `LassoDraft` holds the rectangle's `left`, `top`, `right`, and `bottom` in pixels from the surface's top left corner, and the `keys` it would select right now.
+
+### Add the Behavior
+
+Call `createLasso` in `api` and return it as `lasso`. `slot` names the parts the rectangle can select, `selected` reads the selection, and `set` is how the behavior asks for a new one, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+live: ["lasso"],
+api: (context) => {
+  const change = createChange(context)
+  return {
+    lasso: createLasso(context, {
+      slot: "shape",
+      draft: "lasso",
+      selected: () => context.store.get().selected,
+      set: (keys, details) => change("selected", keys, details),
+    }),
+  }
+},
+```
+
+Listing `lasso` in `live` is what keeps a drag from rendering your component on every pointer move. [Live State](../kernel/handle-changes#live-state) explains how that works.
+
+### Connect the Surface
+
+The surface is the element people draw on, with the items inside it. Start the rectangle when a press lands on the surface itself, which is its empty space:
+
+```ts
+root: slot({
+  attrs: () => ({
+    style: "position:relative;touch-action:none;user-select:none",
+  }),
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (el && event.target === el) {
+        api.lasso.pointerdown(event, el)
+      }
+    },
+  },
+}),
+```
+
+`position: relative` places the rectangle inside the surface. `touch-action: none` and `user-select: none` keep a drag from scrolling the page or selecting text.
+
+### Render the Rectangle
+
+The rectangle is a part of its own, inside the surface. Keep it rendered. Its `style` places it during a drag and hides it the rest of the time:
+
+```ts
+lasso: slot({
+  attrs: () => ({ "aria-hidden": "true" }),
+  live: live((state, { api }) => ({ style: api.lasso.style(state) })),
+}),
+```
+
+The rectangle follows the pointer past the surface's edges. Add `overflow: hidden` to the surface to clip it there.
+
+<ComponentExample
+  name="behaviors/lasso"
+  caption="Drag from empty space to select shapes; the console logs the selection. Hold Shift to add to it; press Escape before releasing to cancel the rectangle."
+/>
+
+The selection changes once, when the pointer is released. Escape cancels the drag and keeps the previous selection. A press that never becomes a drag changes nothing.
+
+## Show What the Rectangle Touches
+
+`lasso.touches(state, key)` tells you whether an item belongs to the selection the rectangle would make right now. Use it in the item's `live` binding for a highlight that follows the drag:
+
+```ts
+shape: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, { key }) => ({
+    "data-selected": state.selected.includes(key) ? "" : undefined,
+  }),
+  live: live((state, { key, api }) => ({
+    "data-lassoed": api.lasso.touches(state, key) ? "" : undefined,
+  })),
+}),
+```
+
+With Shift, that includes the items selected before the drag. Items are measured once, when the drag starts, so drawing doesn't measure the page again on every move.
+
+## Add to the Selection
+
+Shift is read when the press starts. If it's held, the behavior calls `selected` and keeps those keys in the new selection, along with everything the rectangle touches:
+
+```ts
+selected: () => context.store.get().selected,
+```
+
+Without Shift, `selected` isn't read and the rectangle's items become the whole selection. A rectangle that touches nothing clears it.
+
+## Skip Some Items
+
+Add `selectable` to keep items out of the rectangle's reach, such as locked layers or seats that are taken:
+
+```ts
+selectable: (key) => !context.options().locked.includes(key),
+```
+
+<ComponentExample
+  name="behaviors/lasso-photos"
+  caption="Drag from empty space across the photos. City and Lake stay unselected; a screen reader announces the selected count when you release."
+/>
+
+## Start from an Item
+
+When items fill the surface, there is little empty space to press on. Leave out the check for `event.target` and a drag can start anywhere, even on an item:
+
+```ts
+pointerdown: (event, { el, api }) => api.lasso.pointerdown(event, el!),
+```
+
+A press that lifts before it travels 3 pixels is still a click, so the item's own press handler runs as usual. The click that follows a drag is swallowed, so the item under the pointer isn't pressed when the rectangle ends on it.
+
+## Clear on a Click
+
+The rectangle only changes the selection after a drag. To clear the selection when someone clicks the surface's empty space, add a `click` handler next to `pointerdown`:
+
+```ts
+click: (event, { el, api }) => {
+  if (event.target === el && !event.shiftKey) {
+    api.clear(event)
+  }
+},
+```
+
+Here `clear` is your own method that sets the selection to an empty list. Because the click after a drag is swallowed, it runs for plain clicks only.
+
+## Respond to a Selection
+
+`set` receives the new keys and a `details` object. Its `reason` is always `"lasso"`, and its `event` is the pointer event that ended the drag.
+
+Return `false` from `set` to refuse the selection. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback. The selection stays as it was and nothing is announced. A change also returns `false` when nothing changed, such as a second drag over the same items, so that's silent too.
+
+## What's Read Out
+
+When a selection goes through, screen readers hear a short sentence such as "3 items selected." `message` receives the number of selected keys and writes your own:
+
+```ts
+message: (count) => `${count} ${count === 1 ? "photo" : "photos"} selected`,
+```
+
+The default wording is in English.
+
+## Examples
+
+### Seat Map
+
+A booking screen where a drag across a row picks its seats. The drag can start on a seat, since the hall calls `lasso.pointerdown` for every press, and a click still toggles a single seat. `selectable` leaves the taken seats out, and `message` counts seats. **Book Seats** turns the selection into taken seats.
+
+<ComponentExample
+  name="behaviors/lasso-seats"
+  caption="Drag across the seats to pick them, and hold Shift as you start to add more. Click a seat to add or remove it. With the keyboard, the arrows move between seats and Space or Enter picks one. Book Seats marks them as taken."
+/>
+
+### Design Canvas
+
+A poster made of shapes you select with a rectangle, a click, or Shift-click, then recolor from the **Fill** swatches. The selection is also the `group` of a [`createMove`](./create-move#move-several-at-once), so dragging one selected shape moves them all. `lasso.touches` outlines shapes while the rectangle is over them.
+
+<ComponentExample
+  name="behaviors/lasso-shapes"
+  caption="Drag from empty canvas across the shapes, then pick a fill or drag one of them to move them all. With a shape focused, Space selects it and Alt with an arrow nudges the selection. Control or Command+A selects everything."
+/>
+
+## Keyboard
+
+| Key                            | What It Does                                             |
+| ------------------------------ | -------------------------------------------------------- |
+| Shift, held as the drag starts | Adds the rectangle's items to the selection.             |
+| Escape, while drawing          | Removes the rectangle and keeps the selection as it was. |
+
+Drawing a rectangle takes a pointer, so give the items their own keys as well. The examples on this page use [`createSelection`](./create-selection) for Space and for Control or Command+A, and [`createRovingFocus`](./create-roving-focus) with [`spatialMove`](./spatial-move) to walk between items with the arrows.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/selection/lasso.ts"
+  name="LassoOptions"
+  type="LassoOptions<{ lasso: LassoDraft | null }>"
+  events={false}
+  examples={{
+    slot: "Add the Behavior",
+    draft: "Add the Behavior",
+    selected: "Add to the Selection",
+    set: "Respond to a Selection",
+    selectable: "Skip Some Items",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createLasso` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                        | What It Does                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `pointerdown(event, surface)` | Starts a rectangle on the surface once the pointer travels 3 pixels.                      |
+| `touches(state, key)`         | Whether the item is in the selection the rectangle would make right now.                  |
+| `style(state)`                | The rectangle's `style` value for a `live` binding. It hides the part when none is drawn. |

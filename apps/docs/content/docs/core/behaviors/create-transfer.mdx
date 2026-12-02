@@ -1,0 +1,281 @@
+---
+title: createTransfer
+description: Move items from one list to another, or to a new place in the same list.
+---
+
+`createTransfer` lets people move things between lists: people onto teams, cards across the columns of a board, dishes from one day of a meal plan to another. They drag an item with a mouse, finger, or pen, or pick it up and carry it with the keyboard.
+
+<ComponentExample
+  name="behaviors/transfer-teams"
+  caption="Drag a person onto a team. With the keyboard, focus someone and press Space to pick them up, Left and Right to change teams, and Up and Down to place them. Space drops them, and Escape puts them back."
+/>
+
+## What It Does
+
+You keep every list's items in state. `createTransfer` moves them for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels, so a click stays a click. A copy of the item follows the pointer, and the item itself waits where it would land. Escape puts everything back.
+- **Keyboard.** Space or Enter picks the focused item up. The arrow keys carry it within its list and across to the next one, and Space or Enter drops it.
+- **One change per move.** The lists you render show each step while the item moves. Your callback hears about the move once, on drop, and a drop that changes nothing commits nothing.
+- **Focus.** An item that lands in another list is a new element there. Focus follows it.
+- **Announcements.** Screen readers hear the pickup, every step, and where the item landed.
+- **Rules.** Lists that refuse an item, items that stay put, and the order the keyboard goes through the lists are each one option.
+
+## Use It
+
+Import `createTransfer` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Lists in State
+
+Store every list together as a `TransferLists`, a record of item keys by list. An item's key is unique across all the lists. Add a second field for the move in progress, and start it at `null`:
+
+```ts
+type PackingState = {
+  lists: TransferLists
+  focused: string | null
+  moving: TransferDraft | null
+}
+```
+
+`focused` is for the roving focus that moves between items with the arrow keys. A `TransferDraft` holds the item being moved, the list it came from, every list as it shows right now, and whether a pointer is moving it.
+
+### Add the Behavior
+
+Call `createTransfer` in `api` and tell it which fields to use. `set` is how it asks for new lists, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+api: (context) => {
+  const change = createChange(context)
+  return {
+    roving: createRovingFocus<PackingState, { value: string }>(context, {
+      slot: "item",
+      key: "focused",
+      move: spatialMove(),
+    }),
+    transfer: createTransfer<PackingState>(context, {
+      key: "lists",
+      draft: "moving",
+      set: (value, details) => change("lists", value, details),
+    }),
+  }
+},
+```
+
+[`createRovingFocus`](./create-roving-focus) gives the items one Tab stop, and [`spatialMove`](./spatial-move) sends the arrow keys to the nearest item, in whichever list it's in.
+
+### Connect the Lists and Items
+
+Render the lists from `transfer.lists(state)`. It reads the draft while an item moves and your saved lists the rest of the time:
+
+```ts
+root: slot<{}, { lists: TransferLists }>({
+  state: (state, { api }) => ({ lists: api.transfer.lists(state) }),
+}),
+```
+
+Each list joins the behavior with `bindList`, and each item with `bindItem`, so a drag can find them. Return their cleanups from the slots' `bind`. The item runs `transfer.keydown` before the roving focus handler, so the arrow keys move focus until someone picks an item up:
+
+```ts
+list: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: () => ({ role: "listbox" }),
+  bind: (el, { api, key }) => api.transfer.bindList(el, key),
+}),
+item: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, part) => ({
+    role: "option",
+    "aria-selected": String(part.api.transfer.moving(state, part.key)),
+    tabindex: part.api.roving.tabIndex(state, part),
+    "data-dragging": part.api.transfer.dragging(state, part.key) ? "" : undefined,
+    style: "touch-action:none;user-select:none",
+  }),
+  on: {
+    keydown: (event, { el, api, key }) =>
+      api.transfer.keydown(event, key) || api.roving.keydown(event, el!),
+    pointerdown: (event, { api, key }) => api.transfer.pointerdown(event, key),
+  },
+  bind: (el, part) => {
+    const cleanups = [part.api.roving.bind(el, part), part.api.transfer.bindItem(el, part.key)]
+    return () => cleanups.forEach((cleanup) => cleanup())
+  },
+}),
+```
+
+Give each list an accessible name. `touch-action: none` lets a finger drag the item instead of scrolling the page.
+
+<ComponentExample
+  name="behaviors/transfer"
+  caption="Drag an item between packing lists. With the keyboard, pick it up with Space, use Left and Right to change lists and Up and Down to place it, then Space to drop it."
+/>
+
+`transfer.moving(state, key)` tells you which item is picked up, by the pointer or the keyboard. `transfer.dragging(state, key)` is only true for a pointer drag. While it lasts, a copy of the item with `data-drag-preview` follows the pointer above the page, and the item in the list shows where it would drop. Style that place with `data-dragging`, as the demo does with a dashed outline.
+
+The list under the pointer is the one it's over, or else the nearest one, so an item dragged far past every edge still lands in the closest list. Only the primary button starts a drag, and a press your code already handled with `preventDefault()` doesn't.
+
+## Choose Where Items Can Go
+
+`accepts` says whether a list takes an item, like a column at its limit. `order` sets the order Left and Right go through the lists, which is the order of the lists' keys unless you pass it:
+
+```ts
+order: () => ["todo", "doing", "done"],
+accepts: (key, list) =>
+  list !== "doing" || context.store.get().lists.doing.filter((card) => card !== key).length < 2,
+disabled: (key) => key === "Billing",
+listLabel: (list) => columns[list],
+```
+
+<ComponentExample
+  name="behaviors/transfer-board"
+  caption="Move cards between columns. Doing holds at most two cards, Billing can't be picked up, and the check on a card moves it straight to Done."
+/>
+
+A list that doesn't take the item is skipped: Left and Right carry it on to the next list that does, and a drag over it leaves the item in the last place it could go. An item can always move within its own list.
+
+## Keep an Item in Place
+
+`disabled` stops an item from being picked up, by the pointer or the keyboard:
+
+```ts
+disabled: (key) => key === "Billing",
+```
+
+It still has its place in its list, and other items can move past it, like Billing on the board above. Give it `aria-disabled` so screen readers know too.
+
+## Move from Code
+
+`move` moves an item at once, like a **Move to Done** menu item:
+
+```ts
+transfer.move("Search", "done", 0)
+```
+
+It takes the item's key, the list, and an index in that list. It respects `accepts`, announces where the item landed, and returns whether the move went through. `disabled` is a rule for people, so code can move any item.
+
+For controls that work one step at a time, use `grab(key)`, then `moveTo(list, index)` as often as you like, then `drop()` or `cancel()`. These follow the same draft as the keyboard.
+
+## Respond to a Move
+
+`set` receives the new lists and a `details` object. It names the item's `key`, the list it came `from`, the list it went `to`, and its new `index` there. Its `reason` says what moved it:
+
+| Reason       | When                                         |
+| ------------ | -------------------------------------------- |
+| `drag`       | A pointer dropped the item.                  |
+| `move-key`   | Space, Enter, or a `drop()` call dropped it. |
+| `imperative` | Your code called `move`.                     |
+
+Return `false` from `set` to refuse a move. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback, and the item goes back to where it was.
+
+If your lists change while an item is up, the draft picks up the new lists and keeps the item where the person put it. When the item itself is removed, or the list it was carried to stops taking it, the move ends.
+
+## Scroll While Dragging
+
+A drag near the edge of a scrolling list scrolls it, and a drag near the top or bottom of the window scrolls the page, so an item can reach a place that's out of view. Pass [`createAutoScroll`](./create-auto-scroll) options to change how close to the edge it starts, 48 pixels by default, and how fast it goes, up to 18 pixels a frame:
+
+```ts
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+Set it to `false` for lists that never scroll, like a board that fits on screen.
+
+## What's Read Out
+
+Screen readers hear a sentence for each step. `label` names the item, and is its text unless you pass it. `listLabel` names a list, and is its key unless you pass it:
+
+```ts
+label: (key) => people[key].name,
+listLabel: (list) => teams[list],
+```
+
+`transferMessage` writes the default sentences, in English:
+
+| Type     | Sentence                                       |
+| -------- | ---------------------------------------------- |
+| `grab`   | Picked up Ben, Unassigned, position 2 of 4.    |
+| `move`   | Ben, Design, position 3 of 3.                  |
+| `drop`   | Dropped Ben in Design, position 3 of 3.        |
+| `cancel` | Moved Ben back to Unassigned, position 2 of 4. |
+
+Pass `message` to write your own. It receives the `type`, the item's `key` and `label`, the `list`'s name, and the item's `position` in it from 1 out of its `total`. Return `transferMessage(message)` for the sentences you want to keep:
+
+```ts
+message: (message) =>
+  message.type === "drop" ? `${message.label} joined ${message.list}.` : transferMessage(message),
+```
+
+The team example on top of this page does this. The sentences are announced assertively, so a quick run of steps reads out as the latest one.
+
+## Examples
+
+### Column Chooser
+
+The columns of a table, split into hidden and shown, with the table below following along. `accepts` keeps Name in the shown list, so it can be put in a new place but never hidden. The arrow buttons call `move` to send the clicked column across in one change.
+
+<ComponentExample
+  name="behaviors/transfer-columns"
+  caption="Drag a column between Hidden and Shown, or click one and use the arrow buttons. Name can move up and down but always stays shown. With the keyboard, Space picks a column up and Left and Right carry it across."
+/>
+
+### Meal Planner
+
+Dinners for the week, two to a day. `accepts` turns away a full day, which the planner stripes while a dish moves. The days are stacked, so Up and Down at either end of a day call `moveTo` to carry the dish into the day before or after, skipping full ones.
+
+<ComponentExample
+  name="behaviors/transfer-meals"
+  caption="Drag a dish to another day. Full days are striped and won't take it. With the keyboard, pick a dish up with Space and use Up and Down to carry it through the week, then Space to drop it."
+/>
+
+## Keyboard
+
+| Key            | What It Does                                                                   |
+| -------------- | ------------------------------------------------------------------------------ |
+| Space or Enter | Picks up the focused item, or drops the one that's up.                         |
+| Up and Down    | Moves the item one place in its list.                                          |
+| Home and End   | Moves it to the start or the end of its list.                                  |
+| Left and Right | Moves it to the previous or next list that takes it, at about the same height. |
+| Escape         | Puts it back where it was, during a drag too.                                  |
+| Tab            | Puts it back and moves focus on.                                               |
+
+In a right-to-left layout, Left and Right swap. While an item is up, `keydown` handles every key, so the arrows don't also move focus. Space and Enter with Alt, Ctrl, or Meta don't pick anything up.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/drag-and-drop/transfer.ts"
+  name="TransferOptions"
+  type="TransferOptions<{ lists: TransferLists; moving: TransferDraft | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    draft: "Add the Behavior",
+    set: "Respond to a Move",
+    order: "Choose Where Items Can Go",
+    accepts: "Choose Where Items Can Go",
+    disabled: "Keep an Item in Place",
+    label: "What's Read Out",
+    listLabel: "What's Read Out",
+    message: "What's Read Out",
+    createAutoScroll: "Scroll While Dragging",
+  }}
+/>
+
+### Methods
+
+`createTransfer` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                    | What It Does                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `bindList(el, list)`      | Joins a list's element, so drags find it. Returns its cleanup.               |
+| `bindItem(el, key)`       | Joins an item's element. Returns its cleanup.                                |
+| `lists(state)`            | The lists to render: the draft's while an item moves, else your saved lists. |
+| `moving(state, key)`      | Whether the item is picked up.                                               |
+| `dragging(state, key)`    | Whether a pointer is dragging the item.                                      |
+| `keydown(event, key)`     | Handles a key on an item. Returns whether it did.                            |
+| `pointerdown(event, key)` | Starts a drag of the item once the pointer travels 3 pixels.                 |
+| `grab(key)`               | Picks an item up, as Space does. Returns whether it did.                     |
+| `moveTo(list, index)`     | Moves the picked-up item to a place in a list. Returns whether it moved.     |
+| `drop(event?)`            | Drops the picked-up item where it is, in one change.                         |
+| `cancel()`                | Puts the picked-up item back where it was.                                   |
+| `move(key, list, index)`  | Moves an item at once, in one change. Returns whether it went through.       |

@@ -1,0 +1,292 @@
+---
+title: createSelection
+description: "Track which items are selected: one, many, ranges, and select all."
+---
+
+`createSelection` lets people pick the things they want to act on: files in a folder, photos to share, rows in a table. They choose one item, add more, sweep a range with Shift, or take everything at once.
+
+<ComponentExample
+  name="behaviors/selection-files"
+  caption="Click a file, then Shift-click another to select everything between them. Control or Command-click adds or removes one. With the keyboard, move with the arrows, press Space to select, and hold Shift with an arrow for a range. Delete removes the selected files."
+/>
+
+## What It Does
+
+You keep the selected keys in state, as a `string[]`. `createSelection` changes that list for you:
+
+- **One or many.** One item is selected at a time, or with `multiple`, people build up a set.
+- **Ranges.** A range runs from an anchor to another item, the way Shift works in a file manager. The behavior remembers where it started, so the range can grow and shrink.
+- **Select all.** One call selects every item, and the next one clears them.
+- **Items that stay out.** `selectable` skips the keys people can't pick.
+- **One change per action.** Each method works out the next list and asks for it once through `set`, so callbacks, canceling, and controlled values work like they do for any other state.
+- **Your handlers.** You decide which click or key calls which method, so the same behavior fits a list, a grid, or a table.
+
+To select with a drawn rectangle, add [`createLasso`](./create-lasso). For a block of cells in a grid, use [`createCellRange`](./create-cell-range).
+
+## Use It
+
+Import `createSelection` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to [`createRovingFocus`](./create-roving-focus), which moves focus between the items.
+
+### Keep the Selection in State
+
+Keep the selected keys in a `string[]`, even when only one item can be chosen, and start it at `[]`:
+
+```ts
+type PlansState = { value: string[]; focused: string | null }
+```
+
+`focused` belongs to roving focus. It holds the item with the Tab stop.
+
+### Add the Behavior
+
+In `api`, add `createSelection` alongside the roving focus behavior, and return it so the slots can reach it:
+
+```ts
+api: (context) => {
+  const change = createChange(context)
+  const roving = createRovingFocus<PlansState, { value: string }>(context, {
+    slot: "plan",
+    key: "focused",
+  })
+  const selection = createSelection(context, {
+    key: "value",
+    set: (value, details) => change("value", value, details),
+    order: () => roving.items().map((item) => item.key),
+  })
+  return { roving, selection }
+},
+```
+
+- `key` names the state field that holds the selection.
+- `set` is how the behavior asks for a new selection, so connect it to your [change](../kernel/handle-changes#changes).
+- `order` returns every key in the order the items appear. Ranges and select all read it.
+
+### Connect the Items
+
+The behavior gives you methods to call from your event handlers. For example, a pointer press can choose one item:
+
+```ts
+plan: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, part) => ({
+    role: "option",
+    "aria-selected": String(state.value.includes(part.key)),
+    tabindex: part.api.roving.tabIndex(state, part),
+  }),
+  on: {
+    pointerdown: (event, { api, key }) =>
+      api.selection.choose(key, { reason: "item-press", event }),
+  },
+  bind: (el, part) => part.api.roving.bind(el, part),
+}),
+```
+
+This is the listbox pattern: the root has `role="listbox"`, each item has `role="option"`, and its `aria-selected` comes from `state.value.includes(key)`. `tabindex` and `bind` are the focus wiring from the [roving focus](./create-roving-focus) page.
+
+`choose` selects that item and nothing else. `toggle` also lets the person clear it. Add a key handler to `on` that toggles on Space and hands the other keys to roving focus:
+
+```ts
+keydown: (event, { el, api, key }) => {
+  if (event.key === " ") {
+    event.preventDefault()
+    api.selection.toggle(key, { reason: "item-press", event })
+  } else {
+    api.roving.keydown(event, el!)
+  }
+},
+```
+
+Every method that changes the selection takes a `reason`, and the `event` behind it when there is one. Both travel with the change to your component's callback.
+
+This plan picker uses both methods. `selection.isSelected(key)` lets its Enter handler check whether a plan is chosen before continuing.
+
+<ComponentExample
+  name="behaviors/selection-single"
+  caption="Click a plan, or use the arrows and Space to choose one. Space on the chosen plan clears it; Enter continues with it, and the console logs each step."
+/>
+
+## Choose Many
+
+Add `multiple` to the selection options:
+
+```ts
+multiple: () => true,
+```
+
+Now `toggle` adds or removes one item while keeping the others. Use it for both pointer presses and Space, as in this topping picker. A listbox that allows this also needs `aria-multiselectable="true"` on its root.
+
+<ComponentExample
+  name="behaviors/selection-multiple"
+  caption="Click toppings to add or remove them. With the keyboard, use Left and Right, then Space."
+/>
+
+## Select a Range
+
+`extend` selects from an anchor to another item. The anchor is the last item chosen or toggled without Shift. These three calls give a file list its usual pointer interactions:
+
+```ts
+press(event: PointerEvent, key: string) {
+  const details = { reason: "item-press" as const, event }
+  if (event.shiftKey) {
+    selection.extend(key, { ...details, from: context.store.get().focused })
+  } else if (event.metaKey || event.ctrlKey) {
+    selection.toggle(key, details)
+  } else {
+    selection.choose(key, details)
+  }
+},
+```
+
+For Shift with the arrows, use the result of the roving focus key handler. It tells you where focus went, where it came from, and whether Shift was held:
+
+```ts
+const moved = roving.keydown(event, el)
+if (moved?.shift) {
+  selection.extend(moved.key, {
+    from: moved.from,
+    reason: "list-navigation",
+    event,
+  })
+}
+```
+
+`from` supplies the starting point when there isn't an anchor yet. `selection.anchor()` returns the current anchor's key.
+
+A range keeps what was selected when the anchor was set, then adds the items between the anchor and the target. Extending again from the same anchor replaces the range, so it can shrink as well as grow. Pass `additive: false` to select only the range.
+
+<ComponentExample
+  name="behaviors/selection"
+  caption="Click a file, then Shift-click another for a range. Control or Command-click toggles one file. Turn on Ranges replace the selection to compare."
+/>
+
+A touch screen has no Shift or Control. The file list at the top of this page selects on `click` and asks [`sourceOf`](../kernel/handle-changes#how-people-are-working) where the press came from, so a tap toggles a file and a mouse click chooses it.
+
+## Start a Range from Focus
+
+When arrow keys move focus without selecting, like in a table with a checkbox column, move the anchor along with focus so the next Shift range starts there:
+
+```ts
+const moved = roving.keydown(event, el)
+if (moved && !moved.shift) {
+  selection.setAnchor(moved.key)
+}
+```
+
+`setAnchor` leaves the selection as it is, and the range that follows adds to it. Pass `null` to clear the anchor.
+
+## Select All
+
+In multiple mode, `toggleAll` selects every available key in `order`, or clears them if they're already selected. Call it from your Control or Command+A handler after preventing the browser's default action:
+
+```ts
+if ((event.metaKey || event.ctrlKey) && event.key === "a") {
+  event.preventDefault()
+  selection.toggleAll({ reason: "list-navigation", event })
+}
+```
+
+`order` determines what ranges and select all can reach. For a virtualized list, pass the full list of keys, including items that aren't rendered.
+
+## Keep Items Out
+
+Use `selectable` to skip keys that shouldn't be chosen, toggled, or added to a range:
+
+```ts
+selectable: (key) => !context.options().owners.includes(key),
+```
+
+In this member list, owners start selected. The demo uses `toggle` and `toggleAll`, which leave those owners alone.
+
+<ComponentExample
+  name="behaviors/selection-selectable"
+  caption="Focus a member and press Control or Command+A twice. Hollis Grant stays selected while the other members are selected, then cleared."
+/>
+
+`selectable` decides what people can add or remove one item at a time. A key that's already selected can still go when the whole value is replaced, which is what `choose` and a range with `additive: false` do. If some keys must always stay selected, enforce that in your `set` callback.
+
+## Set a Limit
+
+`set` returns whether the change went through. Return `false` to refuse one, and the selection stays as it was:
+
+```ts
+set: (value, details) =>
+  value.length <= 4 && change("value", value, details),
+```
+
+A refused `choose` or `toggle` leaves the anchor where it was too. Connected to a change, the same happens when someone calls `details.cancel()` in the component's callback.
+
+## Clear the Selection
+
+To change the selection yourself, write the list through the same change the behavior uses. Escape often clears it:
+
+```ts
+if (event.key === "Escape") {
+  change("value", [], { reason: "escape-key", event })
+}
+```
+
+A selection that arrives from outside the behavior, like this one or a controlled value from the app, starts the next range over.
+
+## Examples
+
+### Photo Picker
+
+A grid where every press adds or removes a photo with `toggle`. A new key goes to the end of the list, so each photo's place in it is the order it was picked in, shown as a number. `set` refuses a fifth photo, and [`spatialMove`](./spatial-move) moves focus up, down, left, and right through the grid.
+
+<ComponentExample
+  name="behaviors/selection-gallery"
+  caption="Click up to four photos, then press Share Photos. Shift-click picks a run of them. With the keyboard, move with the arrow keys and press Space to pick."
+/>
+
+### Team Table
+
+A table with a checkbox column. The checkbox in the header calls `toggleAll`, and shows a dash while only some rows are selected. The owner isn't `selectable`, so select all and ranges pass over that row. Arrow keys move focus without selecting, and `setAnchor` starts the next range at the focused row.
+
+<ComponentExample
+  name="behaviors/selection-members"
+  caption="Click rows to select them, or use the checkbox in the header to select everyone but the owner. With the keyboard, move with Up and Down, press Space to select, and hold Shift with an arrow for a range."
+/>
+
+## Keyboard
+
+You choose the keys. These are the usual ones, with the method each calls in the examples on this page:
+
+| Key                    | What It Does                                                          |
+| ---------------------- | --------------------------------------------------------------------- |
+| Space                  | `toggle` selects the focused item, or clears it.                      |
+| Shift + Arrow          | `extend` grows or shrinks the range to the item focus moved to.       |
+| Arrow                  | Moves focus. `setAnchor` starts the next range there.                 |
+| Control or Command + A | `toggleAll` selects every item, or clears them once all are selected. |
+| Escape                 | Clears the selection in the file list and the photo picker.           |
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/selection/selection-model.ts"
+  name="SelectionOptions"
+  type='SelectionOptions<"value", "item-press">'
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    set: "Add the Behavior",
+    order: "Add the Behavior",
+    multiple: "Choose Many",
+    selectable: "Keep Items Out",
+  }}
+/>
+
+### Methods
+
+`createSelection` returns these methods. Keep them on your `api` so slots can reach them. `details` is the `reason` and the `event` behind the call.
+
+| Method                 | What It Does                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `isSelected(key)`      | Whether the item is selected.                                                                                  |
+| `choose(key, details)` | Selects only this item, and starts the next range there.                                                       |
+| `toggle(key, details)` | Adds or removes one item, and starts the next range there. In single mode, selects it or clears it.            |
+| `extend(key, details)` | Selects from the anchor to `key`. `details` also takes `from` and `additive`. In single mode, chooses `key`.   |
+| `toggleAll(details)`   | Selects every selectable key in `order`, or clears them once they all are. In single mode, it changes nothing. |
+| `anchor()`             | The key ranges start from, or `null`.                                                                          |
+| `setAnchor(key)`       | Starts the next range at `key` and keeps the selection as it is. `null` clears the anchor.                     |

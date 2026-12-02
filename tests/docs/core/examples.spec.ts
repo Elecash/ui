@@ -9,13 +9,12 @@ const lastLog = (example: Locator) =>
     .locator('section[aria-label="Console"] li:not([aria-hidden])')
     .last()
 
-test("every example on the Core pages, and on Trees and Dates, renders without errors", async ({
+test("every example on the Core pages and on Dates renders without errors", async ({
   page,
 }) => {
   test.setTimeout(90_000)
   for (const [slug, count] of [
     ["core/compose-behaviors", 5],
-    ["core/behaviors/trees", 6],
     ["core/date", 8],
   ] as const) {
     const { errors } = await openExamples(page, `/docs/${slug}`)
@@ -60,9 +59,8 @@ test("rating: all four arrows select and wrap, with one tab stop", async ({
 test("tree checkboxes: a folder checks its files, shows mixed, and the strategy shapes the value", async ({
   page,
 }) => {
-  await openExamples(page, "/docs/core/behaviors/trees")
-  // The fifth example on Trees.
-  const example = page.locator("[data-example]").nth(4)
+  await openExamples(page, "/docs/core/behaviors/tree-checked-states")
+  const example = page.locator('[data-example="core/tree-checkboxes"]')
   const src = example.getByRole("checkbox", { name: "src", exact: true })
   await src.scrollIntoViewIfNeeded()
   await example.getByRole("checkbox", { name: "index.ts" }).click()

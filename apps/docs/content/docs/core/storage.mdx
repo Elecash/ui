@@ -5,7 +5,7 @@ description: Keep a value between visits, follow changes, and read cookies on th
 
 Use the storage helpers to save a value and read it back later. They support localStorage, sessionStorage, and cookies, and let you listen for changes.
 
-For a user preference, such as a theme or sidebar state, pass a storage to [`createPreference`](./behaviors/preferences#remember-the-choice).
+For a user preference, such as a theme or sidebar state, pass a storage to [`createPreference`](./behaviors/create-preference#remember-the-choice).
 
 ## Choose a Storage
 
@@ -128,7 +128,7 @@ The script updates the attribute. Read the storage when the component mounts and
 
 Scripts with the same storage kind and ID share one initial read. A cookie storage's `script` returns `undefined`, because the server can render the cookie's value itself.
 
-For user preferences, [apply them with `Preferences`](./behaviors/preferences#apply-preferences) to render one script and keep their attributes up to date.
+For user preferences, [apply them with `Preferences`](./behaviors/create-preference) to render one script and keep their attributes up to date.
 
 ## API Reference
 

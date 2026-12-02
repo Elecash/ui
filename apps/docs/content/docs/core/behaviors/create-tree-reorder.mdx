@@ -1,0 +1,315 @@
+---
+title: createTreeReorder
+description: Reorder and nest the rows of a tree, and bring their children along.
+---
+
+`createTreeReorder` lets people rearrange a tree: the sections of an outline, the folders of a sidebar, the layers of a drawing. They drag a row up or down to move it and sideways to nest it, or pick it up and steer it with the arrow keys. Everything under the row comes along.
+
+<ComponentExample
+  name="behaviors/tree-reorder-outline"
+  caption="Drag a section up or down, and sideways to change its level. Its subsections come along. With the keyboard, focus a section, press Space, move it with the arrows, then press Space to drop it. Escape puts it back."
+/>
+
+## What It Does
+
+You keep the rows in state, in reading order, each with its depth. `createTreeReorder` moves them for you:
+
+- **Dragging.** A press becomes a drag once the pointer travels 3 pixels, so a click stays a click. Up and down move the row between the others, and sideways changes its level. Escape puts everything back.
+- **Keyboard.** Space or Enter picks a row up. The arrows move it, and Space or Enter drops it.
+- **Children.** A row moves with every row under it, and they keep their depth below it.
+- **Parents stay put.** A move never changes another row's parent. Where the row below is deeper, the moving row goes in as deep, so it can't take another row's children.
+- **One change per move.** The rows show each step while the item is up, and your callback hears about the new rows once, on drop.
+- **Announcements.** Screen readers hear the item's level, its parent and its place among its siblings at every step.
+
+## Use It
+
+Import `createTreeReorder` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the rows it changes.
+
+### Keep Rows in State
+
+A tree is a flat array of `{ key, depth }` rows in reading order. Depth starts at 0, and a row's children are the deeper rows right under it:
+
+```ts
+rows: [
+  { key: "welcome", depth: 0 },
+  { key: "work", depth: 0 },
+  { key: "hours", depth: 1 },
+  { key: "meetings", depth: 1 },
+  { key: "leave", depth: 0 },
+],
+```
+
+Here Working Hours and Meetings sit inside How We Work. Add a field for the move in progress, and start it at `null`. A third field remembers which row has focus:
+
+```ts
+type OutlineState = {
+  rows: TreeReorderRow[]
+  moving: TreeReorderDraft | null
+  focused: string | null
+}
+```
+
+### Add the Behavior
+
+Call `createTreeReorder` in `api` and tell it which fields to use. `set` is how it asks for new rows, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+api: (context) => {
+  const change = createChange(context)
+  return {
+    roving: createRovingFocus(context, { slot: "row", key: "focused" }),
+    tree: createTreeReorder(context, {
+      key: "rows",
+      draft: "moving",
+      set: (value, details) => change("rows", value, details),
+    }),
+  }
+},
+```
+
+The [roving focus](./create-roving-focus) lets the arrow keys walk between rows until one is picked up.
+
+### Render the Rows
+
+Render from `tree.rows(state)`. It reads the draft while an item moves and the committed rows otherwise. Keep each row's key stable as the order changes:
+
+```ts
+outline: slot<{}, { rows: TreeReorderRow[] }>({
+  state: (state, { api }) => ({ rows: api.tree.rows(state) }),
+  attrs: () => ({ role: "tree" }),
+}),
+```
+
+### Connect the Row
+
+Each row is a `treeitem` with its level, indented by its depth. Call `tree.keydown` before the focus handler, `tree.pointerdown` on a press, and join the element with `tree.bind`:
+
+```ts
+row: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, part) => {
+    const depth = part.api.tree.rows(state).find((row) => row.key === part.key)!.depth
+    return {
+      role: "treeitem",
+      "aria-level": String(depth + 1),
+      tabindex: part.api.roving.tabIndex(state, part),
+      "data-moving": part.api.tree.moving(state, part.key) ? "" : undefined,
+      style: css({ "--depth": String(depth), "touch-action": "none", "user-select": "none" }),
+    }
+  },
+  on: {
+    keydown: (event, { el, api, key }) =>
+      api.tree.keydown(event, key) || api.roving.keydown(event, el!),
+    pointerdown: (event, { api, key }) => api.tree.pointerdown(event, key),
+  },
+  bind: (el, part) => {
+    const cleanups = [part.api.roving.bind(el, part), part.api.tree.bind(el, part.key)]
+    return () => cleanups.forEach((cleanup) => cleanup())
+  },
+}),
+```
+
+Your styles indent the row from `--depth`. `touch-action: none` lets a finger drag the row instead of scrolling the page. Give the tree an `aria-describedby` that points at a short line of keyboard instructions.
+
+<ComponentExample
+  name="behaviors/tree-reorder"
+  caption="Drag an outline row up or down, and sideways to change its depth. With the keyboard, pick it up with Space, use Up and Down to place it, and Left and Right to change its level."
+/>
+
+`tree.moving(state, key)` is true for the picked-up row and every row under it. `tree.dragging(state, key)` also checks that a pointer is moving it, which is handy for a look that only a drag needs. `keydown` returns `true` when it handled the key, the same as in [`createReorder`](./create-reorder).
+
+## Nest by Dragging Sideways
+
+`indent` is how far a drag goes sideways for one level, in CSS pixels. Match it to the indent in your styles:
+
+```ts
+indent: () => 20,
+```
+
+It's 24 pixels by default. Dragging right goes in a level and dragging left comes out one, flipped in right to left. With the keyboard, Right and Left do the same.
+
+A row can only take the depths that fit where it is. It can go one level deeper than the row above it, and no shallower than the row below it, so the row below keeps its parent.
+
+## Limit the Depth
+
+`maxDepth` is the deepest a row can go. Depth starts at 0, so this allows two levels:
+
+```ts
+maxDepth: () => 1,
+```
+
+The limit counts the rows under the moving item too. A folder with a subfolder can't go to the deepest level, because its subfolder would go past it.
+
+## Keep an Item in Place
+
+`disabled` keeps an item from being picked up, by the pointer or the keyboard. It still moves aside for the others, so items can pass it:
+
+```ts
+disabled: (key) => key === "Inbox",
+```
+
+## Hide Closed Rows
+
+Leave out the rows inside a closed item, and keep them in your data. Only rows with an element take part, so a drag or an arrow key skips the hidden ones. An item dropped into a closed item goes after its children.
+
+`set` receives the new `parent` of the item, so you can open the item it landed in once the change goes through:
+
+```ts
+set: (value, details) => {
+  if (!change("rows", value, details)) return false
+  if (details.parent) expand(details.parent)
+  return true
+},
+```
+
+`expand` stands for however you keep track of open items. The [sidebar](#folders-in-a-sidebar) below keeps a list of them in state.
+
+## Drag a Copy
+
+With `preview: true`, a drag carries a copy of the row above the page, and the rows show where it will drop:
+
+```ts
+preview: true,
+createAutoScroll: { edge: 40, speed: 12 },
+```
+
+The copy has `data-drag-preview`. When the item has rows under it, the copy also gets `data-drag-count` with how many rows move, for a count badge. The copy joins the end of the page, so style it with selectors that reach it there. See [`bindDragPreview`](./bind-drag-preview) for how the copy is made.
+
+A preview also scrolls the nearest scroller when the pointer comes close to its edge. `createAutoScroll` takes the options of [`createAutoScroll`](./create-auto-scroll), such as `edge` and `speed`. Pass `false` to turn it off.
+
+## Move from Code
+
+`tree.move(key, before, depth)` moves an item and its children before the row `before`, or to the end when `before` is `null`. It uses the nearest depth that fits there and returns whether the move went through.
+
+`subtreeEnd(rows, index)` returns the index right after the last row under `rows[index]`. That makes an **Indent** button short: keep the item where it is, before the first row after its children, and ask for one level deeper:
+
+```ts
+indent(key: string) {
+  const rows = context.store.get().rows
+  const index = rows.findIndex((row) => row.key === key)
+  const after = rows[subtreeEnd(rows, index)]?.key ?? null
+  tree.move(key, after, rows[index].depth + 1)
+},
+```
+
+<ComponentExample
+  name="behaviors/tree-reorder-limits"
+  caption="Use a folder's arrow buttons to indent or outdent it with its contents. The tree allows two levels, and Inbox can't be picked up."
+/>
+
+`move` keeps to `maxDepth`, reports the reason `imperative`, and tells screen readers where the item landed. `disabled` is a rule for people, so `move` still moves a disabled item. This example leaves Inbox without buttons.
+
+For a move in steps, like the keyboard's, call `tree.grab(key)`, then `tree.place(slot, depth)` as often as you like, then `tree.drop()` or `tree.cancel()`. `place` counts slots among the rows on screen, leaving out the moving ones.
+
+## Respond to a Move
+
+`set` receives the new rows and a `details` object. It says which item moved and where it landed:
+
+| Detail   | What It Holds                                     |
+| -------- | ------------------------------------------------- |
+| `reason` | `drag`, `move-key` or `imperative`.               |
+| `key`    | The item that moved.                              |
+| `parent` | Its new parent's key, or `null` at the top level. |
+| `index`  | Its place among that parent's children, from 0.   |
+| `event`  | The event that dropped it, when there is one.     |
+
+`parent` and `index` help when your app stores a nested tree instead of rows. A drop where the item started commits nothing.
+
+Return `false` from `set` to refuse a move. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback. The rows go back, and screen readers hear that the item went back.
+
+When the rows change from elsewhere while an item is up, the move carries on over the new rows, and the item stays where the person put it. If the item itself is removed, the move ends.
+
+## What's Read Out
+
+Screen readers hear a sentence when an item is picked up, at each step, on drop and when it goes back, such as "Meetings, level 2 in How We Work, position 2 of 2." `label` supplies an item's name, and `message` writes the sentence:
+
+```ts
+label: (key) => titles[key],
+message: (message) =>
+  message.type === "drop"
+    ? `${message.label} is now ${message.position} of ${message.total}.`
+    : treeReorderMessage(message),
+```
+
+`message` receives the `type` (`grab`, `move`, `drop` or `cancel`), the item's `key` and `label`, its `parent`'s label, its `level` from 1, and its `position` among `total` siblings. `label` defaults to the row's text. `treeReorderMessage` is the default wording, in English, so you can replace one sentence and keep the rest. Announcements are assertive, and several changes in one turn may be read as the latest one.
+
+## Examples
+
+### Folders in a Sidebar
+
+A sidebar of folders beside the open one. The rows inside a closed folder are left out, and `set` opens the folder an item lands in, from `details.parent`. Enter opens a folder, and Right and Left show and hide what's in it until a folder is picked up.
+
+<ComponentExample
+  name="behaviors/tree-reorder-folders"
+  caption="Drag a folder up or down, and sideways to put it inside another. The folder it lands in opens. Click a folder to see its files. With the keyboard, Enter opens a folder, Right and Left show and hide what's in it, and Space picks it up."
+/>
+
+### Layers Panel
+
+The layers of a page in a design tool, beside a preview drawn from the same rows. Locked layers are `disabled`. **Move Up** and **Move Down** swap a layer with its sibling through `tree.move`, using `subtreeEnd` to find it, and a custom `message` reads where a layer lands inside its group.
+
+<ComponentExample
+  name="behaviors/tree-reorder-layers"
+  caption="Drag a layer into another group, or select one and use Move Up and Move Down. Lock a layer to keep it in place. With the keyboard, Space picks up the focused layer and the arrows move it."
+/>
+
+## Keyboard
+
+| Key                     | What It Does                                                     |
+| ----------------------- | ---------------------------------------------------------------- |
+| Space or Enter          | Picks up the row with everything under it, or drops it.          |
+| Up or Down, while up    | Moves it past the next row on screen.                            |
+| Right or Left, while up | Takes it in a level or out one, as far as the rows around allow. |
+| Home or End, while up   | Moves it to the top or the bottom.                               |
+| Escape                  | Puts it back, during a drag too.                                 |
+| Tab, while up           | Puts it back and moves on through the page.                      |
+
+Up and Down keep the level the item started at, or the one Right and Left last chose, so passing through a deeper branch doesn't leave it there. Right and Left swap in right to left. Space or Enter picks a row up only without Alt, Control or Meta, so those shortcuts stay yours. While a row is up, every other key is ignored. Otherwise the arrow keys are yours: the examples on this page use them to move focus between rows.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/drag-and-drop/tree-reorder.ts"
+  name="TreeReorderOptions"
+  type="TreeReorderOptions<{ rows: TreeReorderRow[]; moving: TreeReorderDraft | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    draft: "Add the Behavior",
+    set: "Respond to a Move",
+    indent: "Nest by Dragging Sideways",
+    maxDepth: "Limit the Depth",
+    disabled: "Keep an Item in Place",
+    label: "What's Read Out",
+    message: "What's Read Out",
+    preview: "Drag a Copy",
+    createAutoScroll: "Drag a Copy",
+  }}
+/>
+
+### Methods
+
+`createTreeReorder` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                     | What It Does                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| `bind(el, key)`            | Joins a row's element. Return its cleanup from the row slot's `bind`.                 |
+| `rows(state)`              | The rows to render: the draft's while an item moves, else the committed rows.         |
+| `moving(state, key)`       | Whether the row is picked up, by itself or under the item that is.                    |
+| `dragging(state, key)`     | Whether a pointer is dragging the row, by itself or under the item it drags.          |
+| `keydown(event, key)`      | Picks up, moves and drops with the keys above. Returns whether it handled the key.    |
+| `pointerdown(event, key)`  | Starts a drag of the row once the pointer travels 3 pixels.                           |
+| `grab(key)`                | Picks a row up, as Space does. Returns whether it did.                                |
+| `place(slot, depth)`       | Moves the picked-up item to a slot among the rows on screen, as near `depth` as fits. |
+| `drop(event?)`             | Drops the picked-up item where it is.                                                 |
+| `cancel()`                 | Puts the picked-up item back.                                                         |
+| `move(key, before, depth)` | Moves an item and its children at once. Returns whether it went through.              |
+
+### Helpers
+
+| Function                      | What It Does                                                           |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `subtreeEnd(rows, index)`     | The index right after the last row under `rows[index]`.                |
+| `treeReorderMessage(message)` | The default English sentence for a `grab`, `move`, `drop` or `cancel`. |

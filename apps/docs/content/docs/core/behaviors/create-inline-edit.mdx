@@ -1,0 +1,301 @@
+---
+title: createInlineEdit
+description: Edit a value where it shows, then save it or put it back.
+---
+
+`createInlineEdit` lets people change a value right where they read it: a file's name in a folder, a field on a profile card, a price in a table. They press Enter or double-click, type, and press Enter to save or Escape to put the old value back.
+
+<ComponentExample
+  name="behaviors/inline-edit-files"
+  caption="Double-click a file name, or focus a file and press Enter or F2, to rename it. Enter saves and Escape puts the old name back. Try a name another file already has. Letters jump to a file."
+/>
+
+## What It Does
+
+You keep the id being edited in state, and your values wherever they already live. `createInlineEdit` runs each edit from start to finish:
+
+- **Starting.** Enter or F2 opens the editor with the text selected. Typing a character starts over with that character, the way a spreadsheet does. A double-click or a button of yours starts it too.
+- **Saving.** Enter, Tab and leaving the field save. Text that didn't change ends the edit without saving anything.
+- **Putting it back.** Escape closes the editor and keeps the old value.
+- **Checking.** Your `commit` decides whether the text goes through. Return `false` and the editor stays open.
+- **Focus.** When the editor closes, focus goes back to where the edit started, so the keyboard keeps its place.
+
+## Use It
+
+Import `createInlineEdit` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the values it changes.
+
+### Keep the Edit in State
+
+Add a field for the id being edited, and start it at `null`:
+
+```ts
+type PlaylistsState = {
+  items: { id: string; name: string }[]
+  editing: string | null
+}
+```
+
+`null` means nothing is being edited. Only one value is edited at a time.
+
+### Add the Behavior
+
+Call `createInlineEdit` in `api` and tell it three things: which field holds the id, the text each id shows now, and how to save new text:
+
+```ts
+api: (context) => {
+  const { store } = context
+  const change = createChange(context)
+  return {
+    edit: createInlineEdit<PlaylistsState>(context, {
+      key: "editing",
+      value: (id) => store.get().items.find((item) => item.id === id)!.name,
+      commit: (id, text, details) =>
+        !!text.trim() &&
+        change(
+          "items",
+          store
+            .get()
+            .items.map((item) =>
+              item.id === id ? { ...item, name: text.trim() } : item
+            ),
+          details
+        ),
+    }),
+  }
+},
+```
+
+`value` fills the editor when an edit starts. `commit` receives the id, the text, and a `details` object, and returns whether it saved. Here, it refuses an empty name and hands the rest to your [change](../kernel/handle-changes#changes). When the text is the same as `value`, the edit ends without calling `commit`.
+
+### Connect the Item
+
+The element that shows the value hands its keys and double-clicks to the behavior:
+
+```ts
+item: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: () => ({ role: "listitem", tabindex: "0" }),
+  on: {
+    keydown: (event, { el, api, key }) =>
+      event.target === el && api.edit.keydown(event, key),
+    dblclick: (event, { api, key }) => api.edit.dblclick(event, key),
+  },
+}),
+```
+
+The editor renders inside the item, so its keys bubble up to the item too. Checking `event.target` keeps them out. `keydown` returns `true` when it started an edit, which makes it easy to share the keys with another behavior, such as moving between items with [roving focus](./create-roving-focus):
+
+```ts
+keydown: (event, { el, api, key }) =>
+  event.target === el &&
+  (api.edit.keydown(event, key) || api.roving.keydown(event, el!)),
+```
+
+### Connect the Input
+
+Render an input in place of the text for the id that `edit.editing(state)` returns. Its slot passes keys to `inputKeydown`, saves when focus leaves, and hands the element to `bindInput` in `bind`:
+
+```ts
+input: slot({
+  attrs: () => ({ "aria-label": "Playlist name" }),
+  on: {
+    keydown: (event, { api }) => api.edit.inputKeydown(event),
+    focusout: (event, { api }) => api.edit.end("focus-out", event),
+  },
+  bind: (el, { api }) => api.edit.bindInput(el as HTMLInputElement),
+}),
+```
+
+`bindInput` fills the input, focuses it, and selects the text, or puts the caret after the character that started the edit. Enter saves and Escape puts the text back. When the input goes away and focus would go with it, the behavior moves focus back to where the edit started.
+
+<ComponentExample
+  name="behaviors/inline-edit"
+  caption="Focus a playlist and press Enter or F2, or double-click it. Enter saves the name; Escape cancels. Typing a letter starts a replacement."
+/>
+
+## Check the Text
+
+Keep your rules in `commit`. Return `false` to refuse the text, and the editor stays open with the text as typed, so people can fix it. To say what's wrong, keep a message in state next to the edit:
+
+```ts
+commit: (id, text, details) => {
+  const name = text.trim()
+  if (!name || nameTaken(id, name)) {
+    store.set({
+      error: name
+        ? `There's already a file named ${name}.`
+        : "A file needs a name.",
+    })
+    return false
+  }
+  return rename(id, name, details)
+},
+```
+
+Here, `nameTaken` and `rename` are your own functions. The files at the top of the page show the message next to the input, with `role="alert"` so screen readers hear it, and set `aria-invalid` on the input while it shows. They clear it when the next edit starts or the text changes.
+
+When focus leaves with text that `commit` refuses, the editor stays open too. To put the old value back instead, as a file list does, cancel when the save didn't go through:
+
+```ts
+focusout: (event, { api }) =>
+  api.edit.end("focus-out", event) || api.edit.cancel(),
+```
+
+## Choose the Keys That Start an Edit
+
+`keydown` starts an edit on Enter, F2, or a character key. Space doesn't start one, and neither does a key held with Control, Command or Alt. An event something else already handled (`defaultPrevented`) is left alone.
+
+Typing to start over suits a table of values. In a list where letters jump to an item, call `keydown` only for the keys that should start an edit, and send the rest elsewhere:
+
+```ts
+keydown(event: KeyboardEvent, el: HTMLElement, id: string) {
+  if (event.key === "Enter" || event.key === "F2") {
+    return edit.keydown(event, id)
+  }
+  return roving.keydown(event, el) || jumpToTyped(event, id)
+},
+```
+
+`jumpToTyped` is your own function, built on [`createTypeahead`](./create-typeahead). That's how the file list at the top of the page works.
+
+## Move On with Tab
+
+Tab saves too, and `inputKeydown` returns `true` when it handled the key and the text saved. Your component decides where focus goes next:
+
+```ts
+if (event.key === "Tab" && edit.inputKeydown(event)) {
+  nextField.focus()
+}
+```
+
+When nothing moves focus, it goes back to where the edit started. A table can send Enter down a column and Tab along a row the same way, with [`createGridFocus`](./create-grid-focus) moving to the next cell.
+
+<ComponentExample
+  name="behaviors/inline-edit-fields"
+  caption="Edit a product value and press Tab to save and move on. Price requires a number, SKU stays read-only, and Rename starts editing the name."
+/>
+
+## Start from a Button
+
+Call `edit.start(id)` to begin from a separate button or menu, like **Rename** in the demo above. It returns whether an edit started:
+
+```ts
+press: ({ api }) => api.edit.start("name"),
+```
+
+The edit returns focus to the button when it ends. If that button or menu is gone by then, focus goes to the closest focusable element around the input instead, such as its row.
+
+Pass `text` to start with other text in place of the value, the way a typed character does:
+
+```ts
+edit.start("price", { reason: "imperative", text: "4" })
+```
+
+## Keep a Value Read-Only
+
+`disabled` returns whether an id can't be edited. Its keys, double-clicks and `start` calls are then ignored:
+
+```ts
+disabled: (id) => id === "sku",
+```
+
+`start` also returns `false` for the id that's already being edited.
+
+## Edit Several Lines
+
+`bindInput` takes a `textarea` as well as an input. In a textarea, Shift with Enter adds a line, and Enter on its own saves:
+
+```ts
+bind: (el, { api }) => api.edit.bindInput(el as HTMLTextAreaElement),
+```
+
+The **About** field on the profile card below works this way.
+
+## Save or Cancel from Code
+
+`end` saves what the input holds and closes the editor, and `cancel` closes it without saving:
+
+```ts
+edit.end()
+edit.cancel()
+```
+
+`end` returns whether the text saved. Called with no reason, it reports `imperative` to `commit`.
+
+## Respond to an Edit
+
+`commit` receives the text and a `details` object with a `reason`:
+
+| Reason       | When                                   |
+| ------------ | -------------------------------------- |
+| `enter-key`  | Enter saved the text.                  |
+| `tab-key`    | Tab saved it.                          |
+| `focus-out`  | Focus left the input.                  |
+| `imperative` | Your code called `end` with no reason. |
+
+`details.event` is the key press or focus event, when there is one. Connected to a change, as in [Add the Behavior](#add-the-behavior), the edit stays open when someone calls `details.cancel()` in the component's callback.
+
+## Examples
+
+### Profile Card
+
+A card where each field has its own edit button. The button calls `start`, so focus comes back to it when the edit ends. **About** edits in a textarea, where Shift with Enter starts a new line. `commit` refuses an empty name, and the email has no button because it isn't editable.
+
+<ComponentExample
+  name="behaviors/inline-edit-profile"
+  caption="Click a pencil, or focus it and press Enter, to edit that field. Enter saves and Escape cancels. In About, Shift+Enter adds a line. Clear the name and Enter won't save it."
+/>
+
+### Price Table
+
+A menu's prices in a grid. [`createGridFocus`](./create-grid-focus) moves between the cells with the arrow keys, and typing a number starts over with it. After a save, Enter moves down a column and Tab moves along a row. `commit` refuses anything that isn't a price, and changed prices stand out until **Reset Prices** puts them all back in one change.
+
+<ComponentExample
+  name="behaviors/inline-edit-prices"
+  caption="Click a price and type a new one, then press Enter to save and move down, or Tab to move right. Double-click a price, or press Enter, to edit the one it has. Text that isn't a price turns red and won't save."
+/>
+
+## Keyboard
+
+| Key                          | What It Does                                                  |
+| ---------------------------- | ------------------------------------------------------------- |
+| Enter or F2, on the value    | Starts editing, with the text selected.                       |
+| A character, on the value    | Starts editing with that character in place of the text.      |
+| Enter, in the editor         | Saves. Enter that confirms text from an input method doesn't. |
+| Shift + Enter, in a textarea | Adds a new line.                                              |
+| Tab, in the editor           | Saves, for your component to move focus on.                   |
+| Escape, in the editor        | Puts the text back and ends the edit.                         |
+
+Escape goes no further than the editor, so a popup around it stays open.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/lists/inline-edit.ts"
+  name="InlineEditOptions"
+  type="InlineEditOptions<{ editing: string | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    value: "Add the Behavior",
+    commit: "Check the Text",
+    disabled: "Keep a Value Read-Only",
+  }}
+/>
+
+### Methods
+
+`createInlineEdit` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                 | What It Does                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `editing(state)`       | The id being edited, or `null`.                                                       |
+| `keydown(event, id)`   | Starts editing on Enter, F2 or a character. Returns whether it started.               |
+| `dblclick(event, id)`  | Starts editing on a double-click. Returns whether it started.                         |
+| `start(id, details?)`  | Starts editing an id, with `details.text` in place of its value when you pass it.     |
+| `bindInput(el)`        | Fills, focuses and selects the input or textarea. Return its cleanup from `bind`.     |
+| `inputKeydown(event)`  | Saves on Enter and Tab, cancels on Escape. Returns `true` when it saved or cancelled. |
+| `end(reason?, event?)` | Saves what the input holds and ends the edit. Returns whether it saved.               |
+| `cancel()`             | Ends the edit without saving.                                                         |

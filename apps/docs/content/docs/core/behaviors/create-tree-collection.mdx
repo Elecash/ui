@@ -1,0 +1,300 @@
+---
+title: createTreeCollection
+description: Look up parents, children, levels and the rows that show in a tree.
+---
+
+`createTreeCollection` helps you show nested things that people open and close: folders in a file explorer, sections in the sidebar of a docs site, replies in a comment thread. It reads the shape of your data, so you can ask what each item sits in, what's inside it, how deep it is, and which rows show while some branches are closed.
+
+<ComponentExample
+  name="behaviors/tree-explorer"
+  caption="Click a folder to open it and see what's inside. Focus a row and use Up and Down to move, Right and Left to open and close folders, and a letter to jump to a name."
+/>
+
+## What It Does
+
+You keep the keys of the open branches in state. `createTreeCollection` answers everything else about the tree:
+
+- **Family.** Each node's parent, children, ancestors and descendants.
+- **Levels and places.** How deep a node sits and where it is among its siblings, counted the way `aria-level`, `aria-posinset` and `aria-setsize` count.
+- **Open branches.** Which nodes show for the branches that are open, in order.
+- **Your data's shape.** Nested data and file paths turn into a collection, or straight into rows for a flat list.
+- **Plain data.** It never touches the page, so it works in components, on the server and in tests.
+
+## Use It
+
+Import `createTreeCollection` from `@ui-sdk/core`. Build it once from your data, and keep it on a [primitive](../kernel/define-a-primitive)'s `api` so slots can read it.
+
+### List the Nodes
+
+Give `createTreeCollection` a list of nodes. Each has a `key` and the `parent` it sits in, or `null` at the top level. List siblings in the order they show. A parent can come before or after its children:
+
+```ts
+import { createTreeCollection } from "@ui-sdk/core"
+
+const outline = createTreeCollection([
+  { key: "basics", parent: null },
+  { key: "setup", parent: "basics" },
+  { key: "hello", parent: "basics" },
+  { key: "extras", parent: null, branch: true },
+])
+```
+
+A node with children is a branch. Add `branch: true` for an empty folder, or for children you'll load later. A node whose parent isn't in the list sits at the top level, and a key listed twice keeps its first entry.
+
+### Read Levels and Places
+
+Ask the collection about any node by its key:
+
+```ts
+outline.parent("hello") // "basics".
+outline.level("hello") // 2.
+outline.position("hello") // { index: 2, size: 2 }.
+```
+
+`level` and `position` count from one, matching `aria-level`, `aria-posinset` and `aria-setsize`. `size` counts every node, `has(key)` checks whether one exists, and `isBranch(key)` says whether it's a branch.
+
+<ComponentExample
+  name="behaviors/tree-outline"
+  caption="Read the level and position beside each section. Setup and Hello are siblings under Basics; Extras is a branch with no loaded children."
+/>
+
+### Show Open Branches
+
+Keep the open branch keys in your own state. `visible` returns the keys whose ancestors are all open:
+
+```ts
+outline.visible([]) // ["basics", "extras"].
+outline.visible(["basics"]) // ["basics", "setup", "hello", "extras"].
+```
+
+It hands back the same array while the open keys stay the same, so it's cheap to call on every render. A branch inside a closed one stays hidden, even when its own key is open.
+
+<ComponentExample
+  name="behaviors/tree-expand"
+  caption="Open lib, then choose date.ts; the console logs its path. Close src to hide its descendants, or use Expand All to reveal every folder."
+/>
+
+### Connect the Rows
+
+A slot's `state` gives the visible keys to your markup, and each row reads its place in the tree. This is how the file explorer at the top of the page renders a tree where every row sits side by side:
+
+```ts
+tree: slot<{}, { shown: readonly string[] }>({
+  state: (state, { api }) => ({ shown: api.tree.visible(state.expanded) }),
+  attrs: () => ({ role: "tree" }),
+}),
+item: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, { api, key }) => {
+    const { index, size } = api.tree.position(key)
+    return {
+      role: "treeitem",
+      "aria-level": String(api.tree.level(key)),
+      "aria-posinset": String(index),
+      "aria-setsize": String(size),
+      "aria-expanded": api.tree.isBranch(key)
+        ? String(state.expanded.includes(key))
+        : undefined,
+      style: css({ "--level": String(api.tree.level(key)) }),
+    }
+  },
+}),
+```
+
+Rows that aren't nested in their parent's markup need all three numbers, so screen readers can tell where each one sits. `--level` lets your styles indent the row. Moving between the rows with the keyboard is [roving focus](./create-roving-focus); [Keyboard](#keyboard) shows which method answers each key.
+
+## Walk Up and Down
+
+Use `children(key)` for a node's own children, or `children(null)` for the top level. `descendants(key)` includes everything below a node, and `ancestors(key)` returns its path from the outermost parent inward. `keys()` lists the whole tree in order, parents before their children.
+
+The explorer's details use two of them: how many files a folder holds, and the path above the file you picked:
+
+```ts
+const files = tree.descendants("src").filter((key) => !tree.isBranch(key))
+const path = tree.ancestors("src/lib/date.ts") // ["src", "src/lib"].
+```
+
+A key that isn't in the tree gets an empty list of children, level 1 and a position of `{ index: 0, size: 0 }`.
+
+## Start from Nested Data
+
+If your data is already nested, `treeDataNodes` converts it to collection nodes:
+
+```ts
+import { createTreeCollection, treeDataNodes } from "@ui-sdk/core"
+
+const items = [
+  {
+    value: "src",
+    label: "src",
+    children: [{ value: "index", label: "index.ts" }],
+  },
+]
+const tree = createTreeCollection(treeDataNodes(items))
+```
+
+Each node keeps the original object as `item`, so you can read its `label` from the node. An item with `children`, even an empty array, is a branch. Leave `children` out for a leaf.
+
+## Start from File Paths
+
+For a list of file paths, `treeFromPaths` builds the nested data for you:
+
+```ts
+import { treeFromPaths } from "@ui-sdk/core"
+
+const items = treeFromPaths([
+  "src/index.ts",
+  "src/lib/util.ts",
+  "README.md",
+  "assets/",
+])
+```
+
+Each folder becomes a branch whose `value` is its path, like `src/lib`, and each file a leaf. Folders come before files, each in the order you listed them. A path ending in `/` is an empty folder, and a path listed twice is one item. Pass the result to `treeDataNodes` for a collection, which is how the explorer is built.
+
+<ComponentExample
+  name="behaviors/tree-paths"
+  caption="Edit the paths, one per line. Folders appear before files; add a trailing slash to create an empty folder."
+/>
+
+## Render Flat Rows
+
+You can render nested data as a flat list without building a collection. `visibleTreeRows` returns each row that shows, with its `item`, `parent`, `level` and `index`:
+
+```ts
+import { visibleTreeRows } from "@ui-sdk/core"
+
+const rows = visibleTreeRows(items, ["src"])
+```
+
+`level` starts at one; `index` starts at zero. Use them to indent rows, or to place them in a [long list that renders only what's on screen](./create-virtualizer).
+
+<ComponentExample
+  name="behaviors/tree-flat"
+  caption="Open Guides to reveal its rows. The labels show each row's index and parent; Old setup remains unavailable."
+/>
+
+The helper supplies data, and your renderer decides what to do with it: this demo renders `href` items as links and an unavailable item as a row you can't press. In a tree component, a `disabled` item can still take focus, while selecting and activating it are blocked. To move focus to a row that isn't rendered yet, see [grid focus](./create-grid-focus).
+
+## Nest Items in Markup
+
+When each item renders inside its parent, events from a nested item bubble through every item around it. Before a parent handles one, check that the closest tree item is its own element:
+
+```ts
+const own = (el: HTMLElement | undefined, event?: Event) =>
+  !el ||
+  !(event?.target instanceof Element) ||
+  event.target.closest('[role="treeitem"]') === el
+```
+
+Use that check in the item's handlers. For example:
+
+```ts
+press: ({ api, key, el }, event) => own(el, event) && api.press(key, event),
+```
+
+For a virtualized tree, see [rows that aren't rendered](./create-grid-focus#move-to-rows-that-arent-rendered) to move focus to an item as it appears.
+
+## Examples
+
+### Docs Sidebar
+
+A sidebar whose sections open and close. `visibleTreeRows` turns the nested sections into the rows that show, and each row's `level` sets its indent. **Previous** and **Next** walk the pages in `keys()` order, and `ancestors` opens every section around the page they land on and writes the trail above its title. Plugins is `disabled`, so it shows but isn't a link.
+
+<ComponentExample
+  name="behaviors/tree-nav"
+  caption="Open Guides, then Writing Content, and pick a page. Next and Previous walk every page in order and open the section they land in. Tab and Enter work too."
+/>
+
+### Comment Thread
+
+Comments usually arrive as a flat list, each with the key of the comment it answers, which is exactly what `createTreeCollection` takes. The thread renders each comment inside the one it answers with `children`. **Hide Replies** folds a comment's replies away, and `descendants` counts how many are hidden. Past the third `level` the indent stops, and `parent` names who a reply is for.
+
+<ComponentExample
+  name="behaviors/tree-replies"
+  caption="Press Show 2 Replies to read the rest of the thread, or click the line beside a comment to fold its replies. Tab to a Hide Replies button and press Enter to do the same."
+/>
+
+## Keyboard
+
+The collection is plain data, so the keys are yours. Each one reads its answer from the collection. These are the keys the explorer at the top of the page handles:
+
+| Key       | What It Does                                     | Read From                                                |
+| --------- | ------------------------------------------------ | -------------------------------------------------------- |
+| Down, Up  | Moves to the next or previous visible row.       | `visible(expanded)`                                      |
+| Home, End | Moves to the first or last visible row.          | `visible(expanded)`                                      |
+| Right     | Opens a branch, or moves to its first child.     | `isBranch(key)`, `children(key)`                         |
+| Left      | Closes a branch, or moves to its parent.         | `parent(key)`                                            |
+| `*`       | Opens every branch beside the focused row.       | `children(parent(key))`                                  |
+| A letter  | Moves to the next row whose name starts with it. | `visible(expanded)` with [typeahead](./create-typeahead) |
+
+## API Reference
+
+### Nodes
+
+<TypeTable
+  path="../../packages/core/src/foundation/lists/tree-collection.ts"
+  name="TreeCollectionNode"
+  events={false}
+  examples={{
+    key: "List the Nodes",
+    parent: "List the Nodes",
+    branch: "List the Nodes",
+  }}
+/>
+
+### Methods
+
+`createTreeCollection` returns these.
+
+| Method              | What It Does                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `size`              | How many nodes the tree has.                                                                           |
+| `has(key)`          | Whether the tree has a node with this key.                                                             |
+| `parent(key)`       | The key of the node it sits in, or `null` at the top level.                                            |
+| `children(key)`     | The keys of a node's children in order, or of the top-level nodes for `null`.                          |
+| `isBranch(key)`     | Whether a node has children, or was listed with `branch: true`.                                        |
+| `level(key)`        | Its depth, 1 at the top level.                                                                         |
+| `position(key)`     | Its place among its siblings as `{ index, size }`, both counted from 1.                                |
+| `ancestors(key)`    | The keys of its ancestors, outermost first.                                                            |
+| `descendants(key)`  | The keys of every node under it, in order.                                                             |
+| `keys()`            | Every key in order, parents before their children.                                                     |
+| `visible(expanded)` | The keys that show when the branches in `expanded` are open. The same array while those stay the same. |
+
+### Tree Data
+
+<TypeTable
+  path="../../packages/core/src/foundation/lists/tree-collection.ts"
+  name="TreeItemData"
+  events={false}
+  examples={{
+    value: "Start from Nested Data",
+    label: "Start from Nested Data",
+    children: "Start from Nested Data",
+    disabled: "Render Flat Rows",
+    href: "Render Flat Rows",
+  }}
+/>
+
+### Rows
+
+<TypeTable
+  path="../../packages/core/src/foundation/lists/tree-collection.ts"
+  name="TreeRow"
+  events={false}
+  examples={{
+    item: "Render Flat Rows",
+    parent: "Render Flat Rows",
+    level: "Render Flat Rows",
+    index: "Render Flat Rows",
+  }}
+/>
+
+### Functions
+
+| Function                           | What It Does                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `createTreeCollection(nodes)`      | A tree's structure from its nodes.                                               |
+| `treeDataNodes(items)`             | Lists nested tree data as collection nodes, each with its `item`.                |
+| `treeFromPaths(paths)`             | Nested tree data from file paths, folders first.                                 |
+| `visibleTreeRows(items, expanded)` | The rows of nested tree data that show when the branches in `expanded` are open. |

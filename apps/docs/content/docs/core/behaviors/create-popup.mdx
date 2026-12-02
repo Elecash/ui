@@ -1,0 +1,407 @@
+---
+title: createPopup
+description: "Build a popup of your own: opening, closing, placement and focus in one behavior."
+---
+
+`createPopup` lets people open a panel over the page and put it away again: an account menu under an avatar, a share dialog over a document, a profile card over a name. You choose a preset for the kind of popup, and the behavior opens it, places it, moves focus in and out, and closes it.
+
+<ComponentExample
+  name="behaviors/popup-account"
+  caption="Press the avatar, or focus it and press Enter. Tab moves through the panel. Escape, a press outside, or any item closes it, and focus goes back to the avatar."
+/>
+
+## What It Does
+
+You keep whether the popup is open in state, made by `popupState`. `createPopup` changes it for you:
+
+- **Opening.** A press on the trigger, the pointer resting on it, or keyboard focus, depending on the preset.
+- **Closing.** Escape, a press outside, focus leaving, or a Close part. You hear the reason every time.
+- **Placement.** The popup sits beside its trigger in the browser's top layer, with no portal, and flips when there isn't room.
+- **Focus.** Focus moves in when it opens and back to the trigger when it closes. A modal popup holds focus and makes the rest of the page inert.
+- **Names.** The content gets the preset's role, and its title or its trigger names it.
+- **Many triggers.** Several triggers can share one popup, each handing it its own data.
+
+## Use It
+
+Import `createPopup`, `popupState` and the part builders from `@ui-sdk/core`, and a preset from the component it comes from, such as `popoverPreset` from `@ui-sdk/core/popover`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`.
+
+### Keep the State
+
+`popupState` makes a popup's state from the primitive's options, starting open when `open` or `defaultOpen` says so:
+
+```ts
+state: (options: InviteOptions) => popupState(options),
+```
+
+`state.open` says whether the popup is open. It turns false as soon as the popup starts closing, while `state.mounted` stays true through its exit animation. The state also keeps the `trigger` that opened it last and the `payload` it opened with. To keep fields of your own, spread it: `({ ...popupState(options), href: options.href })`.
+
+### Add the Behavior
+
+Call `createPopup` in `api` with a preset. The preset decides what kind of popup it is. This one is a popover beside its trigger:
+
+```ts
+api: (context) => createPopup(context, { preset: popoverPreset }),
+```
+
+It returns the methods a controller uses: `isOpen`, `setOpen`, `open`, `close`, `toggle`, `getPayload` and `focus`. To add your own, spread them, where `pick` is your method:
+
+```ts
+api: (context) => ({ ...createPopup(context, { preset: popoverPreset }), pick }),
+```
+
+### Connect the Parts
+
+Each part has a builder that brings its attributes and events. Here is a whole invite popover:
+
+```ts
+import {
+  createPopup,
+  definePrimitive,
+  popupClose,
+  popupContent,
+  popupState,
+  popupTrigger,
+} from "@ui-sdk/core"
+import { popoverPreset } from "@ui-sdk/core/popover"
+
+const invite = definePrimitive({
+  name: "invite",
+  options: { defaultOpen: "boolean" },
+  state: (options: { defaultOpen?: boolean }) => popupState(options),
+  api: (context) => createPopup(context, { preset: popoverPreset }),
+  slots: (slot) => ({
+    trigger: popupTrigger(slot),
+    content: popupContent(slot),
+    close: popupClose(slot),
+  }),
+})
+```
+
+Render these parts with your framework's adapter, as in [Build a Component](../build-a-component). The popover preset places the content beside the trigger, closes it on Escape or a press outside, and moves focus:
+
+<ComponentExample
+  name="behaviors/popup-own"
+  caption="Press Invite, then close it with Escape, a press outside, or Done. Escape and Done return focus to Invite."
+/>
+
+The content builder renders the content while `state.mounted` is true, so an exit animation can finish before it leaves. Render your popup through it to keep that.
+
+The parts are named `trigger` and `content` by default. If yours have other names, pass them as `trigger` and `slot`:
+
+```ts
+createPopup(context, {
+  preset: popoverPreset,
+  slot: "panel",
+  trigger: "opener",
+})
+```
+
+## Pick Its Behavior
+
+Change the preset to change the interaction. For example, this makes the popup a modal dialog:
+
+```ts
+import { dialogPreset } from "@ui-sdk/core/dialog"
+
+api: (context) => createPopup(context, { preset: dialogPreset }),
+```
+
+<ComponentExample
+  name="behaviors/popup-presets"
+  caption="Open Filters, then Rename, and compare how Tab behaves. Hover or focus Help to open the tooltip."
+/>
+
+A preset chooses the content's role, how it opens and closes, whether it sits beside a trigger, and whether it's modal. Our components use the same presets, so `dialogPreset` behaves like [Dialog](/docs/components/dialog). An untitled dialog takes its trigger's name, since a modal dialog makes the page inert, its trigger included.
+
+| Preset            | Import From               | Use It For                            |
+| ----------------- | ------------------------- | ------------------------------------- |
+| `popoverPreset`   | `@ui-sdk/core/popover`    | Interactive content beside a trigger  |
+| `dialogPreset`    | `@ui-sdk/core/dialog`     | A modal task that holds focus         |
+| `tooltipPreset`   | `@ui-sdk/core/tooltip`    | A short label shown on hover or focus |
+| `hoverCardPreset` | `@ui-sdk/core/hover-card` | A preview shown on hover or focus     |
+
+Pass `role` to `createPopup` to give the content a different role, such as `"alertdialog"`. A role alone doesn't add a pattern's behavior. When a confirmation must follow that pattern, use [Alert Dialog](/docs/components/alert-dialog).
+
+## Options It Reads
+
+Your primitive can offer popup options beside its own. Add the fields you need to its options type and schema, and `createPopup` reads them for you.
+
+For example, `dismissible: false` keeps Escape and outside presses from closing a popup that holds unsaved work. `onDismissAttempt` tells you why someone tried to dismiss it:
+
+```tsx
+<Cart
+  dismissible={false}
+  onDismissAttempt={(details) => setStatus(`Kept open: ${details.reason}`)}
+>
+  {children}
+</Cart>
+```
+
+<ComponentExample
+  name="behaviors/popup-options"
+  caption="Open Cart and watch the reason when it closes. Try Modal, Open on hover, and clearing Dismissible. Check Out still closes the cart."
+/>
+
+| Option                                | What It Changes                                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `open`, `defaultOpen`, `onOpenChange` | Control the open state or follow its changes, with reasons such as `trigger-press` and `escape-key`.            |
+| `onOpenChangeComplete`                | Runs once opening or closing has finished, after any animation.                                                 |
+| `modal`                               | Overrides the preset. `true` makes the page outside inert while the popup is open.                              |
+| `openOnHover`, `delay`, `closeDelay`  | Add hover opening to a popup a press opens, and set the opening and closing delays in milliseconds.             |
+| `dismissible`, `onDismissAttempt`     | Refuse dismissals and hear the reason someone tried. Triggers, Close parts, and controllers can still close it. |
+| `presentation`                        | `"sheet"` shows the popup as a sheet from the bottom of the screen, and `"auto"` does on small touch screens.   |
+| `disabled`                            | Stops resting the pointer or keyboard focus from opening it. To stop a press, set `disabled` on the trigger.    |
+
+`onOpenChange` hears every reason: `trigger-press`, `trigger-hover`, `trigger-focus`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `close-press` and `imperative`. Controlled `open` uses the same [change and sync pattern](../kernel/handle-changes#state-a-user-controls) as other state. The cart's source shows those fields together.
+
+## Place It and Move Focus
+
+The content part takes placement props. It opens below its trigger (above it, for a tooltip), centered and 4 pixels away. The account panel at the top lines up with the avatar's end instead:
+
+```tsx
+<AccountContent side="bottom" align="end" sideOffset={10}>
+```
+
+[`position`](./position) does the placing. The content also decides where focus goes: `initialFocus` picks what takes focus as it opens (its first focusable element by default), and `finalFocus` picks where focus goes when it closes (the trigger by default). [Content Props](#content-props) lists every prop.
+
+## One Popup, Many Triggers
+
+Several triggers can share one popup. Give each a `payload` prop, such as the person its card should show:
+
+```tsx
+<TeamCardTrigger payload={person}>{person.initials}</TeamCardTrigger>
+```
+
+The content receives that value as `state.payload`. Opening another trigger updates the payload and moves the popup to it. `onPayloadChange` reports the change.
+
+<ComponentExample
+  name="behaviors/popup-payload"
+  caption="Open one person's card, then press another avatar. The same popup moves to the new trigger and shows that person's details."
+/>
+
+Add `popupTitle(slot)` and `popupDescription(slot)` to connect a visible title and description to the content. `popupArrow(slot)` adds an arrow whose `data-side` follows its placement.
+
+## Every Part, and Parts of Your Own
+
+`popupSlots(slot)` gives you the standard parts together: `trigger`, `content`, `title`, `description`, `close`, `arrow`, `backdrop` and `viewport`.
+
+You can add another slot beside them. This link preview adds an image that only renders when the payload has one:
+
+```ts
+slots: (slot) => ({
+  ...popupSlots(slot),
+  image: slot({
+    present: (state) => !!(state.payload as LinkPreviewPage | undefined)?.image,
+    attrs: (state) => ({
+      src: (state.payload as LinkPreviewPage | undefined)?.image,
+      alt: "",
+    }),
+  }),
+}),
+```
+
+Use `hoverCardPreset` with the same `popupState` and `createPopup` setup as before. Here, `LinkPreviewPage` describes the payload's title, description and optional image:
+
+<ComponentExample
+  name="experiments/link-preview"
+  caption="Hover or focus popup layer, focus, and motion. The preview follows each link; motion has no image, so its image part doesn't render."
+/>
+
+The `backdrop` part sits behind a modal popup, and a press on it counts as outside. `viewport` is the full-screen container a sheet sits in. Use the single builders when you only need a few parts, so the rest stay out of your bundle, or `popupSlots` when you need the set. A slot of the same name after the spread replaces one of them.
+
+## Compose Ours
+
+A component can also put one of our popups inside itself. A picker can own its selection while an existing Popover handles opening, placement and dismissal. Choose the component that fits what you're showing:
+
+| You Need                             | Render                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| Interactive content beside a trigger | [Popover](/docs/components/popover)                                              |
+| A list of actions                    | [Menu](/docs/components/menu)                                                    |
+| A modal task or confirmation         | [Dialog](/docs/components/dialog), [Alert Dialog](/docs/components/alert-dialog) |
+| A sheet from the screen's edge       | [Drawer](/docs/components/drawer)                                                |
+| A hover label or preview             | [Tooltip](/docs/components/tooltip), [Hover Card](/docs/components/hover-card)   |
+| A choice from a list                 | [Select](/docs/components/select), [Combobox](/docs/components/combobox)         |
+
+This emoji picker already owns `open`. Its React renderer passes that state to Popover and forwards Popover's change details into the picker's `setOpen` method:
+
+```tsx
+<Popover
+  open={state.open}
+  onOpenChange={(open, details) =>
+    handle.api.setOpen(open, {
+      reason: details.reason,
+      event: details.event,
+      source: details.source,
+    })
+  }
+>
+  {children}
+</Popover>
+```
+
+Forwarding the reason, event and source keeps the change meaningful to the picker's caller. Picking an emoji closes the same state with its own `item-press` reason.
+
+<ComponentExample
+  name="behaviors/compose"
+  caption="Open React and choose an emoji. The picker records the reaction and closes its Popover."
+/>
+
+The demo's Code tab includes the React renderer. [Custom Parts](../../react/custom-parts) covers the rendering helpers, and the [Web Components guide](../../web-components/custom-parts#compose-a-popup) shows the connection in custom elements. The popup's content props, such as `initialFocus`, still work as usual.
+
+## Open from Code
+
+A popup controller lets an event handler open a popup and wait for its result. Each popup exports a factory from its core entry and its framework adapter: `createPopoverController`, `createDialogController`, `createAlertDialogController`, `createDrawerController`, `createMenuController`, `createTooltipController` and `createHoverCardController`.
+
+Create a controller and pass it to the popup. Here the payload is a point:
+
+```tsx
+import {
+  createPopoverController,
+  Popover,
+  PopoverContent,
+} from "@ui-sdk/react/popover"
+
+const note = createPopoverController<{ x: number; y: number }>()
+
+function Note() {
+  return (
+    <Popover controller={note}>
+      <PopoverContent>Leave a note at this point.</PopoverContent>
+    </Popover>
+  )
+}
+```
+
+From a click handler, give `open` an anchor and a payload. The anchor uses viewport coordinates, and the payload can be any data your content needs:
+
+```ts
+const result = await note.open({
+  anchor: { x: event.clientX, y: event.clientY },
+  payload: { x: event.clientX, y: event.clientY },
+})
+```
+
+The content reads the payload from its render state. `open` resolves when the popup closes, with `reason`, `source` and an optional `returnValue`. To return a value from a button inside the popup:
+
+```ts
+note.close({ returnValue: "kept" })
+```
+
+<ComponentExample
+  name="behaviors/popup-controller"
+  caption="Click the card to open a note at that point. Press Keep or Escape and read the result. Select Close by itself to close after two seconds."
+/>
+
+Pass `signal: AbortSignal.timeout(2000)` to `open` for a timed close. An abort closes it with reason `imperative`, and removing the popup's component resolves with `unmount`. The promise resolves once and never rejects.
+
+A popup you build with `createPopup` already has these methods on its `api`. To offer them as a controller of your own, see [Controllers](../kernel/handle-changes#controllers).
+
+## The Top Layer
+
+Popups render in place, in the browser's top layer, so they show above everything without moving in the page. Where the top layer isn't supported, adapters render them into the body instead. Pass a `container` prop to the content to choose where it renders, such as a container inside a shadow root. `supportsTopLayer()` tells you whether the browser has it:
+
+```ts
+import { supportsTopLayer } from "@ui-sdk/core"
+
+const inPlace = supportsTopLayer()
+```
+
+A raw element you pass to [`bindLayer`](./bind-layer) needs its own placement and styles. Reset the browser's default popover `inset`, `margin`, `padding`, `border` and `background` before you apply your design.
+
+## Examples
+
+### Share Dialog
+
+A document's share dialog on `dialogPreset`, with `popupBackdrop` behind it and a title and description that name and describe it. While the email field has text in it, `dismissible` is `false`, so Escape and a press on the backdrop keep it open and `onDismissAttempt` explains why. **Done** is a Close part, so it always closes. The access menus are [Select](/docs/components/select) popups nested inside, and Escape closes the topmost one first.
+
+<ComponentExample
+  name="behaviors/popup-share"
+  caption="Press Share and invite someone by email. Type an address and press Escape: the dialog stays open and says why. Tab stays inside the dialog, and Done closes it."
+/>
+
+### Profile Card
+
+An activity feed where every name opens the same card on `hoverCardPreset`. Each name passes its person as `payload`, so the card follows the pointer from name to name. It opens with `side="right"`, beside the name, so the other names stay in reach. The `delay` and `closeDelay` options make it quicker to open than the preset's 600 milliseconds, and `popupArrow` points at the name.
+
+<ComponentExample
+  name="behaviors/popup-profile"
+  caption="Rest the pointer on a name to see that person's card, then move to another name. Tab to a name to open it from the keyboard, Tab again to reach Send Message, and press Escape to close it."
+/>
+
+## Keyboard
+
+| Key                        | What It Does                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| Enter or Space, on trigger | Opens or closes a popup a press opens, even when the trigger isn't a button.                     |
+| Tab                        | Moves from a trigger into its open popover or hover card. In a modal popup, Tab stays inside it. |
+| Escape                     | Closes the topmost popup. Focus goes back to its trigger when it was inside.                     |
+| Focus, on trigger          | Opens a tooltip or a hover card, without moving focus.                                           |
+
+Focus leaving a popover or a hover card closes it. Everything else, like arrow keys inside a menu, is yours to add.
+
+## API Reference
+
+### Creation Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/popups/create-popup.ts"
+  name="CreatePopupOptions"
+  type="Parameters<typeof createPopup>[1]"
+  events={false}
+  examples={{
+    preset: "Add the Behavior",
+    slot: "Connect the Parts",
+    trigger: "Connect the Parts",
+    role: "Pick Its Behavior",
+  }}
+/>
+
+### Methods
+
+`createPopup` returns these methods, the same ones a [popup controller](#open-from-code) has.
+
+| Method                | What It Does                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `isOpen()`            | Whether it's open. False as soon as it starts closing.                                          |
+| `setOpen(open, opts)` | Opens or closes it. Returns false when the change was canceled or nothing changed.              |
+| `open(opts)`          | Opens it, with an optional `payload`, `anchor` and `signal`. Resolves with the result on close. |
+| `close(opts)`         | Closes it, passing `returnValue` to the promise `open` returned.                                |
+| `toggle(opts)`        | Opens it when it's closed, and closes it when it's open.                                        |
+| `getPayload()`        | The payload of the last open.                                                                   |
+| `focus()`             | Moves focus to the trigger that opened it last, or the first trigger.                           |
+
+### Parts
+
+| Builder            | What It Is                                                                        |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `popupTrigger`     | Opens the popup. Takes `payload`, `disabled` and `focusableWhenDisabled`.         |
+| `popupContent`     | The popup itself, with the preset's role, placed beside the trigger.              |
+| `popupTitle`       | Names the content while it renders.                                               |
+| `popupDescription` | Describes the content while it renders.                                           |
+| `popupClose`       | A button that closes the popup with reason `close-press`.                         |
+| `popupArrow`       | Points at the trigger, with `data-side`.                                          |
+| `popupBackdrop`    | Sits behind a modal popup. A press on it counts as outside.                       |
+| `popupViewport`    | The full-screen element a sheet sits in. It renders only while presenting as one. |
+| `popupSlots`       | All of the above, to spread into `slots`.                                         |
+
+### Content Props
+
+The content part takes these props. A dialog isn't placed beside its trigger, so it ignores the placement ones.
+
+| Prop               | What It Does                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `side`             | The side of the trigger it opens on. `"bottom"`, or `"top"` for a tooltip. Flips when there isn't room.                                   |
+| `align`            | How it lines up with the trigger along that side. `"center"` by default.                                                                  |
+| `sideOffset`       | The gap from the trigger, in pixels. 4 by default.                                                                                        |
+| `alignOffset`      | A shift along the trigger, in pixels. 0 by default.                                                                                       |
+| `collisionPadding` | Space to keep from the viewport's edges, in pixels. 8 by default.                                                                         |
+| `arrowPadding`     | Space to keep between the arrow and the popup's corners, in pixels. 6 by default.                                                         |
+| `anchor`           | Something to place it against instead of the trigger: an element, a CSS selector, a point, or a rectangle.                                |
+| `initialFocus`     | What takes focus as it opens: `"auto"` (its first focusable element), `"content"`, `"none"`, or a CSS selector, an element or a function. |
+| `finalFocus`       | Where focus goes when it closes with focus inside: `"trigger"` by default, `"none"`, or a CSS selector, an element or a function.         |
+| `keepMounted`      | Keeps the content in the page, hidden, while it's closed, so what's inside keeps its state.                                               |
+| `container`        | Renders the popup into this element instead of in place, like a container inside a shadow root or an iframe.                              |
+
+### Types
+
+Use `PositionProps` for the placement props you forward to a popup, and `Anchor` for an element or a virtual anchor. `Side` and `Align` type single placement values. `PopupController` describes the methods a popup controller factory returns, and `PopupPreset` describes a preset.

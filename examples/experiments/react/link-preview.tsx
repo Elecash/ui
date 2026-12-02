@@ -53,21 +53,21 @@ function Example() {
       <p>
         Every popup sits on the{" "}
         <LinkPreviewTrigger
-          href="/docs/core/behaviors/popups"
+          href="/docs/core/behaviors/create-popup"
           payload={pages.popups}
         >
           popup layer
         </LinkPreviewTrigger>
         , moves{" "}
         <LinkPreviewTrigger
-          href="/docs/core/behaviors/focus"
+          href="/docs/core/behaviors/create-roving-focus"
           payload={pages.focus}
         >
           focus
         </LinkPreviewTrigger>{" "}
         in and back, and animates with{" "}
         <LinkPreviewTrigger
-          href="/docs/core/behaviors/motion"
+          href="/docs/core/behaviors/animate-in"
           payload={pages.motion}
         >
           motion

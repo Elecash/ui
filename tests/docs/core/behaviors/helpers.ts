@@ -23,4 +23,19 @@ async function openExamples(page: Page, url: string) {
 const openBehaviors = (page: Page, name: string) =>
   openExamples(page, `/docs/core/behaviors/${name}`)
 
-export { openBehaviors, openExamples }
+// Checks that every link to a place on the page, outside the examples, lands
+// on an element.
+async function expectLinksLand(page: Page) {
+  const ids = await page
+    .locator('a[href^="#"]')
+    .evaluateAll((links) =>
+      links
+        .filter((link) => !link.closest("[data-example]"))
+        .map((link) => decodeURIComponent(link.getAttribute("href")!.slice(1)))
+    )
+  for (const id of new Set(ids.filter(Boolean))) {
+    await expect(page.locator(`[id="${id}"]`), `#${id}`).toHaveCount(1)
+  }
+}
+
+export { expectLinksLand, openBehaviors, openExamples }

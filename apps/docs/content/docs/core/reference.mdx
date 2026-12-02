@@ -41,21 +41,21 @@ const roving = createRovingFocus(context, {
 })
 ```
 
-This chooses how focus moves. [Focus and Keys](./behaviors/focus#roving-focus) shows how to connect it to the buttons. [Compose Behaviors](./compose-behaviors) uses it to build the star rating.
+This chooses how focus moves. [`createRovingFocus`](./behaviors/create-roving-focus) shows how to connect it to the buttons. [Compose Behaviors](./compose-behaviors) uses it to build the star rating.
 
 For other interactions, start here:
 
-| I want to…                                  | Guide                                                    |
-| ------------------------------------------- | -------------------------------------------------------- |
-| Choose one or more items                    | [Selection](./behaviors/selection)                       |
-| Reorder items or move them between lists    | [Drag and Drop](./behaviors/drag-and-drop)               |
-| Move, resize or swipe an element            | [Dragging and Resizing](./behaviors/direct-manipulation) |
-| Render a long list or edit an item in place | [Lists](./behaviors/lists)                               |
-| Navigate and expand nested items            | [Trees](./behaviors/trees)                               |
-| Animate a change in layout                  | [Transitions and Gestures](./behaviors/motion)           |
-| Position and dismiss a popup                | [Popups and Layers](./behaviors/popups)                  |
-| Pan, zoom or connect items on a canvas      | [Canvas](./behaviors/canvas)                             |
-| Work with calendar dates                    | [Dates](./date)                                          |
+| I want to…                                  | Guide                                                                                                                                          |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Choose one or more items                    | [`createSelection`](./behaviors/create-selection)                                                                                              |
+| Reorder items or move them between lists    | [`createReorder`](./behaviors/create-reorder), [`createTransfer`](./behaviors/create-transfer)                                                 |
+| Move, resize or swipe an element            | [`createMove`](./behaviors/create-move), [`createResize`](./behaviors/create-resize), [`createSwipeActions`](./behaviors/create-swipe-actions) |
+| Render a long list or edit an item in place | [`createVirtualizer`](./behaviors/create-virtualizer), [`createInlineEdit`](./behaviors/create-inline-edit)                                    |
+| Navigate and expand nested items            | [`createTreeCollection`](./behaviors/create-tree-collection)                                                                                   |
+| Animate a change in layout                  | [`bindPanel`](./behaviors/bind-panel), [`animateIn`](./behaviors/animate-in)                                                                   |
+| Position and dismiss a popup                | [`createPopup`](./behaviors/create-popup), [`position`](./behaviors/position)                                                                  |
+| Pan, zoom or connect items on a canvas      | [`createViewport`](./behaviors/create-viewport), [`createConnect`](./behaviors/create-connect)                                                 |
+| Work with calendar dates                    | [Dates](./date)                                                                                                                                |
 
 ## Use a Helper on Its Own
 

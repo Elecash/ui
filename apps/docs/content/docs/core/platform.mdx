@@ -65,7 +65,7 @@ Call this from your key handler so it follows changes to the page's direction. F
 
 <ComponentExample name="core/page-stepper" />
 
-[Roving Focus](./behaviors/focus#roving-focus) already handles this for Left and Right. For language rather than direction, see [The Page's Language](./text#the-pages-language). To follow the light or dark scheme people choose or their browser prefers, see [Preferences](./behaviors/preferences).
+[`createRovingFocus`](./behaviors/create-roving-focus) already handles this for Left and Right. For language rather than direction, see [The Page's Language](./text#the-pages-language). To follow the light or dark scheme people choose or their browser prefers, see [`createColorScheme`](./behaviors/create-color-scheme).
 
 ## Shortcuts
 
@@ -111,7 +111,7 @@ Try the shortcut while typing in the note:
 
 ## Layers and Positioning
 
-Building a popup? [Placing a Popup](./behaviors/popups#placing-a-popup) introduces `position`. [Layers of Your Own](./behaviors/popups#layers-of-your-own) covers `bindLayer`, the top layer, and keeping an element usable over a modal.
+Building a popup? [`position`](./behaviors/position) places it beside its anchor. [`bindLayer`](./behaviors/bind-layer) covers the top layer and keeping an element usable over a modal.
 
 ## API Reference
 

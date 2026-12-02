@@ -1,0 +1,195 @@
+---
+title: keepFocus
+description: Keep focus on an item when a change moves it to a new place on the page.
+---
+
+`keepFocus` lets people keep their place when the thing they're working on moves: a task they check off drops into Done, a row they push up a ranked list, a card they send to the next column of a board. The item often renders as a new element in its new place, and focus falls back to the page. `keepFocus` puts focus on the item again, so the next key press continues from there.
+
+<ComponentExample
+  name="behaviors/keep-focus-todo"
+  caption="Click a task to check it off, or Tab to one and press Space. Focus goes with it to Done, so pressing Space again brings it straight back."
+/>
+
+## What It Does
+
+You keep where each item is in state, and change it any way you like. After the change, `keepFocus` looks after focus:
+
+- **Following the item.** You pass a function that finds the item's element. `keepFocus` focuses that element once the change is on the page.
+- **Waiting for the render.** It looks twice, a moment after your change and once more after that, so it works however your framework renders.
+- **Only when focus was lost.** It acts when focus fell back to the page, or sits on something that can't hold it, like a button that was just disabled.
+- **Respecting other focus.** If focus went somewhere else on purpose, such as into a dialog, it stays there.
+- **Any landing spot.** The function can return the same control, a neighbor, or the item itself.
+
+## Use It
+
+Import `keepFocus` from `@ui-sdk/core`. Call it in a [primitive](../kernel/define-a-primitive)'s `api`, right after the change that moves the item.
+
+### Keep Each Item's Place in State
+
+Sometimes an item moves to another list and renders as a new element there. This checklist has two lists, and one array says which tasks belong in the second:
+
+```ts
+type ChecklistState = { done: string[] }
+```
+
+A task is rendered in **To do** until its name is in `done`, then in **Done**.
+
+### Call It After the Change
+
+Call `keepFocus` after changing state, with a function that finds the new element:
+
+```ts
+move(task: string) {
+  const { done } = context.store.get()
+  context.store.set({ done: [...done, task] })
+  keepFocus(() => context.element("task", task))
+},
+```
+
+The function runs later, once the task has had time to render in its new list. [`context.element`](../kernel/define-a-primitive#reading-parts-in-the-api) returns the element a part is on right now, so it finds the new one.
+
+### Give Each Part a Key
+
+`context.element("task", task)` finds a part by its slot and its key. The key is the part's `value`, so give each task one:
+
+```ts
+task: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, part) => ({
+    type: "button",
+    "aria-pressed": String(state.done.includes(part.key)),
+  }),
+  press: ({ api, key }) => api.move(key),
+}),
+```
+
+<ComponentExample
+  name="behaviors/keep-focus"
+  caption="Focus a task and press Enter. Focus follows it between lists. Turn off Keep focus on the task to compare."
+/>
+
+`keepFocus` returns nothing and leaves nothing to clean up. The browser scrolls the element into view if it landed off screen, as it does for any element that receives focus.
+
+## Choose Where Focus Lands
+
+The function can return any element, so focus can land where it helps most. In a list with an up and a down arrow on each row, the pressed arrow is disabled once its row reaches an end. Return the other arrow in that case:
+
+```ts
+const pressed = by < 0 ? "up" : "down"
+const other = by < 0 ? "down" : "up"
+const atEdge = to === 0 || to === order.length - 1
+keepFocus(() => context.element(atEdge ? other : pressed, project))
+```
+
+Here `by` is -1 for up and 1 for down, and `to` is the row's new index in `order`.
+
+When the control is gone after the move, like the arrow on a card that reached the last column, fall back to the item:
+
+```ts
+keepFocus(() => {
+  const arrow = context.element("advance", person)
+  return arrow ?? context.element("card", person)
+})
+```
+
+Give the item `tabindex="-1"` so it can receive focus from code without becoming a Tab stop. If the function returns `undefined`, focus is left as it is.
+
+## Items with Several Controls
+
+Your function runs after the change, when the old element may be gone. Read anything you need from it before you change state. Here a row has a few buttons, and a shortcut on the row moves it to another list. A small helper in `api` collects a row's buttons:
+
+```ts
+const buttons = (row: string) => [
+  ...(context.element("row", row)?.querySelectorAll("button") ?? []),
+]
+```
+
+The method notes which button had focus, then returns the same one in the new row:
+
+```ts
+finish(row: string) {
+  const at = buttons(row).findIndex((button) => button.matches(":focus"))
+  const { done } = context.store.get()
+  context.store.set({ done: [...done, row] })
+  keepFocus(() => buttons(row)[at] ?? context.element("row", row))
+},
+```
+
+When focus wasn't on a button, the function falls back to the row.
+
+## When Focus Counts as Lost
+
+`keepFocus` moves focus only when the browser has nowhere good to keep it. It checks where focus is at the moment it runs:
+
+| Focus Is On                                              | What Happens                 |
+| -------------------------------------------------------- | ---------------------------- |
+| The element your function returns                        | Nothing. It's already there. |
+| The page itself, or an element that was removed          | Focus moves to the element.  |
+| A disabled control, or anything inside an `inert` area   | Focus moves to the element.  |
+| An element that contains it                              | Focus moves to the element.  |
+| Anything else, such as a dialog or a field someone chose | Focus stays where it is.     |
+
+The last row is what makes it safe to call every time. If the user moves focus elsewhere in the meantime, or your method opens a dialog, `keepFocus` leaves that focus alone.
+
+A containing element counts as lost because of clicks. Some browsers give a clicked button's focus to the nearest focusable element around it, and the item you moved is somewhere inside. So the same call works after a key press and after a click.
+
+## Time to Render
+
+Frameworks put a change on the page at different times: right away, a microtask later, or a task later. `keepFocus` retries after the update so the new element has time to render. It runs your function once after a microtask and once more after a task.
+
+Because the function runs twice, keep it to a lookup. On the first run the old element may still be there, focused, and nothing happens. By the second run the new one is in place.
+
+Some frameworks put focus back on their own when they move an element within the same list. `keepFocus` then finds focus already on the element and does nothing, so one call covers every framework.
+
+## Outside a Primitive
+
+`keepFocus` takes any function that returns an element, so it works in plain DOM code too. Moving a focused element in the page makes it lose focus:
+
+```ts
+import { keepFocus } from "@ui-sdk/core"
+
+function moveToEnd(row: HTMLElement) {
+  row.parentElement?.append(row)
+  keepFocus(() => row)
+}
+```
+
+## Behaviors That Already Keep Focus
+
+[`createReorder`](./create-reorder), [`createTreeReorder`](./create-tree-reorder), [`createTransfer`](./create-transfer) and [`createSpans`](./create-spans) call `keepFocus` for you when a keyboard move puts an item somewhere new. Reach for it when you build a move of your own: a button, a shortcut, or your own drag.
+
+For an item that is removed instead of moved, there is no element left to find. [`createFocusRecovery`](./create-focus-recovery) picks a neighbor to take focus.
+
+## Examples
+
+### Priority List
+
+A ranked list where each row has an up and a down arrow. Focus stays on the pressed arrow as the row travels, so pressing Enter again keeps moving the same project. At the top, the up arrow is disabled and the function returns the down arrow. [`announce`](../platform#announcements) tells screen readers the new rank.
+
+<ComponentExample
+  name="behaviors/keep-focus-priorities"
+  caption="Click an arrow, or Tab to one and press Enter a few times. Focus travels with the project. At the top or bottom, it steps to the arrow that still works."
+/>
+
+### Hiring Pipeline
+
+A board where the arrow on a card sends a candidate to the next stage. The card renders again in the next column, and focus lands on its new arrow. A card in **Offer** has no arrow, so the function falls back to the card itself, which has `tabindex="-1"`.
+
+<ComponentExample
+  name="behaviors/keep-focus-stages"
+  caption="Click the arrow on a card, or Tab to it and press Enter twice. Focus goes with the card from stage to stage and rests on the card in Offer. Start Over puts everyone back."
+/>
+
+## API Reference
+
+### keepFocus
+
+```ts
+keepFocus(element)
+```
+
+| Parameter | Type                             | What It Does                                                                                                                      |
+| --------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `element` | `() => HTMLElement \| undefined` | Finds the element that should have focus. Runs after a microtask and again after a task. Return `undefined` to leave focus alone. |
+
+`keepFocus` returns nothing.

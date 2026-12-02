@@ -1,0 +1,200 @@
+---
+title: Shortcuts
+description: Run actions from the keyboard, and show each one's keys the way the user's platform writes them.
+---
+
+`registerShortcut` connects a set of keys to an action. One registry serves the whole page, so every shortcut knows about the others: which one wins when two share keys, which pause while a dialog is open, and which stay quiet while someone is typing.
+
+<ComponentExample
+  name="shortcuts/inbox"
+  caption="Click the inbox, then press J and K to move through the messages. S stars one and E archives it. Press ? to list every shortcut."
+/>
+
+## What It Does
+
+- **One listener.** Every shortcut on the page goes through a single key listener, which starts with the first registration and stops after the last one is removed.
+- **Platform keys.** Write `mod` once and it means Command on Apple platforms and Control everywhere else. Hints come out as `⌘K` or `Ctrl+K` to match.
+- **Typing stays typing.** A plain key such as `n` is text while focus is in a field, so its shortcut waits.
+- **Several keys.** One action can answer to more than one set of keys, like Command+Shift+Z and Command+Y for redo.
+- **Layers.** A modal dialog pauses the page's shortcuts and runs its own. The components' own shortcuts, such as a trigger's, use the same registry.
+- **Scopes.** Shortcuts can belong to one area of your app and switch on and off with it.
+- **A list.** You can ask which shortcuts are available right now, for a help screen.
+
+## Use It
+
+Import `registerShortcut` from `@ui-sdk/core/shortcuts`. Pass the keys, the action, and a description:
+
+```ts
+import { registerShortcut } from "@ui-sdk/core/shortcuts"
+
+const unregister = registerShortcut("mod+s", save, { description: "Save" })
+```
+
+Keys are joined with `+`. Modifiers are `mod`, `shift`, `alt`, `ctrl`, and `meta`. Keys use their usual names, such as `enter`, `escape`, `space`, `up`, and `down`. A symbol such as `?` matches whichever way the keyboard types it.
+
+`registerShortcut` returns a function that removes the shortcut. Call it when the view that owns the shortcut goes away. The key press is marked as handled before your action runs, so the browser's own action for those keys stays out of the way.
+
+Each framework's package builds on this, with a helper that registers a shortcut for as long as a component is on the page. [Shortcuts in your framework](/docs/utilities/shortcuts) shows it.
+
+<ComponentExample
+  name="shortcuts/basic"
+  caption="Press N to create a note. Press Command+S on Mac or Control+S elsewhere to save. The buttons run the same actions."
+/>
+
+## Show the Keys
+
+`formatShortcut` writes keys the way the user's platform does, and `ariaKeyshortcuts` writes the same keys for assistive technology:
+
+```ts
+import { ariaKeyshortcuts, formatShortcut } from "@ui-sdk/core/shortcuts"
+
+const hint = formatShortcut("mod+shift+p")
+const keys = ariaKeyshortcuts("mod+shift+p")
+```
+
+On a Mac, `hint` is `⇧⌘P` and `keys` is `Meta+Shift+P`. Elsewhere they're `Ctrl+Shift+P` and `Control+Shift+P`. Put the first in a `<kbd>` beside the control's label and the second on the control's `aria-keyshortcuts` attribute. Hide the `<kbd>` from screen readers with `aria-hidden`, since the attribute already tells them.
+
+The formatted text keeps its left to right order on a right to left page. Compare the keys you registered rather than the formatted text.
+
+## Several Keys for One Action
+
+Some actions have more than one shortcut, like redo. Put them in one string with a space between:
+
+```ts
+registerShortcut("mod+z", undo, { allowInInput: false, description: "Undo" })
+registerShortcut("mod+shift+z mod+y", redo, {
+  allowInInput: false,
+  description: "Redo",
+})
+```
+
+Either set of keys runs the action. `formatShortcut` shows the first set, and `ariaKeyshortcuts` lists both, so a hint stays short and assistive technology hears every option. Undo and redo pass `allowInInput: false` here, so Command+Z or Control+Z in a text field undoes the typing, as it does in any field.
+
+<ComponentExample
+  name="shortcuts/keys"
+  caption="Add a task, then undo it with Command+Z on Mac or Control+Z elsewhere. Redo with Shift added, or with Command+Y or Control+Y. Type in the field and undo there: only your typing is undone."
+/>
+
+## While Someone Is Typing
+
+Shortcuts that hold Command, Control, or Option run everywhere, including in text fields. Other keys are text while focus is in a field, so their shortcuts wait until focus leaves. That's the default, `allowInInput: "modifier"`.
+
+Set `allowInInput: true` for a plain key that should work in a field too, such as Escape to clear a search:
+
+```ts
+registerShortcut("escape", clearSearch, { allowInInput: true })
+```
+
+Set it to `false` to keep a shortcut out of text fields whatever its keys, like an undo that leaves a field's own undo alone.
+
+## Hold to Repeat
+
+A shortcut runs once for each press. Set `repeat` to keep running while the keys are held, like `j` moving down a list:
+
+```ts
+registerShortcut("j", nextMessage, { repeat: true })
+```
+
+## Run Only When It Makes Sense
+
+`when` is checked each time the keys are pressed. The shortcut runs while it returns `true`, and the keys pass through to the browser the rest of the time:
+
+```ts
+registerShortcut("mod+enter", send, { when: () => draft.trim() !== "" })
+```
+
+## Limit a Shortcut to an Area
+
+Give shortcuts a `scope` to tie them to one part of the app, such as an editor. They run while that scope is on:
+
+```ts
+import { registerShortcut, shortcuts } from "@ui-sdk/core/shortcuts"
+
+registerShortcut("escape", clearNote, { scope: "note", allowInInput: true })
+
+note.addEventListener("focus", () => shortcuts.setScope("note", true))
+note.addEventListener("blur", () => shortcuts.setScope("note", false))
+```
+
+<ComponentExample
+  name="shortcuts/scope"
+  caption="Focus the note and type some text. Press Command+Enter on Mac or Control+Enter elsewhere to save it, or Escape to clear it. Move focus outside the note to turn off its shortcuts."
+/>
+
+Scopes are how two areas can use the same keys. The inbox at the top of this page and the [player](#podcast-player) below both use J and K, and each hears them only while it has focus. `shortcuts.isScopeActive(name)` tells you whether a scope is on.
+
+## Inside a Popup
+
+A modal popup pauses the page's shortcuts while it's open. To give the popup shortcuts of its own, pass `layer` with an element inside it:
+
+```ts
+registerShortcut("mod+enter", submit, { layer: () => form })
+```
+
+The shortcut then belongs to that popup. It runs while the popup is open and rests while it's closed.
+
+When two shortcuts share keys, the one in the topmost open layer runs. Between two in the same place, the most recent registration runs, and development builds warn you about the clash.
+
+## List the Shortcuts
+
+`shortcuts.list()` returns every shortcut that can run right now, in the order they were registered. Call it when a help screen opens:
+
+```ts
+for (const { hint, description } of shortcuts.list()) {
+  console.log(hint, description)
+}
+```
+
+Each entry has the `keys` it was registered with, a formatted `hint`, its `ariaKeyshortcuts`, and the `description` and `scope` you gave it. Shortcuts that are paused, out of scope, or failing their `when` are left out, so the list always matches what the keys will do.
+
+## Examples
+
+### Quick Add
+
+A task list where C opens a dialog and Command or Control with Enter submits it. The first shortcut is scoped to the list. The second passes the form as its `layer`, so it runs only while the dialog is open, and it works from inside the text fields because it holds a modifier.
+
+<ComponentExample
+  name="shortcuts/quick-add"
+  caption="Click the task list and press C. Type a title, then press Command+Enter on Mac or Control+Enter elsewhere to add the task."
+/>
+
+### Podcast Player
+
+A player with the keys people know from video sites: K plays and pauses, J and L skip ten seconds, and M mutes. J and L set `repeat`, so holding one keeps skipping.
+
+<ComponentExample
+  name="shortcuts/player"
+  caption="Click the player, then press K to play or pause. Hold J or L to skip, and press M to mute."
+/>
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/shortcuts/create-shortcuts.ts"
+  name="ShortcutOptions"
+  events={false}
+  examples={{
+    scope: "Limit a Shortcut to an Area",
+    layer: "Inside a Popup",
+    allowInInput: "While Someone Is Typing",
+    repeat: "Hold to Repeat",
+    when: "Run Only When It Makes Sense",
+    description: "List the Shortcuts",
+  }}
+/>
+
+### Functions
+
+Import these from `@ui-sdk/core/shortcuts`.
+
+| Function                                   | What It Does                                                               |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `registerShortcut(keys, handler, options)` | Registers a shortcut. Returns a function that removes it.                  |
+| `shortcuts.list()`                         | The shortcuts that can run now, for a help screen.                         |
+| `shortcuts.setScope(name, active)`         | Turns a named scope on or off.                                             |
+| `shortcuts.isScopeActive(name)`            | Whether a named scope is on.                                               |
+| `formatShortcut(keys)`                     | The keys as the user's platform writes them.                               |
+| `ariaKeyshortcuts(keys)`                   | The keys as an `aria-keyshortcuts` value.                                  |
+| `matchesShortcut(event, keys)`             | Whether a key press matches the keys, for a `keydown` handler of your own. |

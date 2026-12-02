@@ -47,5 +47,6 @@ testExamples(
       await expect(tasks.last()).toHaveText("Pack the bags")
     },
   },
-  "utilities"
+  "utilities",
+  ["basic", "scope", "keys", "inbox", "quick-add", "player"]
 )

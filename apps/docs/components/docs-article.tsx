@@ -43,7 +43,7 @@ function DocsArticle({
               </time>
             )}
             <div className="flex items-start justify-between gap-4">
-              <h1 className="text-[28px] leading-tight font-medium tracking-[-0.02em] text-balance">
+              <h1 className="min-w-0 text-[28px] leading-tight font-medium tracking-[-0.02em] text-balance wrap-anywhere">
                 {title}
               </h1>
               {(previous || next) && (

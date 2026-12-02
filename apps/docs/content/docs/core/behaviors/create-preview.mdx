@@ -1,0 +1,279 @@
+---
+title: createPreview
+description: Let people try an option before they choose it, with a hover, a slide, or the arrow keys.
+---
+
+`createPreview` lets people try an option before they keep it: a font on a note, a wallpaper on a desktop, a filter on a photo. Pointing at an option shows it, choosing keeps it, and moving away puts everything back.
+
+<ComponentExample
+  name="behaviors/preview-fonts"
+  caption="Hover over a font to try it on the note, and click to keep it. With the keyboard, Up and Down try each font, Enter keeps one, and Escape puts the note back."
+/>
+
+## What It Does
+
+You keep the chosen option in state, and next to it the option being tried, which is `null` most of the time. `createPreview` fills in that second field for you:
+
+- **Trying.** `show` previews an option and `clear` puts the page back. Call them from a hover, from focus, or from anywhere else.
+- **Pressing and sliding.** A press on one option follows the pointer across the others and previews each in turn. Letting go on an option chooses it. Letting go anywhere else puts the page back.
+- **Keyboard.** Enter or Space keeps what's showing, and Escape puts the page back.
+- **One change per choice.** Previews leave your value alone. It changes once, when someone chooses.
+- **Announcements.** When the arrow keys preview an option, screen readers hear its name and how to keep it.
+- **Rules.** Options that can't be tried, the words screen readers hear, and a callback for each preview are each one option.
+
+## Use It
+
+Import `createPreview` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Preview in State
+
+Next to the chosen value, add a field for the option being tried, and start it at `null`:
+
+```ts
+type FontsState = {
+  value: string
+  preview: string | null
+}
+```
+
+Both fields hold an option's key. Wherever the page reads the value, read `preview ?? value` instead.
+
+### Add the Behavior
+
+Call `createPreview` in `api`. `key` names the preview field, and `slot` names the parts that are the options. `choose` is how the behavior asks for a new value, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+api: (context) => {
+  const change = createChange(context)
+  return {
+    preview: createPreview(context, {
+      key: "preview",
+      slot: "font",
+      value: () => context.store.get().value,
+      choose: (key, details) => change("value", key, details),
+    }),
+  }
+},
+```
+
+`value` tells the behavior which option is chosen now. Trying that one would change nothing, so it previews as `null`. The preview itself is written straight to its state field.
+
+### Connect the Options
+
+Each option hands its press and its keys to the behavior. These options also share one Tab stop with [`createRovingFocus`](./create-roving-focus), which moves focus on the arrow keys:
+
+```ts
+font: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, part) => ({
+    role: "radio",
+    "aria-checked": String(state.value === part.key),
+    tabindex: part.api.roving.tabIndex(state, part),
+    "data-previewing": state.preview === part.key ? "" : undefined,
+    style: css({ "touch-action": "none", "user-select": "none" }),
+  }),
+  on: {
+    pointerdown: (event, { el, api, key }) =>
+      api.preview.pointerdown(event, key, el!.parentElement!),
+    keydown: (event, { el, api, key }) => {
+      if (api.preview.keydown(event, key)) {
+        return
+      }
+      const moved = api.roving.keydown(event, el!)
+      if (moved) {
+        api.preview.show(moved.key, { reason: "list-navigation", event })
+      }
+    },
+  },
+  bind: (el, part) => part.api.roving.bind(el, part),
+}),
+```
+
+The third argument of `pointerdown` is the surface: the element that holds every option, here their parent. The behavior follows the pointer across it until the press ends. `touch-action: none` lets a finger slide over the options instead of scrolling the page.
+
+<ComponentExample
+  name="behaviors/preview"
+  caption="Press a font and slide over the others to preview them. Release over one to choose it, or outside to cancel. With the keyboard, arrows preview and Enter or Space chooses."
+/>
+
+A slide measures the options once, when the press starts, and previews whichever one the pointer is over. Letting go over an option chooses it. Letting go over the chosen one, or away from them all, only ends the preview, and so does Escape.
+
+`keydown` takes Enter, Space and Escape, and returns `true` when it handled the key. Every other key goes on to roving focus. When an arrow moves focus, `roving.keydown` returns the item it moved to, and `show` previews that item. The reason `list-navigation` is what gets the preview [read out](#whats-read-out).
+
+## Preview on Hover
+
+For a hover, call `show` when the pointer enters an option and `clear` when it leaves. A click chooses:
+
+```ts
+pointerenter: (event, { api, key }) =>
+  api.preview.show(key, { reason: "item-hover", event }),
+pointerleave: (event, { api }) =>
+  api.preview.clear({ reason: "item-hover", event }),
+click: (event, { api, key }) => api.preview.choose(key, { event }),
+```
+
+<ComponentExample
+  name="behaviors/preview-themes"
+  caption="Hover over a theme to try it and click to keep it. Arrows preview too; Enter chooses and Escape clears. Contrast is disabled."
+/>
+
+`choose` keeps the option and ends the preview in one step. The font list at the top of this page works the same way.
+
+## Put the Page Back When Focus Leaves
+
+A preview from the arrow keys stays until something ends it. Clear it when focus leaves the group, on the element that holds the options:
+
+```ts
+focusout: (event, { el, api }) => {
+  if (api.preview.dragging() || el?.contains(event.relatedTarget as Node)) {
+    return
+  }
+  api.preview.clear({ reason: "focus-out", event })
+},
+```
+
+`dragging()` is `true` while a pointer is pressed and sliding. Checking it keeps a slide's preview on screen until the press ends.
+
+## Turn an Option Off
+
+`disabled` keeps an option from being tried or chosen:
+
+```ts
+disabled: (key) => key === "contrast",
+```
+
+A hover or a slide over a disabled option previews nothing, and Enter on it chooses nothing. The behavior leaves the option's look and its `aria-disabled` to you, as Contrast shows in the themes above.
+
+## Respond to a Preview
+
+To hear about each preview outside the component, pass `set` and send the preview through a change, the same way `choose` sends the value:
+
+```ts
+set: (value, details) => change("preview", value, details),
+```
+
+With an `onPreviewChange` callback in the primitive's options, the app now gets the previewed key, or `null`, each time it changes. `details.reason` says why:
+
+| Reason            | When                                                                         |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `item-hover`      | A press and slide moved onto an option, or off it.                           |
+| `item-press`      | Someone chose an option, or let go over the chosen one.                      |
+| `escape-key`      | Escape put the page back.                                                    |
+| `focus-out`       | A slide ended away from every option, or Escape canceled it.                 |
+| `list-navigation` | Yours to pass to `show` after an arrow key. It's the reason that's read out. |
+| `imperative`      | Your code called `show` or `clear` without a reason.                         |
+
+`show` and `clear` report the reason you pass them, so a hover reports `item-hover` and a `focusout` handler reports `focus-out`. Return `false` from `set` to refuse a preview. Connected to a change, that happens when someone calls `details.cancel()` in `onPreviewChange`.
+
+The `choose` you pass gets the chosen key and a `details` object with the reason `item-press` and the event. Return whether the value changed, which a change does for you.
+
+## Preview from Code
+
+The same methods work without an event:
+
+```ts
+preview.show("serif")
+preview.choose()
+preview.clear()
+```
+
+`show` returns whether the preview changed. Passing `null`, the chosen option, or a disabled one ends the preview. `choose` keeps the key you pass, or the option being previewed when you pass none, then ends the preview, and returns whether the choice was accepted. `clear` returns whether there was a preview to end.
+
+## What's Read Out
+
+When `show` gets the reason `list-navigation`, screen readers hear a short sentence such as "Previewing Serif. Enter to keep it." `label` supplies the option's name, which is its key by default, and `message` writes the sentence:
+
+```ts
+label: (key) => `the ${names[key]} theme`,
+message: (label) => `Trying ${label}. Enter keeps it, Escape puts it back.`,
+```
+
+Pointer previews stay quiet, so a slide across five options isn't five announcements.
+
+## Preview an Order
+
+Pressing and sliding can also try out an order, like a tab dragged along its bar. This one is built from [`bindDrag`](./bind-drag) and the [number helpers](../number#snap-while-scrubbing) instead of `createPreview`. Measure each tab when the press starts, and make the left edge of every slot the dragged tab could take a snap point. `scrubTo` pulls the tab into a slot as it comes close, the nearest slot shows the order it would make, and letting go keeps it:
+
+```ts
+const slots = lefts([...others, key], widths)
+
+onMove: ({ x, event }) => {
+  const { value: left } = scrubTo(
+    start + x,
+    { min: 0, max: slots.at(-1), step: 1, snap: { points: slots, threshold: 12 } },
+    { snap: !(event.metaKey || event.ctrlKey) }
+  )
+  preview(insert(others, key, nearest(slots, left)), left)
+},
+```
+
+For the keyboard, `stepFromKey` and `stepBy` move the focused tab one place, or to either end with Home and End, the same way they step a slider.
+
+<ComponentExample
+  name="behaviors/preview-tabs"
+  caption="Drag a tab along the bar: it snaps into each place as it nears it, and the others make room. Hold Command or Ctrl to place it freely, or press Escape to cancel. With the keyboard, Option or Alt with an arrow moves the focused tab."
+/>
+
+## Examples
+
+### Wallpaper Chooser
+
+A grid of wallpapers next to a small desktop. `set` sends each preview through a change, so the desktop, which sits outside the chooser, hears it from `onPreviewChange`. [`spatialMove`](./spatial-move) lets the arrow keys travel the grid in every direction, and `message` words what's read out.
+
+<ComponentExample
+  name="behaviors/preview-wallpaper"
+  caption="Hover over a wallpaper to see it on the desktop, and click to set it. Focus the grid and use the arrow keys to try each one, then press Enter to keep it or Escape to go back."
+/>
+
+### Photo Filters
+
+A strip of filters under a photo, made for a thumb. Each filter starts a slide with `pointerdown`, with the strip as the surface, and `touch-action: none` keeps the page still under the finger. The strip's `focusout` checks `dragging()` before it clears.
+
+<ComponentExample
+  name="behaviors/preview-filters"
+  caption="Press a filter and slide along the strip to try each one on the photo. Let go on a filter to keep it, or away from the strip to keep the one you had. With the keyboard, Left and Right try each filter and Enter keeps one."
+/>
+
+## Keyboard
+
+| Key                   | What It Does                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Enter, Space          | Chooses the option being previewed, or the focused one when nothing is.                                   |
+| Escape                | Puts the page back. With no preview showing, the key is left for what's around the options, like a popup. |
+| Escape, while sliding | Ends the slide and puts the page back.                                                                    |
+
+The arrow keys are yours. The examples on this page give them to roving focus and preview the option that focus lands on.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/direct-manipulation/preview.ts"
+  name="PreviewOptions"
+  type="PreviewOptions<{ value: string; preview: string | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    slot: "Add the Behavior",
+    choose: "Add the Behavior",
+    value: "Add the Behavior",
+    set: "Respond to a Preview",
+    disabled: "Turn an Option Off",
+    label: "What's Read Out",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createPreview` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                             | What It Does                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `show(key, details?)`              | Previews an option. Returns whether the preview changed.                                             |
+| `clear(details?)`                  | Ends the preview. Returns whether there was one.                                                     |
+| `choose(key?, details?)`           | Chooses `key`, or the option being previewed, and ends the preview. Returns whether it was accepted. |
+| `pointerdown(event, key, surface)` | Starts a press and slide from an option, followed across `surface`.                                  |
+| `keydown(event, key)`              | Handles Enter, Space and Escape. Returns whether it handled the key.                                 |
+| `dragging()`                       | Whether a pointer is pressed and sliding across the options.                                         |

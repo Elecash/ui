@@ -1,0 +1,264 @@
+---
+title: animateIn
+description: Play CSS animations as an element enters, and wait for them to finish before it leaves.
+---
+
+`animateIn` and `animateOut` play your CSS transitions as an element arrives and as it leaves, and keep it on the page until its exit has finished. Use them for toasts that slide in and fade away, rows that drop into a list and close up when they go, and banners that appear when something changes.
+
+<ComponentExample
+  name="behaviors/presence-toasts"
+  caption="Press Save, Copy Link or Send Test to show a toast. A fourth pushes out the oldest. Close one with its button, or Tab to it and press Enter. Toasts leave after five seconds, unless the pointer or focus is on them."
+/>
+
+## What It Does
+
+You keep in state which elements are on the page and which are leaving. The two functions mark each element so your CSS can animate it:
+
+- **Entering.** `animateIn` puts `data-starting-style` on the element for its first frame, then takes it off, so CSS transitions from that look to the element's own.
+- **Leaving.** `animateOut` puts `data-ending-style` on it, waits for every animation on it and inside it, then calls you back so you can remove it.
+- **Never stuck.** A timeout from the CSS durations ends the wait, so an infinite or stuck animation can't keep the element on the page forever.
+- **Out of the way.** A leaving element is `inert`, so it can't be clicked or focused while it goes.
+- **A change of mind.** An element that comes back halfway through its exit eases back from where it is.
+- **Your CSS decides.** With nothing to animate there's nothing to wait for. Turn transitions off for reduced motion, and the element appears and leaves at once.
+
+## Use It
+
+Import both from `@ui-sdk/core`. They take an element, and each returns a function that stops it:
+
+```ts
+import { animateIn, animateOut } from "@ui-sdk/core"
+
+const stopEntering = animateIn(el)
+```
+
+When the element should leave, stop the entrance in case it's still running, and start the exit. Remove the element in the callback:
+
+```ts
+stopEntering()
+const stopExiting = animateOut(el, () => removeToast(key))
+```
+
+Here, `removeToast` is your own function. In a [primitive](../kernel/define-a-primitive), these calls go in the slot's `bind`, which hands you the element. Let's build a stack of toasts.
+
+### Keep Leaving Items in State
+
+Keep the keys of the toasts on the page, and a second list of the ones on their way out:
+
+```ts
+type ToastsState = {
+  toasts: string[]
+  leaving: string[]
+}
+```
+
+In the primitive's `api`, dismissing a toast only marks it as leaving. Removing it drops it from both lists, which takes it off the page:
+
+```ts
+dismiss(key: string) {
+  if (!store.get().leaving.includes(key)) {
+    store.set({ leaving: [...store.get().leaving, key] })
+  }
+},
+remove(key: string) {
+  const { toasts, leaving } = store.get()
+  store.set({
+    toasts: toasts.filter((k) => k !== key),
+    leaving: leaving.filter((k) => k !== key),
+  })
+},
+```
+
+### Start the Entrance
+
+Call `animateIn` when the toast's element [binds](../kernel/define-a-primitive#working-with-the-element). It returns its own cleanup, so the smallest version is one line:
+
+```ts
+toast: slot<{ value: string }>({
+  props: { value: "string" },
+  bind: (el) => animateIn(el),
+}),
+```
+
+### Play the Exit
+
+Now follow the store. When the toast's key shows up in `leaving`, swap the entrance for the exit, and remove the toast once it has played:
+
+```ts
+bind: (el, { api, key, store }) => {
+  let stop = animateIn(el)
+  const unsubscribe = store.subscribe(() => {
+    if (
+      !store.get().leaving.includes(key) ||
+      el.hasAttribute("data-ending-style")
+    ) {
+      return
+    }
+    stop()
+    stop = animateOut(el, () => api.remove(key))
+  })
+  return () => {
+    unsubscribe()
+    stop()
+  }
+},
+```
+
+Checking for `data-ending-style` keeps a later change to the store from starting the exit twice. The cleanup calls whichever function is current, so an element that unmounts early stops cleanly.
+
+### Write the Styles
+
+Give the element its resting look and a transition. Then describe where it comes from and where it goes:
+
+```css
+[data-slot="toasts-toast"] {
+  transition-property: opacity, translate;
+  transition-duration: 300ms;
+}
+[data-slot="toasts-toast"][data-starting-style] {
+  opacity: 0;
+  translate: 0 8px;
+}
+[data-slot="toasts-toast"][data-ending-style] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="toasts-toast"] {
+    transition: none;
+  }
+}
+```
+
+<ComponentExample
+  name="behaviors/presence"
+  caption="Press Save to add a message. Press its Dismiss button; it leaves the page after fading out."
+/>
+
+The reduced motion rule matters: without a transition, `animateOut` has nothing to wait for and calls you back at once.
+
+## Skip the First Paint
+
+Items that are on the page from the start already look right, and an entrance on page load is noise. Start one only for items added later:
+
+```ts
+let stop = api.isNew(key) ? animateIn(el) : undefined
+```
+
+Here, `isNew` is your own method. The task list below keeps a set of the keys it added. Call `stop?.()` where the code above calls `stop()`.
+
+## Close the Gap
+
+A row that fades out still holds its space until it's removed, and the rows below jump up. To let them slide instead, shrink the row as it leaves. A grid row with one child can animate its height from `0fr` to `1fr` without measuring anything:
+
+```css
+[data-slot="tasks-row"] {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition-property: grid-template-rows, opacity;
+  transition-duration: 300ms;
+}
+[data-slot="tasks-row"][data-starting-style],
+[data-slot="tasks-row"][data-ending-style] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+[data-slot="tasks-row"] > div {
+  min-height: 0;
+  overflow: hidden;
+}
+```
+
+Keep the padding and borders on the inner element's children, since the inner element itself shrinks only as far as its own padding. The same rule grows a new row open as it enters. For a panel that opens and closes in place, [`bindPanel`](./bind-panel) measures the height for you.
+
+`animateOut` waits for every transition, delayed ones too. Give the height a `transition-delay` and the row fades first, then closes.
+
+## Move Focus Before It Leaves
+
+A leaving element is `inert` from the moment `animateOut` starts, and focus can't stay inside it. When someone closes a toast from its own button, move focus first:
+
+```ts
+dismiss(key: string) {
+  if (context.element("toast", key)?.contains(document.activeElement)) {
+    context.element("add")?.focus()
+  }
+  store.set({ leaving: [...store.get().leaving, key] })
+},
+```
+
+The examples send focus to the next item, or back to the control that made it. `inert` comes off again if the exit stops. If the element was `inert` before the exit, or your own code sets `inert` during it, that stays.
+
+## Change Your Mind
+
+Something that's leaving can come back, like a banner that's on its way out when the connection drops again. Stop the exit and start the entrance:
+
+```ts
+stop()
+stop = leaving ? animateOut(el, api.remove) : animateIn(el)
+```
+
+Here, `leaving` is whether the banner should go, read from the store. Stopping an exit takes `data-ending-style` off, and `animateIn` lets the transitions that are still running ease back from where they are. On an element that's at rest, `animateIn` jumps to the starting look, along with what's inside it, and plays the whole entrance again.
+
+## Know When It's In
+
+`animateIn` takes a second argument that runs once the entrance has finished:
+
+```ts
+const stop = animateIn(el, () => el.style.removeProperty("height"))
+```
+
+Use it for work that waits for the element to settle, like letting go of a size you held while it grew. If you stop the entrance first, the callback doesn't run.
+
+## How Long It Waits
+
+`animateOut` waits for every animation running on the element and inside it: CSS transitions, CSS animations, and animations started from script. A few rules keep the wait short:
+
+- **A timeout.** The wait ends after the longest transition or animation in the element's computed styles, delay included, plus 50 milliseconds. A popup's `::backdrop` counts too. An infinite animation counts for one round.
+- **Script animations** count for the time they have left.
+- **Scroll-driven animations** don't count, since they have no end in time.
+- **Nothing running** means the callback runs right away, before `animateOut` returns.
+
+The `done` you pass to `animateIn` waits by the same rules, once `data-starting-style` comes off.
+
+## Keep It on the Page
+
+Usually you remove the element in the callback. Until your framework renders that, it keeps `data-ending-style` and `inert`, so it can't flash back to its resting look. When the element is still on the page two frames later, both come off, so an element you keep mounted, like a hidden panel, goes back to normal. With nothing to animate, both come off before the callback runs.
+
+## Examples
+
+### Task List
+
+Tasks you add drop in, and a task you complete gets its check, fades, then closes the gap. The list skips the entrance for the tasks it starts with, and each row is a one-child grid that shrinks to nothing. Completing a task from the keyboard moves focus to the next one before the row turns `inert`, and screen readers hear which task is done.
+
+<ComponentExample
+  name="behaviors/presence-tasks"
+  caption="Type a task and press Enter to add it. Click a task's box to complete it, or Tab to the box and press Space; focus moves to the next task while the row leaves."
+/>
+
+### Offline Banner
+
+A banner that slides in under the app's header while the connection is down. Going back online changes its message, and two seconds later it leaves. Go offline again while it's leaving, and the slot's `bind` stops the exit and calls `animateIn`, so the banner eases back without starting over.
+
+<ComponentExample
+  name="behaviors/presence-banner"
+  caption="Press Go Offline to show the banner, then Go Online. It says it's back and leaves after two seconds. Press Go Offline again while it leaves, and it comes back."
+/>
+
+## API Reference
+
+### Functions
+
+Import these from `@ui-sdk/core`.
+
+| Function               | What It Does                                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animateIn(el, done?)` | Plays the element's entrance from `data-starting-style`. `done` runs once it has finished. Returns a function that stops it.                         |
+| `animateOut(el, done)` | Plays the element's exit with `data-ending-style` and `inert`, then calls `done`. Returns a function that stops it, which also takes both off again. |
+
+### Attributes
+
+An element that stays mounted after its exit loses both exit attributes on its own, as [Keep It on the Page](#keep-it-on-the-page) explains.
+
+| Attribute             | When                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `data-starting-style` | During the element's first frame after `animateIn`. Style the look it enters from.                                             |
+| `data-ending-style`   | From `animateOut` until the element is removed or the exit stops. Style the look it leaves to.                                 |
+| `inert`               | As long as `data-ending-style`. An element that was `inert` before, or that your code makes `inert` during the exit, keeps it. |

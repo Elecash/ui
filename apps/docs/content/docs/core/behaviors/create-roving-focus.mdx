@@ -1,0 +1,341 @@
+---
+title: createRovingFocus
+description: Give a group one Tab stop and move focus inside it with the arrow keys.
+---
+
+`createRovingFocus` turns a group of controls into one stop for the Tab key: the buttons of a toolbar, the labels on an issue, the reactions under a message. Tab moves into the group and out again, and the arrow keys move between its items.
+
+<ComponentExample
+  name="behaviors/roving-focus-toolbar"
+  caption="Click a button to format the message. Tab into the toolbar and use Left, Right, Home and End to move between the buttons, then Tab again to reach the message. Clear Formatting stays dimmed until there's something to clear, and the arrows still reach it."
+/>
+
+## What It Does
+
+You keep the key of one item in state: the item that Tab lands on, called the tab stop. `createRovingFocus` moves it for you:
+
+- **One Tab stop.** One item has `tabindex="0"` and the rest have `-1`, so the whole group takes a single place in the Tab order.
+- **Arrow keys.** The arrows move focus to the next or previous item. Home and End jump to the first and last.
+- **A stop that remembers.** Coming back to the group lands on the item you left. A group with a selection can land on the selected item instead.
+- **Server rendering.** The stop is part of state, so the server's markup already has exactly one Tab stop.
+- **Items that change.** Items can be disabled, hidden, added, and removed, and the stop moves to an item that can still take it.
+- **Rules.** Which arrows work, wrapping at the ends, items to skip, and a layout of your own are each one option.
+
+## Use It
+
+Import `createRovingFocus` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes. [Compose Behaviors](../compose-behaviors#give-the-group-one-tab-stop) adds it to a rating one step at a time.
+
+### Keep the Tab Stop in State
+
+Add a field for the key of the item with the tab stop, and start it at `null`:
+
+```ts
+type ToolbarState = { focused: string | null }
+```
+
+Until someone focuses an item, the first enabled item holds the stop.
+
+### Add the Behavior
+
+Call `createRovingFocus` in `api`. `slot` names the parts that are the group's items, and `key` names the state field:
+
+```ts
+api: (context) => ({
+  roving: createRovingFocus(context, {
+    slot: "item",
+    key: "focused",
+    orientation: () => "horizontal",
+  }),
+}),
+```
+
+### Connect the Items
+
+Each item needs three things from the behavior: its `tabindex`, the key presses, and a `bind` that adds it to the group.
+
+```ts
+item: slot<{ value: string }>({
+  props: { value: "string" },
+  selects: selects({ focused: ({ key }) => [key, null] }),
+  attrs: (state, part) => ({
+    type: "button",
+    tabindex: part.api.roving.tabIndex(state, part),
+  }),
+  on: { keydown: (event, { el, api }) => api.roving.keydown(event, el!) },
+  bind: (el, part) => part.api.roving.bind(el, part),
+}),
+```
+
+An item's key is its `value`, or its `id` when it has one. `tabIndex` returns `"0"` for the item with the stop and `"-1"` for the others. `bind` returns a cleanup that takes the item out of the group when it leaves the page. The `selects` line is optional: it lets a move render only the item that loses the stop and the item that gains it.
+
+Give the container a role and a name, such as `role="toolbar"` with an `aria-label`.
+
+<ComponentExample
+  name="behaviors/roving-focus"
+  caption="Tab into the toolbar. Use Left, Right, Home or End to move between buttons; Tab leaves the group."
+/>
+
+By default, the item focused last keeps the tab stop. Tab away from the toolbar and back, and focus returns to the button you left. Set the state field back to `null` to forget that item.
+
+Roving focus moves focus and nothing else. Your component decides what a focused item does, and [`createSelection`](./create-selection) covers choosing items and ranges.
+
+## Choose the Arrow Keys
+
+`orientation` says which arrows move focus. A row of buttons uses Left and Right:
+
+```ts
+orientation: () => "horizontal",
+```
+
+Leave `orientation` out for a vertical list that uses Up and Down. Use `"both"` when all four arrows should work, like the stars of a rating: Down and Right go forward, Up and Left go back.
+
+Home and End work with every orientation. Left and Right follow the text direction, so they swap in right-to-left text. Keys pressed with Control or Command are left alone for your own shortcuts.
+
+## Reach Disabled Items
+
+An unavailable action can still be useful to find. Pass `disabled` to prefer enabled items when choosing the tab stop, while letting the arrows reach every action:
+
+```ts
+const roving = createRovingFocus(context, {
+  slot: "item",
+  key: "focused",
+  disabled: (item) => !!item.props.disabled,
+  loop: () => true,
+})
+```
+
+`disabled` receives the item's `key` and its `props`.
+
+<ComponentExample
+  name="behaviors/roving-focus-disabled"
+  caption="Tab to Cut, then press Up to reach the disabled Redo action. Keep pressing Up or Down to wrap around."
+/>
+
+The item still needs `aria-disabled` and a press handler that ignores it. A native `disabled` button can't receive focus. If every item is disabled, the group can still give one of them the tab stop.
+
+An item can become disabled while it has focus, and focus stays on it. In the toolbar at the top of this page, **Clear Formatting** turns itself off when you press it.
+
+## Wrap at the Ends
+
+`loop` wraps from the last item to the first, and back. It suits actions arranged around a circle, where Left and Right follow their order around the ring:
+
+```ts
+const roving = createRovingFocus(context, {
+  slot: "action",
+  key: "focused",
+  orientation: () => "horizontal",
+  loop: () => true,
+})
+```
+
+Render the actions in their order around the circle. Their positions don't change which action comes next.
+
+<ComponentExample
+  name="behaviors/roving-focus-ring"
+  caption="Focus an action, then keep pressing Left or Right to cycle around the ring. Home and End jump to the first and last actions."
+/>
+
+Without `loop`, an arrow pressed on the last item keeps focus there.
+
+## Start on the Selected Item
+
+In a group with a selection, such as tabs or a set of radio buttons, Tab should land on the selected item. Turn off `remember`, and use `preferred` to say which item that is:
+
+```ts
+const roving = createRovingFocus(context, {
+  slot: "item",
+  key: "focused",
+  remember: false,
+  preferred: (item) => item.key === context.store.get().value,
+  claims: (state, item) => state.value === null || item.key === state.value,
+})
+```
+
+- `remember: false` returns to the preferred item each time focus comes back to the group.
+- `preferred` chooses the selected item. If that item is disabled, or nothing is selected, the first enabled item holds the stop.
+- `claims` chooses the tab stop before the items mount, including on the server. The first item it allows holds the stop. Without `claims`, that's the first item that is enabled and can take focus.
+
+<ComponentExample
+  name="behaviors/roving-focus-selected"
+  caption="Choose a size with a click or the arrow keys. Tab away and back: focus returns to the chosen size."
+/>
+
+The [rating guide](../compose-behaviors#give-the-group-one-tab-stop) builds this up step by step.
+
+## Select as Focus Moves
+
+`keydown` returns what happened, so the component can act on a move. The size picker above selects the item focus lands on:
+
+```ts
+keydown(event: KeyboardEvent, el: HTMLElement) {
+  const moved = roving.keydown(event, el)
+  if (moved) {
+    change("value", moved.key, { reason: "list-navigation", event })
+  }
+},
+```
+
+`moved` has the `key` focus moved to, the key it came `from`, and whether `shift` was held, which a list can use to extend a range. At an end without `loop`, `key` and `from` are the same. For a key the group doesn't handle, `keydown` returns `undefined`.
+
+## Skip Items That Can't Take Focus
+
+Use `focusable` when an item should be skipped altogether. These nested folders stay rendered while their branch is closed:
+
+```ts
+focusable: (item) => !item.props.nested || context.store.get().open,
+```
+
+<ComponentExample
+  name="behaviors/roving-focus-focusable"
+  caption="Use the arrows to reach Labels. Press Enter to open it, then Down to reach Work."
+/>
+
+The group checks `focusable` again when state changes. If it depends on something outside that state, call `roving.check()` after it changes.
+
+## Focus Items That Come and Go
+
+`roving.focus(key)` moves focus to an item. You can also call it just before that item renders:
+
+```ts
+function add(tag: string) {
+  context.options().onAdd?.(tag)
+  roving.focus(tag)
+}
+```
+
+<ComponentExample
+  name="behaviors/roving-focus-items"
+  caption="Type a tag and press Enter. The new tag receives focus, and the console logs the count."
+/>
+
+This works when the new item renders as part of the current update. For data loaded later, call `focus(key)` when the item is ready. If the user moves focus elsewhere in the meantime, it stays there.
+
+`roving.items()` returns the focusable items in document order, with each item's `key`, `props` and `el`. `onItemsChange` runs once after items join or leave, however many did. This demo uses it to update the count:
+
+```ts
+onItemsChange: () => context.options().onCountChange?.(roving.items().length),
+```
+
+When the item with focus is removed, [`createFocusRecovery`](./create-focus-recovery) lets you choose where focus goes.
+
+## Move the Tab Stop Without Moving Focus
+
+A shortcut can use a toolbar action while focus stays in an editor. Call `remember` from that shortcut's handler so the next visit to the toolbar lands on the action:
+
+```ts
+api.roving.remember("Underline")
+```
+
+<ComponentExample
+  name="behaviors/roving-focus-remember"
+  caption="In Notes, press Control or Command with U, then Shift+Tab. Focus returns to Underline."
+/>
+
+`remember(key)` changes the tab stop without moving focus. Groups with `remember: false` ignore it.
+
+## Fit Any Layout
+
+`move` decides where each key goes. A keypad can use it to move three items at a time for Up and Down:
+
+```ts
+move: (event, { from, items, rtl }) => {
+  if (event.ctrlKey || event.metaKey) {
+    return
+  }
+
+  const index = items.findIndex((item) => item.key === from.key)
+  const by = {
+    ArrowDown: 3,
+    ArrowUp: -3,
+    ArrowRight: rtl ? -1 : 1,
+    ArrowLeft: rtl ? 1 : -1,
+  }[event.key]
+
+  return by === undefined ? undefined : items[index + by]?.key
+},
+```
+
+<ComponentExample
+  name="behaviors/roving-focus-move"
+  caption="Focus a number. Use Up and Down to move a row, or Left and Right to move one item."
+/>
+
+`move` receives the focused item, the focusable items in document order, and the text direction. Return a key to move there, or `undefined` to leave the key press alone. It replaces the built-in arrow, Home, End and wrapping rules, so include any of those your component needs.
+
+To stay on an item and still handle the press, return that item's own key. At the edge of a layout, that keeps Up and Down from scrolling the page.
+
+Presses with Alt never reach `move`. Alt with an arrow is often a browser or system shortcut, like going back a page, so roving focus leaves those to the browser. If your group needs one, handle it in the item's own `keydown` before calling `roving.keydown`.
+
+Like `focus(key)`, it can return the key of an item about to render. A calendar can use this to move from the last day of one month into the next.
+
+For items placed freely on a surface, [`spatialMove`](./spatial-move) is a ready-made `move` that goes to the nearest item in the arrow's direction. Rows and columns of cells have their own behavior, [`createGridFocus`](./create-grid-focus).
+
+## Examples
+
+### Issue Labels
+
+Labels on an issue, wrapping onto as many rows as they need. A `move` keeps Left and Right in reading order and sends Up and Down to the closest label in the row above or below, which it measures from each item's `el`. At an edge it returns the focused label's own key.
+
+<ComponentExample
+  name="behaviors/roving-focus-labels"
+  caption="Click a label to add it to the issue or take it off. Focus one, then use Left and Right to go through the labels in order and Up and Down to change rows. Space adds or removes the focused label."
+/>
+
+### Message Reactions
+
+The reactions under a chat message, where buttons come and go. The reactions, the **Add Reaction** button and the picker's choices are three slots in one roving group, so the arrows reach all of them. Picking a new reaction calls `roving.focus(key)` before its button renders. Taking back a reaction nobody else gave removes its button, so the example focuses the next one from `roving.items()` first. `loop` wraps Left and Right around the bar.
+
+<ComponentExample
+  name="behaviors/roving-focus-reactions"
+  caption="Press the smiley and pick a reaction: focus follows it into the bar. Press a reaction to add yours or take it back. Left and Right move along the bar and wrap around, and Escape closes the picker."
+/>
+
+## Keyboard
+
+| Key                      | What It Does                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| Tab                      | Moves into the group, onto the item with the tab stop, and out of it again.          |
+| Down, Up                 | Moves to the next or previous item when `orientation` is `"vertical"` or `"both"`.   |
+| Right, Left              | Moves to the next or previous item when `orientation` is `"horizontal"` or `"both"`. |
+| Home, End                | Moves to the first or last item.                                                     |
+| An arrow past either end | Stays on the item, or wraps around with `loop`.                                      |
+
+Right and Left swap in right-to-left text. Keys pressed with Alt are always left to the browser, and so are keys with Control or Command unless your own `move` handles them. Shift doesn't stop a key from moving focus.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/focus/roving-focus.ts"
+  name="RovingFocusOptions"
+  events={false}
+  examples={{
+    slot: "Add the Behavior",
+    key: "Add the Behavior",
+    orientation: "Choose the Arrow Keys",
+    loop: "Wrap at the Ends",
+    remember: "Start on the Selected Item",
+    disabled: "Reach Disabled Items",
+    focusable: "Skip Items That Can't Take Focus",
+    preferred: "Start on the Selected Item",
+    claims: "Start on the Selected Item",
+    move: "Fit Any Layout",
+    onItemsChange: "Focus Items That Come and Go",
+  }}
+/>
+
+### Methods
+
+`createRovingFocus` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                  | What It Does                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `bind(el, part)`        | Adds an item to the group. Call it from the item slot's `bind` and return its cleanup.                                       |
+| `tabIndex(state, part)` | The item's `tabindex`: `"0"` for the item with the tab stop, `"-1"` for the rest.                                            |
+| `keydown(event, el)`    | Moves focus for a key pressed on an item. Returns `{ key, from, shift }`, or `undefined` when the key isn't the group's.     |
+| `items()`               | The items that can take focus now, in document order, each with its `key`, `props` and `el`.                                 |
+| `focus(key)`            | Focuses an item, now or as soon as it renders. Without a key, it focuses the item with the tab stop, or the first item.      |
+| `remember(key)`         | Moves the tab stop to an item without moving focus.                                                                          |
+| `check()`               | Moves the tab stop to where the rules put it now. It also runs on its own after items join or leave and after state changes. |
+| `stopFor(preferred)`    | The key the tab stop would move to if `preferred` chose the preferred items. `undefined` while no item is preferred.         |

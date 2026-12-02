@@ -1,0 +1,228 @@
+---
+title: treeCheckedStates
+description: Check a branch and everything in it, and show which branches are partly checked.
+---
+
+`treeCheckedStates` and `toggleTreeChecked` run the checkboxes in a tree, where checking a branch checks everything inside it: permissions grouped by area, folders to back up, categories in a shop's filters. A branch with only some of its items checked shows a mixed checkbox.
+
+<ComponentExample
+  name="behaviors/tree-check-access"
+  caption="Check Pages to grant every page permission, then press it again. View pages stays checked, since every editor needs it, so Pages turns mixed. Tab moves between the boxes and Space checks one."
+/>
+
+## What It Does
+
+You keep one array of checked keys in state. The two functions read it and change it:
+
+- **Cascading.** Checking a branch checks everything under it, and unchecking it clears everything under it.
+- **Mixed branches.** A branch with some of its items checked reads as `"indeterminate"`, which you show as a mixed checkbox.
+- **Your choice of value.** The array can hold the checked leaves, the outermost checked branches, every checked node, or each node on its own.
+- **Locked items.** Items you refuse keep their state, and a refused branch protects everything inside it.
+- **Plain data.** Both are pure functions over a tree, so they work in a component, on the server, or in a test.
+
+## Use It
+
+Import both from `@ui-sdk/core`, next to `createTreeCollection`:
+
+```ts
+import {
+  createTreeCollection,
+  toggleTreeChecked,
+  treeCheckedStates,
+} from "@ui-sdk/core"
+```
+
+### Describe the Tree
+
+Both functions read the shape of your data from a [tree collection](./create-tree-collection):
+
+```ts
+const tree = createTreeCollection([
+  { key: "fruit", parent: null },
+  { key: "apple", parent: "fruit" },
+  { key: "pear", parent: "fruit" },
+])
+```
+
+### Read Each Node
+
+`treeCheckedStates` takes the tree and the checked keys, works out every node's checkbox in one pass, and returns a function that reads one node:
+
+```ts
+const checked = treeCheckedStates(tree, ["apple"])
+checked("apple") // true.
+checked("fruit") // "indeterminate".
+checked("pear") // false.
+```
+
+Calculate the states once for a checked value, then read each node with `checked(key)`. A read is a lookup, however big the node's branch is.
+
+### Toggle a Node
+
+`toggleTreeChecked` returns the value after someone presses a node's checkbox:
+
+```ts
+toggleTreeChecked(tree, ["apple"], "fruit") // ["apple", "pear"].
+toggleTreeChecked(tree, ["apple", "pear"], "fruit") // [].
+```
+
+A branch checks everything under it, unless all of it is checked already, in which case it clears it. So a mixed branch becomes fully checked on the first press. The result is always a new array.
+
+### Connect the Checkboxes
+
+Keep the checked keys in your [primitive](../kernel/define-a-primitive)'s state and toggle them from `api`:
+
+```ts
+type FilesState = { checked: string[] }
+```
+
+```ts
+state: (): FilesState => ({ checked: [] }),
+api: (context) => ({
+  toggle(key: string) {
+    const { checked } = context.store.get()
+    context.store.set({ checked: toggleTreeChecked(tree, checked, key) })
+  },
+}),
+```
+
+Each node's checkbox reads its state, and pressing it calls `toggle`. Render `"indeterminate"` as `aria-checked="mixed"`:
+
+```ts
+item: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: (state, { key }) => {
+    const checked = treeCheckedStates(tree, state.checked)(key)
+    return {
+      type: "button",
+      role: "checkbox",
+      "aria-checked": checked === "indeterminate" ? "mixed" : String(checked),
+    }
+  },
+  press: ({ api, key }) => api.toggle(key),
+}),
+```
+
+<ComponentExample
+  name="core/tree-checkboxes"
+  caption="Check a folder to check its contents. Uncheck one file to make its folder mixed, then change the strategy and compare the values in the console."
+/>
+
+This works out the whole tree again for every checkbox. With more than a few nodes, keep the reader inside `api` and make a new one only when the value changes:
+
+```ts
+let states = { checked: [] as string[], read: treeCheckedStates(tree, []) }
+const checkedOf = (state: FilesState, key: string) => {
+  if (states.checked !== state.checked) {
+    states = {
+      checked: state.checked,
+      read: treeCheckedStates(tree, state.checked),
+    }
+  }
+  return states.read(key)
+}
+```
+
+Return `checkedOf` from `api`, and call `api.checkedOf(state, key)` in the slot's `attrs`. The examples on this page do this.
+
+## Choose What the Value Lists
+
+The strategy decides which keys the value holds:
+
+| Strategy        | Value                                                                          |
+| --------------- | ------------------------------------------------------------------------------ |
+| `"leaf"`        | Checked leaves. This is the default.                                           |
+| `"trunk"`       | Outermost fully checked nodes, so a checked folder can stand for its contents. |
+| `"branch"`      | Every fully checked node, including branches and leaves.                       |
+| `"independent"` | Each checked node on its own, with no cascading or mixed state.                |
+
+Pass the same strategy when calculating states and toggling a node:
+
+```ts
+const checked = treeCheckedStates(tree, value, "trunk")
+const next = toggleTreeChecked(tree, value, "fruit", { strategy: "trunk" })
+```
+
+With a cascading strategy, the value comes back in tree order. With `"independent"`, pressing a node adds its key to the end or removes it, and nothing else changes.
+
+<ComponentExample
+  name="behaviors/tree-check-strategies"
+  caption="Check Photos to select its editable files, then press it again to clear them. Try each strategy; the locked file stays unchecked."
+/>
+
+The Tree component's [`checkStrategy`](/docs/react/components/tree#checkboxes) takes the same four strategies.
+
+## A Branch in the Value
+
+For the cascading strategies, a branch in the value stands for its leaves. That lets a value remain meaningful after changing strategies or loading children:
+
+```ts
+const checked = treeCheckedStates(tree, ["fruit"])
+checked("pear") // true.
+```
+
+A node with no known children counts as a leaf. A folder whose children haven't loaded yet checks like a file, and once they load, the folder in the value checks all of them.
+
+With a cascading strategy, keys that aren't in the tree are skipped, and `toggleTreeChecked` leaves them out of the value it returns. `"independent"` keeps every key as it is.
+
+## Lock Items
+
+To lock nodes, pass `checkable`. A refused node keeps its state, and a refused branch protects its descendants:
+
+```ts
+toggleTreeChecked(tree, value, key, {
+  strategy,
+  checkable: (node) => !locked.includes(node),
+})
+```
+
+Pressing a refused node returns the value unchanged. `checkable` only guards changes, so show the lock yourself, with `aria-readonly` or `aria-disabled` and a hint.
+
+A folder can remain mixed because of a locked file. Pressing it again unchecks its editable files when those are already checked. In the permissions example at the top, **View pages** is locked on, so **Pages** and **Editor** check fully and then go back to mixed.
+
+## Examples
+
+### Folders to Back Up
+
+A backup picker where folders open and close. The value uses `"trunk"`, so a fully checked folder is saved as one key and covers what's added to it later. The total adds up the sizes of the folders in the value. The rows are a tree with [roving focus](./create-roving-focus): arrow keys move between folders and open them, and Space checks one.
+
+<ComponentExample
+  name="behaviors/tree-check-backup"
+  caption="Click a folder to check it, or its arrow to open it. A closed folder shows mixed when only some of it is checked. Use the arrow keys to move and open folders, and Space to check one. Back Up Now logs the value."
+/>
+
+### Shop Filters
+
+Category filters in a shop's sidebar. The value uses `"trunk"` too, so the chips above the results show **Shoes** once every kind of shoe is checked, not each kind. Removing a chip is one `toggleTreeChecked` call, and the list keeps the products whose category reads `true`. When a chip goes away, [focus recovery](./create-focus-recovery) moves focus to its category's checkbox.
+
+<ComponentExample
+  name="behaviors/tree-check-filters"
+  caption="Check Jackets and the Tops chip becomes Clothing. Remove a chip to clear its category. Tab moves through the boxes and chips, and Space toggles them."
+/>
+
+## API Reference
+
+### Functions
+
+| Function                                        | What It Does                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `treeCheckedStates(tree, value, strategy?)`     | Works out every node's checkbox for a value. Returns a function that reads one node: `true`, `false`, or `"indeterminate"`. |
+| `toggleTreeChecked(tree, value, key, options?)` | The value after a node's checkbox is pressed, as a new array.                                                               |
+
+`tree` is a [tree collection](./create-tree-collection), `value` is the array of checked keys, and `strategy` is `"leaf"` unless you pass another.
+
+### Options
+
+`toggleTreeChecked` takes these options:
+
+| Option      | Type                       | Default    | What It Does                                                                                |
+| ----------- | -------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| `strategy`  | `TreeCheckStrategy`        | `"leaf"`   | Which keys the value holds. Pass the same one to `treeCheckedStates`.                       |
+| `checkable` | `(key: string) => boolean` | every node | Whether a node can change. A refused node keeps its state and protects the nodes inside it. |
+
+### Types
+
+| Type                | Values                                           |
+| ------------------- | ------------------------------------------------ |
+| `TreeCheckStrategy` | `"leaf"`, `"trunk"`, `"branch"`, `"independent"` |
+| `TreeCheckedState`  | `true`, `false`, or `"indeterminate"`            |

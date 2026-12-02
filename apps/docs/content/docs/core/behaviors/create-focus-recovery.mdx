@@ -1,0 +1,251 @@
+---
+title: createFocusRecovery
+description: Choose where focus goes when the focused item leaves the page.
+---
+
+`createFocusRecovery` keeps a keyboard user's place when the thing they were on goes away: a name removed from an email's recipients, a notification dismissed, a tab closed in an editor. When a focused item is removed, the browser can leave focus on the page itself. This behavior lets you choose where it goes.
+
+<ComponentExample
+  name="behaviors/focus-recovery-recipients"
+  caption="Click the remove button on a name, or Tab to a name and press Backspace or Delete. Focus moves to the name before it, and to the text field once every name is gone."
+/>
+
+## What It Does
+
+There's nothing new to keep in state. You give `createFocusRecovery` one function, `fallback`, and it takes care of the rest:
+
+- **Watching.** It follows focus in every part you bind, on the part itself or on anything inside it, like a button.
+- **Asking you.** When a bound part leaves with focus, `fallback` receives the part's key, its last props and its element. You return the element that takes focus.
+- **Timing.** It waits for the update to finish before it asks, so you can return an element that has just rendered.
+- **Stepping aside.** If something else took focus in the meantime, such as a dialog, focus stays there.
+- **No jump.** The new element takes focus without scrolling the page.
+
+## Use It
+
+Import `createFocusRecovery` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, often next to [`createRovingFocus`](./create-roving-focus), and every part that can leave joins it from its slot's `bind`.
+
+### Tell Each Part Where It Sits
+
+By the time `fallback` runs, the removed part is gone from your list. Give each part its `index` as a prop, so `fallback` can tell where the gap is:
+
+```ts
+type TaskProps = { value: string; index: number }
+```
+
+The slot declares both props:
+
+```ts
+task: slot<TaskProps>({
+  props: { value: "string", index: "number" },
+}),
+```
+
+### Add the Behavior
+
+Call `createFocusRecovery` in `api` and write the `fallback`. Here it asks roving focus for the rows that are left:
+
+```ts
+const recovery = createFocusRecovery<TaskProps>({
+  fallback: (lost) => {
+    const items = roving.items()
+    return (items[lost.props.index] ?? items.at(-1))?.el
+  },
+})
+```
+
+This picks the row that takes the old one's place, or the last row if we removed the end. The type argument describes the part's props, so `lost.props.index` is a number. Return `recovery` from `api` so the slots can reach it.
+
+### Bind the Parts
+
+Bind each part from its slot's `bind`, alongside roving focus, and return both cleanups:
+
+```ts
+bind: (el, part) => {
+  const unbindFocus = part.api.roving.bind(el, part)
+  const unbindRecovery = part.api.recovery.bind(el, part)
+  return () => {
+    unbindFocus()
+    unbindRecovery()
+  }
+},
+```
+
+<ComponentExample
+  name="behaviors/focus-recovery"
+  caption="Focus a task and press Delete, or click Done. Focus moves to a remaining task."
+/>
+
+Recovery runs when the part unbinds and waits for the render to finish. How the part is removed is up to you: the tasks leave on Delete, from the item's own `keydown` handler, and from the **Done** button.
+
+A part without roving focus binds in one line:
+
+```ts
+bind: (el, part) => part.api.recovery.bind(el, part),
+```
+
+## Pick a Neighbor
+
+`fallback` receives the removed part's key, last props and element, and it runs after your state has changed. So look at what's left. The item now at the removed part's `index` is the one that moved into the gap:
+
+```ts
+fallback: (lost) => {
+  const items = roving.items()
+  return (items[lost.props.index] ?? items.at(-1))?.el
+},
+```
+
+In a row of chips, removing a name feels like deleting a character, so the recipients on this page go to the name before it instead:
+
+```ts
+fallback: (lost) => {
+  const people = roving.items()
+  return (people[lost.props.index - 1] ?? people[0])?.el
+},
+```
+
+When your state keeps the items in an order that never changes, you can skip the `index` prop and walk that order from `lost.key`. This looks for the next item that's still showing, then for the one before:
+
+```ts
+fallback: (lost) => {
+  const { items, hidden } = store.get()
+  const at = items.indexOf(lost.key)
+  const next =
+    items.slice(at + 1).find((id) => !hidden.includes(id)) ??
+    items.slice(0, at).findLast((id) => !hidden.includes(id))
+  return next ? context.element("item", next) : undefined
+},
+```
+
+[`context.element(slot, key)`](../kernel/define-a-primitive#reading-parts-in-the-api) finds one part's element.
+
+## When Nothing Is Left
+
+Once the last item goes, return something that's still on the page. The recipients end with the text field:
+
+```ts
+return (
+  (people[lost.props.index - 1] ?? people[0])?.el ?? context.element("input")
+)
+```
+
+The element has to be able to take focus. A button or a field already can. Give a message or a heading `tabindex="-1"`, and a screen reader reads it when focus lands there.
+
+## Focus Inside a Part
+
+A part holds focus when focus is on it or on anything inside it. So you can bind a whole row and return the matching control in the next row:
+
+```ts
+fallback: (lost) => {
+  const { items } = store.get()
+  const next = items[lost.props.index] ?? items.at(-1)
+  return next ? context.element("dismiss", next) : context.element("empty")
+},
+```
+
+Someone who presses Enter on one row's button lands on the same button in the next row, and can keep pressing Enter.
+
+Bound parts can be nested, like the items in a tree. Focus belongs to the innermost bound part around it, so when a branch collapses, the item that had focus asks `fallback`, and it can send focus up to its branch:
+
+```ts
+fallback: (lost) => context.element("item", lost.props.parent),
+```
+
+When a whole branch leaves at once, `fallback` may get the branch or an item inside it, so write one that works from any key in the branch.
+
+## Follow Your State
+
+Sometimes your state already says what comes next. Closing a tab selects another one, so `fallback` returns whichever tab is selected now:
+
+```ts
+fallback: () => {
+  const { active } = store.get()
+  return active ? context.element("tab", active) : context.element("add")
+},
+```
+
+The rule for which tab is next stays in one place, the method that closes a tab.
+
+## A Part That Hides Itself
+
+A part with [`present`](../kernel/define-a-primitive#parts-that-come-and-go) leaves the page when its state says so. A clear button is the usual case: pressing it empties the field, and the button goes away while it has focus. Bind it, and send focus to the field:
+
+```ts
+api: (context) => ({
+  set: (value: string) => context.store.set({ value }),
+  recovery: createFocusRecovery({ fallback: () => context.element("input") }),
+}),
+```
+
+```ts
+clear: slot({
+  present: (state) => state.value !== "",
+  attrs: () => ({ type: "button" }),
+  press: ({ api }) => api.set(""),
+  bind: (el, part) => part.api.recovery.bind(el, part),
+}),
+```
+
+## Let Focus Be
+
+Returning nothing from `fallback` leaves focus where it is. The same happens when the element you return isn't in the page.
+
+Recovery also won't take focus back from something else. If removing the part opened a dialog that took focus, focus stays in the dialog. And if focus had already moved to another control before the part left, there's nothing to recover.
+
+## Follow an Item That Moves
+
+`createFocusRecovery` is for parts that go away. When an item moves to another list and renders there as a new element, use [`keepFocus`](./keep-focus) to carry focus along with it.
+
+## Examples
+
+### Notifications
+
+A panel where each notification has its own **Dismiss** button. The row is the bound part and the button inside it has focus, so `fallback` returns the next row's button. After the last one, focus lands on the "You're all caught up" message, which has `tabindex="-1"`.
+
+<ComponentExample
+  name="behaviors/focus-recovery-notifications"
+  caption="Click a Dismiss button, or Tab to one and press Enter. Focus lands on the next notification's button, so Enter dismisses that one too. Clear All removes them all at once."
+/>
+
+### Editor Tabs
+
+Closable tabs above a file. Closing the selected tab selects the one beside it, and `fallback` returns the selected tab, so focus and selection stay together. When the last tab closes, focus goes to **New File**.
+
+<ComponentExample
+  name="behaviors/focus-recovery-tabs"
+  caption="Click a tab's close button, or focus a tab and press Delete. Focus moves to the tab that becomes selected. Left and Right move between tabs, and New File adds one."
+/>
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/focus/focus-recovery.ts"
+  name="FocusRecoveryOptions"
+  type="Parameters<typeof createFocusRecovery>[0]"
+  events={false}
+  types={{
+    fallback: "(lost: LostFocus<Props>) => HTMLElement | null | undefined",
+  }}
+  examples={{
+    fallback: "Add the Behavior",
+  }}
+/>
+
+### The Lost Part
+
+`fallback` receives a `LostFocus` object. Pass the part's props as the type argument, `createFocusRecovery<Props>`, to type `props`.
+
+<TypeTable
+  path="../../packages/core/src/foundation/focus/focus-recovery.ts"
+  name="LostFocus"
+  events={false}
+/>
+
+### Methods
+
+`createFocusRecovery` returns one method. Keep it on your `api` so slots can reach it. `FocusRecovery` is the type of what it returns.
+
+| Method           | What It Does                                                                 |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `bind(el, part)` | Tracks a part. Call it from the slot's `bind` and return its result from it. |

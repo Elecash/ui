@@ -42,7 +42,7 @@ Both initial renders show “Loading language…”. Once mounted, the paragraph
 
 ## Saved Preferences and Storage
 
-Preferences like a color scheme or an emoji skin tone are saved in the browser, so the server can't render them. [Preferences](../core/behaviors/preferences) covers the preferences themselves; this is how they fit server rendering.
+Preferences like a color scheme or an emoji skin tone are saved in the browser, so the server can't render them. [`createPreference`](../core/behaviors/create-preference) covers the preferences themselves; this is how they fit server rendering.
 
 ### Show Them Before Hydration
 
@@ -66,7 +66,7 @@ const preferences = [colorScheme, skinTone]
 
 Its element marks its attributes with `data-allow-mismatch="attribute"`, since the script changes them before hydration. A preference made with `global: true` goes on `<html>` instead. Pass `nonce` if your Content Security Policy only allows inline scripts with one.
 
-Content that reads a preference through `usePreference` renders the default on the server and the saved value once mounted. Style by the attribute instead wherever the first paint has to be right, as [Style by Preferences](../core/behaviors/preferences#style-by-preferences) shows.
+Content that reads a preference through `usePreference` renders the default on the server and the saved value once mounted. Style by the attribute instead wherever the first paint has to be right, as [Style by the Choice](../core/behaviors/create-preference#style-by-the-choice) shows.
 
 ### Read a Cookie on the Server
 

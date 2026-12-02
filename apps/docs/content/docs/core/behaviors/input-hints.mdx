@@ -1,0 +1,203 @@
+---
+title: inputHints
+description: Give a field the right phone keyboard, Return key and autofill for what it holds.
+---
+
+`inputHints` tells the browser what a field holds, so a phone shows the right keys and offers the right autofill. It's what brings up a number pad for a card number at checkout, fills in the code from a text message at sign-in, and offers a saved address in a shipping form.
+
+<ComponentExample
+  name="behaviors/input-hints-checkout"
+  caption="On a phone, tap each field: the email field has an @ key, the card fields open a number pad, and the Return key says next until the last field. With a keyboard, press Enter to move from field to field, then to pay."
+/>
+
+## What It Does
+
+There's no state to keep. `inputHints` takes a kind of field, such as `"email"`, and returns the attributes that suit it:
+
+- **Keys.** `inputMode` picks a phone's keys, like an `@` for an email address or a number pad for a code.
+- **Return key.** `enterKeyHint` picks what the Return key says, like next or send.
+- **Autofill.** `autoComplete` says what to fill in: a saved address, a password, or the code from a text message.
+- **Corrections.** `autoCapitalize`, `autoCorrect` and `spellCheck` say whether to change what people type. An email address stays exactly as typed, and a message gets capitals and spelling marks.
+- **One object.** The result is a plain object, so it works on any field in any framework.
+
+## Use It
+
+Import `inputHints` from `@ui-sdk/core`. It's a plain function, so you can call it right where you render a field.
+
+### Pick a Kind
+
+Pass the kind of field. The result holds one attribute for each thing the browser should know:
+
+```tsx
+import { inputHints } from "@ui-sdk/core"
+
+const hints = inputHints("email", { enter: "next" })
+// {
+//   inputMode: "email",
+//   enterKeyHint: "next",
+//   autoComplete: "email",
+//   autoCapitalize: "none",
+//   autoCorrect: "off",
+//   spellCheck: "false",
+// }
+```
+
+### Spread It on a Field
+
+Spread the hints on an `<input>` or a `<textarea>`:
+
+```tsx
+<label>
+  Email
+  <input {...inputHints("email", { enter: "next" })} />
+</label>
+```
+
+That's all there is to connect. The field works as it did before, and a phone now knows which keyboard to open.
+
+<ComponentExample
+  name="behaviors/input-hints"
+  caption="Tap each field on a phone: the keys change, and so does the Return key, which iOS 26 draws as a glyph, like › for next and → for search."
+/>
+
+## Choose a Kind
+
+There are thirteen kinds. Each one sets the keys, the Return key, autofill and corrections together:
+
+| Kind                                    | Keys and Return Key                          | Autofill and Corrections                                 |
+| --------------------------------------- | -------------------------------------------- | -------------------------------------------------------- |
+| `"email"`, `"url"`                      | Keys for an address                          | Autofills the address, no capitals or corrections        |
+| `"tel"`, `"one-time-code"`              | A number pad                                 | Autofills the number, or the code from a text message    |
+| `"numeric"`, `"decimal"`                | Digits, with a decimal point for `"decimal"` | No autofill                                              |
+| `"search"`                              | A search Return key                          | No autofill, capitals or spelling marks                  |
+| `"name"`, `"username"`, `"postal-code"` | The usual keys                               | Autofills them, capitalizing names and postal codes      |
+| `"current-password"`, `"new-password"`  | The usual keys                               | Offers the saved password, or suggests a new one         |
+| `"message"`                             | A send Return key                            | No autofill. Capitals, corrections and spelling marks on |
+
+[Kinds](#kinds) in the reference lists the exact attributes for each one.
+
+## Label the Return Key
+
+`enter` sets what the Return key says. Use `"next"` while more fields follow and `"done"` on the last one:
+
+```tsx
+<input {...inputHints("email", { enter: "next" })} />
+<input {...inputHints("postal-code", { enter: "done" })} />
+```
+
+The other labels are `"enter"`, `"go"`, `"previous"`, `"search"` and `"send"`. A `"search"` field and a `"message"` field come with a Return key of their own, and `enter` replaces it.
+
+iPhone's number pads, for `"tel"`, `"numeric"`, `"decimal"` and `"one-time-code"`, have no Return key, so there `enter` only shows on other phones.
+
+The label is only what the key says. The key still does what Enter does in that field, like submitting the form. The checkout at the top of this page listens for Enter and moves focus to the next field, so the key does what it says.
+
+## Replace a Hint
+
+Attributes after the spread replace the hints. A card number wants the number pad of `"numeric"`, and it also wants the browser to offer a saved card, so it sets its own `autoComplete`:
+
+```tsx
+<input {...inputHints("numeric")} autoComplete="cc-number" />
+```
+
+This is how you cover a field that has no kind of its own. Start from the closest kind, then set what differs after the spread.
+
+## Keep the Field's Own Checks
+
+They're only hints: a field keeps its own `type` and validation, so a `type="email"` field still checks the address.
+
+```tsx
+<input {...inputHints("email")} type="email" required />
+```
+
+`type`, `required` and `pattern` stay yours to set, and so does the value. iPhone's number pad has only digits, which is why the checkout adds the spaces to a card number and the slash to an expiry date as you type.
+
+## Use It in Any Framework
+
+The attributes are spelled as React spells them, like `inputMode`. HTML reads attribute names in any case, so the same object works in Vue, Svelte, Solid and `setAttribute`:
+
+```ts
+const input = document.querySelector("input")!
+
+for (const [name, value] of Object.entries(inputHints("tel"))) {
+  input.setAttribute(name, value)
+}
+```
+
+## Examples
+
+### Sign-In Code
+
+A sign-in that texts you a code. The phone field is a `"tel"` with `enter: "go"`. The code field is a `"one-time-code"`, which opens a number pad and lets the phone offer the code from the message, with `enter: "done"` since it's the last step.
+
+<ComponentExample
+  name="behaviors/input-hints-code"
+  caption="Type a phone number and press Enter or Send Code. Then type any six digits and press Enter or Verify. On a phone, the code field opens a number pad."
+/>
+
+Each step moves focus to its field with [`keepFocus`](./keep-focus), so you can keep typing.
+
+### Contact and Shipping
+
+A delivery form that autofill can complete. The name, email, phone and postal code each use their own kind. A street and a city have no kind, so they start from `"name"`, which capitalizes each word and leaves the spelling alone, and set `autoComplete` after the spread. The notes are a `"message"` with `enter: "enter"`, because Return adds a line there.
+
+<ComponentExample
+  name="behaviors/input-hints-contact"
+  caption="Fill in the form, by hand or with your browser's autofill, and press Save Address. Edit Address brings the form back. On a phone, each field opens the keyboard that suits it."
+/>
+
+Once the keyboard is open, it covers the bottom of the page. [The On-Screen Keyboard](../mobile#the-on-screen-keyboard) shows how to keep a bar above it.
+
+## API Reference
+
+### Options
+
+`inputHints(kind, options)` returns the attributes for a field of that kind. `options` is optional.
+
+<TypeTable
+  path="../../packages/core/src/foundation/forms/input-hints.ts"
+  name="InputHintOptions"
+  events={false}
+  examples={{
+    enter: "Label the Return Key",
+  }}
+/>
+
+### Kinds
+
+The keys, Return key and autofill each kind returns. An empty cell means the attribute is left out, and the browser decides.
+
+| Kind                 | `inputMode` | `enterKeyHint` | `autoComplete`     |
+| -------------------- | ----------- | -------------- | ------------------ |
+| `"search"`           | `search`    | `search`       | `off`              |
+| `"email"`            | `email`     |                | `email`            |
+| `"tel"`              | `tel`       |                | `tel`              |
+| `"url"`              | `url`       |                | `url`              |
+| `"one-time-code"`    | `numeric`   |                | `one-time-code`    |
+| `"numeric"`          | `numeric`   |                | `off`              |
+| `"decimal"`          | `decimal`   |                | `off`              |
+| `"name"`             |             |                | `name`             |
+| `"username"`         |             |                | `username`         |
+| `"current-password"` |             |                | `current-password` |
+| `"new-password"`     |             |                | `new-password`     |
+| `"postal-code"`      |             |                | `postal-code`      |
+| `"message"`          |             | `send`         | `off`              |
+
+What each kind says about the text people type:
+
+| Kind                 | `autoCapitalize` | `autoCorrect` | `spellCheck` |
+| -------------------- | ---------------- | ------------- | ------------ |
+| `"search"`           | `none`           |               | `false`      |
+| `"email"`            | `none`           | `off`         | `false`      |
+| `"tel"`              |                  |               |              |
+| `"url"`              | `none`           | `off`         | `false`      |
+| `"one-time-code"`    | `none`           | `off`         | `false`      |
+| `"numeric"`          |                  |               |              |
+| `"decimal"`          |                  |               |              |
+| `"name"`             | `words`          | `off`         | `false`      |
+| `"username"`         | `none`           | `off`         | `false`      |
+| `"current-password"` | `none`           | `off`         | `false`      |
+| `"new-password"`     | `none`           | `off`         | `false`      |
+| `"postal-code"`      | `characters`     | `off`         | `false`      |
+| `"message"`          | `sentences`      | `on`          | `true`       |
+
+Every value is a string, including `spellCheck`. The types `InputHintKind`, `EnterKeyHint`, `InputHintOptions` and `InputHints` come from `@ui-sdk/core` too.

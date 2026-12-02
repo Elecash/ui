@@ -120,7 +120,7 @@ The style is part of the server's HTML too, so the indicator has its width befor
 
 ## Parts That Come and Go
 
-A part with `present` leaves the page as soon as its state hides it. To animate it in and out, keep it present until its transition finishes, with the helpers in [Transitions and Gestures](../behaviors/motion#entering-and-leaving). They add `data-starting-style` for the first frame and `data-ending-style` while the part leaves:
+A part with `present` leaves the page as soon as its state hides it. To animate it in and out, keep it present until its transition finishes, with [`bindPanel`](../behaviors/bind-panel) or [`animateIn`](../behaviors/animate-in). They add `data-starting-style` for the first frame and `data-ending-style` while the part leaves:
 
 ```css
 [data-slot="disclosure-panel"] {

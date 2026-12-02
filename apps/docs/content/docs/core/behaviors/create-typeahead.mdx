@@ -1,0 +1,250 @@
+---
+title: createTypeahead
+description: Jump to an item in a list by typing the first letters of its name.
+---
+
+`createTypeahead` lets people reach an item by typing the first letters of its name: a country in a shipping form, a file in a folder, a person in a list of contacts. One letter jumps to the next item that starts with it, and a few letters typed quickly narrow it down.
+
+<ComponentExample
+  name="behaviors/typeahead-countries"
+  caption="Click a country, or Tab into the list, then type CH to jump to Chile. Press S again and again to step through the countries that start with it. Type NEW Z for New Zealand. Up and Down move one country at a time."
+/>
+
+## What It Does
+
+There's nothing to keep in state: the search remembers the typed characters itself. You hand it each key and the names of your items, and it answers with the index of the match:
+
+- **A query that builds up.** Keys typed within half a second of each other join into one query, so "ch" finds Chile.
+- **Stepping.** Pressing the same letter again moves to the next item that starts with it, and wraps around at the end of the list.
+- **The current item.** A single letter searches from the item after the current one. A longer query stays on the current item for as long as it still matches.
+- **Case and accents.** Matching follows the user's language, so "e" finds "Éditer".
+- **Spaces.** Space joins a query that's in progress, so names with spaces can be found. At any other time, Space is yours to use.
+
+What happens with the match is up to you. The examples on this page move focus to it, or move a selection while focus stays on the list.
+
+## Use It
+
+Import `createTypeahead` from `@ui-sdk/core`. [Text](../text#find-an-item-by-typing) covers the search on its own. This page shows how to connect it to a list.
+
+### Create the Search
+
+`createTypeahead()` returns a search function. Call it with the typed key, the labels of your items, and the index of the current item:
+
+```ts
+import { createTypeahead } from "@ui-sdk/core"
+
+const fruits = ["Apple", "Pear", "Plum"]
+const typeahead = createTypeahead()
+
+typeahead("p", fruits, 0) // 1 (Pear).
+typeahead("l", fruits, 1) // 2 (Plum).
+```
+
+Pressing "p" searches after Apple. Pressing "l" soon after continues the query as "pl". A search with no match returns `-1`, and so does a key that isn't a single character, such as Enter. Pass `-1` as the current index when no item is current, and the search starts from the top.
+
+In a [primitive](../kernel/define-a-primitive), create the search once in `api`, so every key press reaches the same query.
+
+### Pass It the Keys
+
+In a `keydown` handler, [`isTypeaheadKey`](../text#find-an-item-by-typing) tells you whether a key press types a character. It leaves out arrows, and shortcuts such as Control+C:
+
+```ts
+if (isTypeaheadKey(event)) {
+  const index = typeahead(event.key, labels, current)
+}
+```
+
+### Move Focus to the Match
+
+In a list with [roving focus](./create-roving-focus), the items already know their order and their elements. Combine the search with `roving.items()` and `roving.focus()` to move focus to the match:
+
+```ts
+const typeahead = createTypeahead()
+
+function keydown(event: KeyboardEvent, el: HTMLElement) {
+  if (
+    event.defaultPrevented ||
+    roving.keydown(event, el) ||
+    !isTypeaheadKey(event)
+  ) {
+    return
+  }
+  if (event.key === " " && typeahead.active()) {
+    event.preventDefault()
+  }
+
+  const items = roving.items()
+  const index = typeahead(
+    event.key,
+    items.map((item) => labelOf(item.el)),
+    items.findIndex((item) => item.el === el)
+  )
+  if (index !== -1) {
+    roving.focus(items[index].key)
+  }
+}
+```
+
+Create `typeahead` once in `api`, then connect this handler to the item's `keydown`. The arrow keys go to roving focus first, and only keys that type a character reach the search. [`labelOf`](../text#what-an-item-is-called) reads each item's name from the page, and the focused item is the current one.
+
+<ComponentExample
+  name="behaviors/typeahead"
+  caption="Focus Apple and press P repeatedly to cycle through matches. Pause, then type PL quickly to reach Plum."
+/>
+
+The country list at the top of this page is built the same way, and also selects the country that focus lands on.
+
+A list built with [`createListbox`](./create-listbox) finds its options by typing on its own, as long as it moves real focus, which is its default. Reach for `createTypeahead` in the lists, menus and trees you put together yourself.
+
+## Step Through Matches
+
+Pressing the same character again steps to the next item that starts with it. In a list with Lamp, Lock and Note, "l" lands on Lamp and a second "l" lands on Lock. Stepping wraps around, so another "l" returns to Lamp.
+
+A name that starts with the repeated characters wins over stepping. If the list also has Llama, "ll" goes there.
+
+Any other character continues the query instead. A longer query starts at the current item, so focus stays where it is while that item still matches. In a list with Peach, Pear and Plum, "p" lands on Peach. Typing "e" and "a" keeps it there, and "r" moves on to Pear.
+
+A character that leaves no match returns `-1`. The query keeps it until the pause, so the next keys find nothing either, and people start over by waiting a moment.
+
+## Keep Focus on the List
+
+The search only returns an index, so it works the same when focus stays on the list and a highlight moves through the items. Keep the highlighted item in state and search from it:
+
+```ts
+const names = files.map((file) => file.name)
+
+function keydown(event: KeyboardEvent) {
+  if (!isTypeaheadKey(event)) {
+    return
+  }
+  event.preventDefault()
+  const current = names.indexOf(store.get().selected)
+  const next = typeahead(event.key, names, current)
+  if (next !== -1) {
+    store.set({ selected: names[next] })
+  }
+}
+```
+
+Connect this handler to the list's own `keydown`, and point the list's `aria-activedescendant` at the highlighted item so screen readers follow along. The labels here come straight from the data, which keeps the search away from the page.
+
+<ComponentExample
+  name="core/fruit-picker"
+  caption="Click the list and press P again and again to step through Peach, Pear and Plum. Pause, then type PL quickly to reach Plum. Up and Down move the highlight."
+/>
+
+## Names with Spaces
+
+While a query is in progress, Space joins it, so "new y" can find New York. Before a query starts, the search ignores Space and returns `-1`, because Space is usually the key that picks an item.
+
+`typeahead.active()` tells you which of the two it is. Check it before you treat Space as a pick:
+
+```ts
+if (event.key === "Enter" || (event.key === " " && !typeahead.active())) {
+  event.preventDefault()
+  pick(key)
+  return
+}
+```
+
+<ComponentExample
+  name="core/city-picker"
+  caption="Click the list and type NEW Y to reach New York. Enter picks the city, and so does Space when no search is active. Escape clears the search, and the checkbox gives you more time between keys."
+/>
+
+Call `event.preventDefault()` when Space continues a query, as the handler in [Move Focus to the Match](#move-focus-to-the-match) does. That keeps the page from scrolling.
+
+## Give People More Time
+
+Keys typed within 500 milliseconds of each other form one query. Each key starts the wait again. Pass a longer timeout if people need more time, for long names or names with spaces:
+
+```ts
+const typeahead = createTypeahead(1500)
+```
+
+The timeout is fixed when the search is created. To change it later, call `reset()` on the old search and create a new one, the way the demo above does when you tick its checkbox.
+
+## Clear the Search
+
+`typeahead.reset()` clears the query at once, without waiting for the pause. Call it when your component handles Escape, or when the list closes:
+
+```ts
+if (event.key === "Escape") {
+  typeahead.reset()
+}
+```
+
+The next key then starts a new query.
+
+## Read Names from the Page
+
+When the names aren't in your data, [`labelOf(el)`](../text#what-an-item-is-called) reads what an item shows. It skips anything marked `aria-hidden`, such as a shortcut hint or an avatar's initials, and falls back to `aria-label` for an item with only an icon:
+
+```ts
+const labels = items.map((item) => labelOf(item.el))
+```
+
+<ComponentExample
+  name="core/command-list"
+  caption="Click the list, then press C to move from Copy to Cut, and C again to go back to Copy. Press D to reach Delete, which shows only an icon."
+/>
+
+Read the labels on each key press, as the handlers on this page do. Items that were added, removed or renamed since the last key are then always part of the search.
+
+## Case and Accents
+
+Matching ignores case. It also ignores accents when the user's language treats the letters as the same: in English, "e" finds "Éditer", while in Swedish "a" and "ä" stay apart. Other scripts work the same way, so "ж" finds "Журнал". Space around a label doesn't count.
+
+The language comes from the browser, so there's nothing to set up. [Text](../text#the-pages-language) has more on how the language is read.
+
+## Examples
+
+### File List
+
+A folder window where focus stays on the list and typing moves the selection. The search gets the file names straight from the data, so the Kind and Size columns stay out of it. `createTypeahead(1000)` allows a full second between keys, which is enough to type a name with a space, and Escape calls `reset()`.
+
+<ComponentExample
+  name="behaviors/typeahead-files"
+  caption="Click a file, then type NEW L to select New Logo.png. Press P again and again to step through Photos, Plan.pdf and Poster.png. Escape clears what you typed."
+/>
+
+### Invite List
+
+People grouped under letters, where Space and Enter invite the focused person. While `typeahead.active()` is true, Space joins the query instead, so "ana r" reaches Ana Ruiz without inviting Ana Flores on the way. The initials are marked `aria-hidden`, so `labelOf` starts each label at the person's name. The letter headings aren't items, and the search passes over them.
+
+<ComponentExample
+  name="behaviors/typeahead-contacts"
+  caption="Click a person to invite them. Type JON to reach Jon Reyes, and add an A to move on to Jonas Weber. After a pause, Space or Enter invites the focused person."
+/>
+
+## Keyboard
+
+| Key                       | What It Does                                                    |
+| ------------------------- | --------------------------------------------------------------- |
+| A letter, digit or symbol | Joins the query and moves to the next item that starts with it. |
+| The same character again  | Steps to the next item that starts with that character.         |
+| Space, during a query     | Joins the query, so a name with a space can match.              |
+
+A pause of 500 milliseconds, or the timeout you passed, ends the query. Every other key is yours: the arrows, Enter, Escape, and Space outside a query. `isTypeaheadKey` leaves presses with Control, Command or Alt to shortcuts. Shift is fine, since it types capitals.
+
+## API Reference
+
+### Options
+
+`createTypeahead(timeout)` takes one argument, and you can leave it out.
+
+| Option    | Default | What It Does                                                                         |
+| --------- | ------- | ------------------------------------------------------------------------------------ |
+| `timeout` | `500`   | How long a pause between keys can be, in milliseconds, before the query starts over. |
+
+### Methods
+
+`createTypeahead` returns the search function, which carries two more methods. Keep it in your `api` so the same query serves every key press.
+
+| Method                            | What It Does                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `typeahead(key, labels, current)` | Adds `key` to the query and returns the index of the matching label, or `-1`. `current` is the current item's index, or `-1`. |
+| `typeahead.active()`              | Whether a query is in progress, so Space continues it.                                                                        |
+| `typeahead.reset()`               | Clears the query at once.                                                                                                     |
+
+Two helpers go with it, both from `@ui-sdk/core`. [`isTypeaheadKey(event)`](../text#find-an-item-by-typing) says whether a key press types a character, and [`labelOf(el)`](../text#what-an-item-is-called) reads the name an item shows.

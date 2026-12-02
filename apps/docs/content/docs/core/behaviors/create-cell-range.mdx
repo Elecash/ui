@@ -1,0 +1,294 @@
+---
+title: createCellRange
+description: Select a block of cells in a grid by dragging, or with Shift and the arrow keys.
+---
+
+`createCellRange` lets people select a block of cells: numbers in a spreadsheet, hours in a schedule, pixels on a canvas. They drag across the cells with a mouse, finger, or pen, or hold Shift and press the arrow keys.
+
+<ComponentExample
+  name="behaviors/cell-range-sheet"
+  caption="Drag across the numbers, or click one and hold Shift with the arrows. The bar at the bottom shows their sum and average. Click a column letter or a row number to select all of it."
+/>
+
+## What It Does
+
+You keep the range in state: the cell it starts at and the cell it reaches. `createCellRange` changes it for you:
+
+- **Dragging.** A press makes a cell the active one, and dragging selects every cell between it and the pointer. Shift with a click stretches the range to that cell.
+- **Keyboard.** Shift with an arrow grows the range one cell. Shortcuts select whole rows, whole columns, or every cell, and Escape goes back to one cell.
+- **Focus.** It works with [`createGridFocus`](./create-grid-focus), which moves the active cell. Focus stays on that cell while the range grows around it.
+- **Attributes.** Each cell says whether it's selected and which sides of the range it sits on, so you can tint the block and draw its outline.
+- **Announcements.** Screen readers hear how much is selected when a key changes the range.
+- **Copy and paste.** The selected cells read as text that spreadsheets understand, and that text reads back into rows.
+
+## Use It
+
+Import `createCellRange` and `byCellRange` from `@ui-sdk/core`. The behavior lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to a grid that already moves focus with [`createGridFocus`](./create-grid-focus). Add `createCellRange` when you also need to drag across cells, select whole rows or columns, or copy a block.
+
+### Keep the Range in State
+
+Add a field for the range next to the active cell, and start it at `null`:
+
+```ts
+type SheetState = {
+  active: GridCell | null
+  range: CellRange | null
+}
+```
+
+A `CellRange` is `{ anchor, end }`: the cell the range started at and the cell it reaches. Each is a `GridCell`, `{ row, col }`, counted from zero. While the range is `null`, the active cell is the whole selection.
+
+### Add the Behavior
+
+Call `createCellRange` in `api`, after `createGridFocus`. Pass it the grid behavior and the same row and column counts:
+
+```ts
+api: (context) => {
+  const grid = createGridFocus<SheetState>(context, {
+    key: "active",
+    rows: () => 3,
+    cols: () => 4,
+  })
+  const range = createCellRange<SheetState>(context, {
+    key: "range",
+    grid,
+    rows: () => 3,
+    cols: () => 4,
+  })
+  return { grid, range }
+},
+```
+
+### Connect the Cells
+
+The cell slot sends its keys, its presses and its element to the range. `cellAttrs` adds the attributes that mark the selection:
+
+```ts
+cell: slot<{ id: string; row: number; col: number }>({
+  props: { row: "number", col: "number" },
+  selects: selects({ active: byCell, range: byCellRange }),
+  attrs: (state, { props, api }) => ({
+    role: "gridcell",
+    tabindex: api.grid.tabIndex(state, props),
+    ...api.range.cellAttrs(state, props),
+  }),
+  on: {
+    keydown: (event, { api }) => api.range.keydown(event),
+    pointerdown: (event, { api, props }) => api.range.pointerdown(event, props),
+  },
+  bind: (el, { api, props }) => api.range.bind(el, props),
+}),
+```
+
+`range.bind` also binds grid focus, and `range.keydown` forwards ordinary navigation to the grid. You don't need to call both behaviors for the same event. `byCellRange` lets a range change reach only the cells that join or leave it and the cells along the sides that move.
+
+Render each cell with an `id` that stays the same, such as `"1:2"`. Give the grid `user-select: none` and `touch-action: none`, so a drag selects cells instead of text and a finger doesn't scroll the page.
+
+<ComponentExample
+  name="behaviors/cell-range"
+  caption="Drag across cells, or click one and hold Shift with the arrows. The total follows the selected range."
+/>
+
+Focus stays on the active cell as the range grows. A move without Shift clears the range. A drag near the edge of a scrolling grid [scrolls it](./create-auto-scroll).
+
+`keydown` returns `true` when it handled the key. Letters, numbers, Enter, and plain Space pass through, so you can give them a job of your own.
+
+## Draw the Selection
+
+`cellAttrs` marks every cell of the range with `aria-selected="true"` and `data-selected`. The other cells get `aria-selected="false"`.
+
+Cells on the border of the range also get `data-range-edge`. It lists the sides of the range a cell sits on, such as `"top left"`, so you can draw an outline with `[data-range-edge~="top"]`.
+
+These attributes describe a range. While only the active cell is selected, no cell has `data-selected`. Style that cell from its focus, or add your own attribute from `grid.isActive(state, cell)`.
+
+## Select from Code
+
+The same range can be changed from buttons or other controls. Row and column indexes start at zero:
+
+```ts
+range.selectColumns(1)
+range.selectRows(0, 1)
+range.select({ anchor: { row: 1, col: 1 }, end: { row: 2, col: 2 } })
+range.selectAll()
+range.select(null)
+```
+
+These calls change the range without moving focus. `select(null)` clears it. A range that reaches past the grid is kept inside it, and each call returns whether the range changed.
+
+<ComponentExample
+  name="behaviors/cell-range-select"
+  caption="Use the buttons to select a column, rows, a block or the whole grid. The summary names the range and counts values over 10."
+/>
+
+The spreadsheet at the top of this page does the same from its headers: a column letter calls `selectColumns`, and a row number calls `selectRows`.
+
+## Read the Selection
+
+`range.bounds(state)` gives the inclusive `top`, `left`, `bottom` and `right` indexes. With no explicit range, it falls back to the active cell, or returns `null` if there isn't one.
+
+`range.contains(state, cell)` uses the same rule when you need to total or count cells:
+
+```ts
+let total = 0
+for (let row = 0; row < rows; row++) {
+  for (let col = 0; col < cols; col++) {
+    if (range.contains(state, { row, col })) {
+      total += values[row][col]
+    }
+  }
+}
+```
+
+## Respond to a Change
+
+By default, range changes write to state directly. To report them through [`createChange`](../kernel/handle-changes#changes), add `set`:
+
+```ts
+set: (value, details) => change("range", value, details),
+```
+
+`set` receives the new range, or `null`, and a `details` object with a `reason` and the `event` behind it, when there is one:
+
+| Reason            | When                                              |
+| ----------------- | ------------------------------------------------- |
+| `list-navigation` | A key changed or cleared the range.               |
+| `item-press`      | A press on a cell cleared or stretched the range. |
+| `drag`            | A drag reached another cell.                      |
+| `imperative`      | Your code called one of the select methods.       |
+
+Return `false` from `set` to refuse a change, and the range stays as it was. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback. Nothing is announced for a change that was refused.
+
+## What's Read Out
+
+When a key changes the range, screen readers hear a short sentence such as "2 rows by 3 columns selected", or "1 cell selected" when Escape goes back to the active cell. `message` writes your own sentence from the bounds:
+
+```ts
+message: ({ top, left, bottom, right }) =>
+  `Rows ${top + 1} to ${bottom + 1}, columns ${left + 1} to ${right + 1} selected`,
+```
+
+`cellRangeMessage` is the default wording, in English. Changes from the pointer or from code aren't announced, and neither is a plain move to another cell.
+
+## Rows That Aren't Rendered
+
+A range is made of row and column indexes, so it can reach rows a long grid hasn't rendered yet. Pass `reveal` to bring the cell the range grows to into view. It works as it does in [`createGridFocus`](./create-grid-focus):
+
+```ts
+reveal: (cell) => virtualizer.scrollToIndex(cell.row),
+```
+
+## Copy and Paste
+
+`range.text(state, read)` reads the selected cells as tab-separated text, the format spreadsheets copy and paste. Call it from the grid's `copy` handler. The spreadsheet at the top of this page copies its selection this way:
+
+```ts
+copy(event: ClipboardEvent) {
+  const state = context.store.get()
+  const text = range.text(state, ({ row, col }) => state.cells[row][col])
+  event.preventDefault()
+  event.clipboardData?.setData("text/plain", text)
+},
+```
+
+In the `paste` handler, `textToCells` turns clipboard text into rows:
+
+```ts
+const rows = textToCells(event.clipboardData?.getData("text/plain") ?? "")
+```
+
+Your handler prevents the default paste and writes those values into state, starting at the selection's top-left cell. Stop at the grid's edges. The demo's Code tab shows the full handler.
+
+<ComponentExample
+  name="behaviors/cell-range-clipboard"
+  caption="Select cells and copy with Control or Command+C. Click a destination cell and paste with Control or Command+V."
+/>
+
+`cellsToText(rows)` works in the other direction. Use it to copy an entire sheet, even when only part of it is selected.
+
+Both helpers put a tab between cells and a new line between rows. A cell that holds a tab, a new line, or a quote is wrapped in quotes, and `textToCells` unwraps it again.
+
+## Examples
+
+### Weekly Availability
+
+A week of hours where a press marks an hour as free and a drag paints a whole block. `set` hears each step of the drag with the reason `drag`, and the example repaints the block from how the week looked when the press began. Space marks a block selected with the keyboard, and `message` reads out days and hours instead of rows and columns.
+
+<ComponentExample
+  name="behaviors/cell-range-hours"
+  caption="Press an hour to mark it free, or drag across several. Start on a free hour to clear them instead. With the keyboard, hold Shift with the arrows to select a block, then press Space."
+/>
+
+### Pixel Editor
+
+A small canvas where you select a block first and color it second. The swatches and the number keys call the same function, which uses `range.contains` to find the pixels to change. With no range, it colors the active pixel.
+
+<ComponentExample
+  name="behaviors/cell-range-pixels"
+  caption="Drag across the canvas to select a block, then press a color to fill it. With the keyboard, hold Shift with the arrows, then press 1 to 6 for a color or Delete to erase."
+/>
+
+## Keyboard
+
+| Key                           | What It Does                                            |
+| ----------------------------- | ------------------------------------------------------- |
+| Shift + Arrow                 | Grows or shrinks the range by one cell.                 |
+| Shift + Control + Arrow       | Stretches the range to the edge of the grid.            |
+| Shift + Home or End           | Stretches it to the start or the end of the row.        |
+| Shift + Control + Home or End | Stretches it to the first or the last cell of the grid. |
+| Shift + Space                 | Selects the range's rows.                               |
+| Control + Space               | Selects its columns.                                    |
+| Control + A                   | Selects every cell.                                     |
+| Escape                        | Clears the range and keeps the active cell.             |
+
+Command works in place of Control on a Mac. Left and Right follow the text direction.
+
+Every other grid key, such as an arrow without Shift, moves the active cell and clears the range. Escape is only handled while there's a range to clear, so the next press reaches whatever is around the grid, like a dialog.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/selection/cell-range.ts"
+  name="CellRangeOptions"
+  type="CellRangeOptions<{ range: CellRange | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    grid: "Add the Behavior",
+    rows: "Add the Behavior",
+    cols: "Add the Behavior",
+    reveal: "Rows That Aren't Rendered",
+    set: "Respond to a Change",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createCellRange` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                               | What It Does                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `bind(el, cell)`                     | Registers a cell's element, for focus and for dragging. Return its result from `bind`. |
+| `pointerdown(event, cell)`           | Makes the cell active and starts a drag. With Shift, stretches the range to the cell.  |
+| `keydown(event)`                     | Changes the range, or passes the key to the grid. Returns whether it handled the key.  |
+| `cellAttrs(state, cell)`             | A cell's `aria-selected`, `data-selected`, and `data-range-edge`.                      |
+| `bounds(state)`                      | The selected rows and columns, or `null` before the grid has an active cell.           |
+| `contains(state, cell)`              | Whether a cell is selected.                                                            |
+| `select(range, details?)`            | Selects a range, or `null` for the active cell alone. Returns whether it changed.      |
+| `selectAll(details?)`                | Selects every cell and keeps the active one.                                           |
+| `selectRows(from, to?, details?)`    | Selects whole rows, from one to another.                                               |
+| `selectColumns(from, to?, details?)` | Selects whole columns, from one to another.                                            |
+| `text(state, read)`                  | The selection as tab-separated text, read cell by cell.                                |
+
+### Helpers
+
+These are exported beside `createCellRange`.
+
+| Helper                     | What It Does                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `byCellRange`              | Goes in the cell slot's `selects`, so a change reaches only the cells it moves. |
+| `cellRangeMessage(bounds)` | The default announcement, in English.                                           |
+| `cellsToText(rows)`        | Turns rows of strings into tab-separated text.                                  |
+| `textToCells(text)`        | Turns tab-separated text into rows of strings.                                  |

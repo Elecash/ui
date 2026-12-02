@@ -1,0 +1,275 @@
+---
+title: createSwipeActions
+description: Swipe a row aside to show its actions, or swipe it all the way to run one.
+---
+
+`createSwipeActions` puts buttons behind the rows of a list: archive and delete in an inbox, clear on a notification, remove on a shopping list. People swipe a row aside with a finger, mouse, or pen to show the buttons, or keep going to run one at once. From the keyboard, the arrow keys open a row's actions.
+
+<ComponentExample
+  name="behaviors/swipe-mail"
+  caption="Swipe a message right to show Archive or left to show Delete, or keep going to do it at once. Focus a message and press Right or Left to reach its action, and Escape to close it. Undo brings the message back."
+/>
+
+## What It Does
+
+You keep the open row in state. `createSwipeActions` opens and closes rows for you:
+
+- **Swiping.** A row follows the pointer once it moves 8 pixels, more across than up or down. A press that moves up or down first stays a scroll, so the list still scrolls on a phone.
+- **Settling.** Let go past half the actions' width and they stay open. A quick flick opens or closes them sooner, whichever way it went.
+- **Long swipes.** With `onFullSwipe`, a swipe that keeps going runs an action, like archiving a message.
+- **One row at a time.** Opening a row closes the one before it, and a press anywhere else closes it too.
+- **Keyboard.** Left and Right open a row's actions and move between them. Escape closes them.
+- **No renders while swiping.** The row's offset is a CSS variable, so a swipe doesn't render your component on every pointer move.
+
+## Use It
+
+Import `createSwipeActions` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Open Row in State
+
+Add two fields and start both at `null`. `open` holds the row whose actions show, and `swiping` holds the swipe in progress:
+
+```ts
+type InboxState = {
+  open: SwipeOpen | null
+  swiping: SwipeDraft | null
+}
+```
+
+A `SwipeOpen` is `{ key, side }`. The `side` is where the actions sit: `start` actions show when the row swipes toward the end, left to right in English, and `end` actions show when it swipes the other way.
+
+### Add the Behavior
+
+Call `createSwipeActions` in `api` and tell it which fields to use. Keep it on the api so slots can reach it:
+
+```ts
+live: ["swiping"],
+api: (context) => ({
+  swipe: createSwipeActions(context, {
+    key: "open",
+    draft: "swiping",
+  }),
+}),
+```
+
+Listing `swiping` in [`live`](../kernel/handle-changes#live-state) is what keeps a swipe from rendering your component on every pointer move.
+
+### Connect the Row
+
+Each row holds two layers: content that moves, and the actions under it on one side or both. The row hands the pointer and the keyboard to the behavior, and joins it with `bindRow`:
+
+```ts
+row: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: () => ({
+    tabindex: "0",
+    style: css({ position: "relative", overflow: "hidden", "touch-action": "pan-y" }),
+  }),
+  on: {
+    pointerdown: (event, { el, api, key }) => api.swipe.pointerdown(event, key, el!),
+    keydown: (event, { api, key }) => api.swipe.keydown(event, key),
+  },
+  bind: (el, { api, key }) => api.swipe.bindRow(el, key),
+}),
+```
+
+`overflow: hidden` clips the content as it slides out, and `touch-action: pan-y` lets a finger swipe sideways while the page still scrolls up and down. `bindRow` returns a cleanup, so return it from `bind`. The behavior uses the row to read its direction and to tell a press inside it from one elsewhere.
+
+### Connect the Content
+
+The content slides with `--swipe-x`. Put the transform in `attrs`, and let `contentAttrs` keep the variable current in a `live` binding:
+
+```ts
+content: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: () => ({
+    style: css({ position: "relative", "z-index": "1", transform: "translateX(var(--swipe-x, 0px))" }),
+  }),
+  live: live((state, { api, key }) => api.swipe.contentAttrs(state, key)),
+}),
+```
+
+Give the content a background, so it covers the actions until it moves.
+
+### Connect the Actions
+
+Each side's actions sit at that edge of the row, under the content. `bindActions` joins them, and the behavior measures them to know how far the row opens. Action widths come from your layout:
+
+```ts
+actions: slot<{ id: string; row: string; side: SwipeSide }>({
+  props: { row: "string", side: "string" },
+  attrs: (state, { props, api }) => ({
+    ...api.swipe.actionsAttrs(state, props.row, props.side),
+    style: css({
+      position: "absolute",
+      top: "0",
+      bottom: "0",
+      [props.side === "start" ? "inset-inline-start" : "inset-inline-end"]: "0",
+      display: "flex",
+    }),
+  }),
+  bind: (el, { props, api }) => api.swipe.bindActions(el, props.row, props.side),
+}),
+```
+
+`actionsAttrs` sets `data-side`, and makes the actions `inert` until their side is open, so Tab and screen readers skip buttons nobody can see. Render the buttons inside with `tabindex="-1"`, so the arrow keys are the way in. A row with actions on only one side resists a swipe the other way.
+
+<ComponentExample
+  name="behaviors/swipe-actions"
+  caption="Swipe a message left to reveal Delete. From the keyboard, focus a row and press Left to reach its action, then Escape to close it."
+/>
+
+`keydown` returns `true` when it handled the key. The rows on this page share the keyboard with [roving focus](./create-roving-focus), so Up and Down move between rows. Check that the key came from the row itself, so the arrows inside the actions stay with the swipe:
+
+```ts
+keydown: (event, { el, api, key }) =>
+  api.swipe.keydown(event, key) || (event.target === el && api.roving.keydown(event, el!)),
+```
+
+## Run an Action with a Long Swipe
+
+Add `onFullSwipe` to run an action when someone swipes far enough. It receives the row's key and the side, runs the action, and returns whether it did:
+
+```ts
+onFullSwipe: (key, side) => {
+  context.options().onAction?.(key, side)
+  return true
+},
+fullSwipe: () => 0.5,
+```
+
+The callback does the work itself; no action button is pressed for you. `fullSwipe` is how far across the row the swipe has to go, as a fraction of its width, 0.6 by default. Past its actions, the row keeps moving toward that point. Without `onFullSwipe`, it resists instead.
+
+The content gets `data-full` while letting go would run the action, so you can show what's about to happen. Return `false` to refuse, and the row settles open or closed as after a shorter swipe. `data-full` shows on both sides whenever you pass `onFullSwipe`, so when one side refuses, style `data-full` only on the side that accepts.
+
+<ComponentExample
+  name="behaviors/swipe-full"
+  caption="Swipe right to mark a message read or left to archive it. Past half the row, release to perform the action. The pinned message stays closed; Peek and Close control the actions from code."
+/>
+
+## Keep a Row in Place
+
+`disabled` turns swiping off for a row. It ignores the pointer and the arrow keys, and `show` won't open it:
+
+```ts
+disabled: (key) => key === context.options().pinned,
+```
+
+A row that's disabled during a swipe closes when the pointer lets go, without running its action.
+
+## Open and Close from Code
+
+`show` opens a row's actions on one side, closing any other row. `close` closes the open row:
+
+```ts
+swipe.show(key, "end", { focus: true })
+swipe.close({ focus: true })
+```
+
+With `focus`, `show` focuses the row's first action, and `close` puts focus back on the row, as Escape does. Leave `focus` out to keep focus where it is. `show` returns `false` when the row is disabled or has no actions on that side, and `close` returns `false` when no row was open. `swipe.open()` reads the open row.
+
+When an action removes a row, call `close()` as well, so `open` doesn't keep pointing at a row that's gone.
+
+## Style a Swipe
+
+`contentAttrs` gives the content everything your styles need:
+
+| Attribute      | What It Holds                                                     |
+| -------------- | ----------------------------------------------------------------- |
+| `--swipe-x`    | How far the content has moved, in pixels, positive to the right.  |
+| `data-swipe`   | The side whose actions show, `start` or `end`, while it's moved.  |
+| `data-swiping` | Present while a pointer moves the row.                            |
+| `data-full`    | Present while letting go would run the action from `onFullSwipe`. |
+
+Give the content a transition so it slides when it settles, and turn the transition off under `data-swiping` so it follows the pointer exactly. Each actions element has `data-side`, so a rule like `[data-swipe="start"] ~ [data-side="end"]` can hide the far side while a row swipes.
+
+`start` and `end` follow the row's direction. In a right-to-left layout, `start` actions sit on the right and show when the row swipes left, and the arrow keys swap to match.
+
+## Drag to Dismiss
+
+A toast or card that's dragged far enough can go away on release, without any actions behind it. That's a plain drag with [`bindDrag`](./bind-drag), plus `scrubTo` to decide. Give `scrubTo` a single snap point at 0: within the threshold its result has that `point`, so the toast snaps back, and past it there's no point to return to. Ask on every move, so the toast can show what letting go will do:
+
+```ts
+import { scrubTo } from "@ui-sdk/core/number"
+
+const keeps = { min: -width, max: width, step: 1, snap: { points: [0], threshold: width * 0.3 } }
+
+onMove: ({ x }) => {
+  moved = x - startX
+  setOffset(moved)
+  setDismissing(scrubTo(moved, keeps).point === undefined)
+},
+onEnd: () => (scrubTo(moved, keeps).point === undefined ? dismiss(Math.sign(moved)) : setOffset(0)),
+```
+
+Style `data-dismissing` so the change is clear before release: here the layer behind the toast turns red and says "Release to dismiss". Dragging back under the threshold keeps the toast. Keep a Dismiss button in each toast for the keyboard.
+
+<ComponentExample
+  name="behaviors/swipe-dismiss"
+  caption="Drag a toast sideways: past a third of its width, the layer behind turns red, and letting go dismisses it. Drag back, or press Escape, to keep it."
+/>
+
+## Examples
+
+### Notifications
+
+A notification center where every action sits on the `end` side: Mute and Clear, as two icon buttons. `onFullSwipe` clears a notification once a swipe passes half the row, set with `fullSwipe`, and the band behind it turns red under `data-full`. The ongoing backup is `disabled`, so it stays put, and Mute closes the row with `close({ focus: true })` so the keyboard carries on from the row.
+
+<ComponentExample
+  name="behaviors/swipe-alerts"
+  caption="Swipe a notification left to show Mute and Clear, or all the way to clear it. Focus one and press Left, then Right to reach Clear. The backup in progress can't be swiped. Restore All brings them back."
+/>
+
+### Grocery List
+
+A shopping list with an action on each side. Swiping right shows **Bought**, and a long swipe right marks the item at once. Swiping left shows **Remove**, but `onFullSwipe` returns `false` for that side, so a long swipe left only opens it and removing takes a second, deliberate press. Space or Enter on a row marks it bought, or puts it back.
+
+<ComponentExample
+  name="behaviors/swipe-groceries"
+  caption="Swipe an item right to mark it bought, or left to show Remove. Focus an item and press Space to mark it, or Right or Left to reach its actions. Add your own items at the top."
+/>
+
+## Keyboard
+
+| Key                         | What It Does                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| Left or Right, on a row     | Opens the actions on the side the row would swipe toward, and focuses the first one.            |
+| Left or Right, on an action | Moves to the next action. From the action next to the content, the arrow toward it closes them. |
+| Escape                      | Closes the actions and puts focus back on the row.                                              |
+
+Left opens the `end` actions and Right opens the `start` actions, swapped in right-to-left layouts. A key with Shift, Alt, Control, or Meta held passes through, and so does an arrow toward a side with no actions. Up and Down are yours. The examples on this page use them to move between rows.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/direct-manipulation/swipe-actions.ts"
+  name="SwipeActionsOptions"
+  type="SwipeActionsOptions<{ open: SwipeOpen | null; swiping: SwipeDraft | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    draft: "Add the Behavior",
+    onFullSwipe: "Run an Action with a Long Swipe",
+    fullSwipe: "Run an Action with a Long Swipe",
+    disabled: "Keep a Row in Place",
+  }}
+/>
+
+### Methods
+
+`createSwipeActions` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                           | What It Does                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `pointerdown(event, key, el)`    | Follows a press on a row, which becomes a swipe once it moves 8 pixels, mostly across.          |
+| `keydown(event, key)`            | Opens, moves through, and closes the row's actions. Returns whether it handled the key.         |
+| `bindRow(el, key)`               | Joins a row. Returns a cleanup.                                                                 |
+| `bindActions(el, key, side)`     | Joins the actions on one side of a row, which a swipe measures. Returns a cleanup.              |
+| `contentAttrs(state, key)`       | Live attributes for the moving content: `--swipe-x`, `data-swipe`, `data-swiping`, `data-full`. |
+| `actionsAttrs(state, key, side)` | `data-side`, and `inert` unless that side of the row is open.                                   |
+| `offset(state, key)`             | How far the row has moved, in pixels, positive to the right.                                    |
+| `show(key, side, { focus })`     | Opens a row's actions on a side. Returns whether it opened.                                     |
+| `close({ focus })`               | Closes the open row. Returns whether a row was open.                                            |
+| `open()`                         | The open row as `{ key, side }`, or `null`.                                                     |

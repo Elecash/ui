@@ -1,0 +1,333 @@
+---
+title: bindScrollPicker
+description: Pick a value by scrolling it to the center of a list, like a wheel.
+---
+
+`bindScrollPicker` lets people choose by spinning a list like a wheel: the time of an alarm, a date of birth, the length of a timer. Whatever stops in the middle is the value. They scroll, flick, or drag the wheel, or focus it and use the keyboard.
+
+<ComponentExample
+  name="behaviors/scroll-picker-alarm"
+  caption="Scroll or drag a wheel, or flick it on a touch screen. Click a number and the wheel glides to it. Focus a wheel and use Up, Down, Home, End, Page Up and Page Down, or type a number."
+/>
+
+## What It Does
+
+You keep the selected value in state, as you would for any list of options. `bindScrollPicker` ties that value to where the list is scrolled:
+
+- **Scrolling selects.** The mouse wheel, a flick on a touch screen, and a drag with the mouse each select the option at the center as it passes. When the list stops, it settles on the nearest enabled option.
+- **Selecting scrolls.** When the list selects an option itself, from a click, a key, or your code, the wheel glides to it without selecting the options in between.
+- **One selection.** The list stays a listbox with one selected option, so screen readers and forms see an ordinary list.
+- **A number for CSS.** Each option gets `--picker-offset`, its distance from the center, so your styles can draw the wheel.
+- **Any size, either way.** It measures the options, so they can be any size, and it works down a list or across one.
+- **Reduced motion.** The wheel jumps to an option instead of gliding there.
+
+## Use It
+
+Import `bindScrollPicker` from `@ui-sdk/core`. It turns a scrolling listbox into a wheel, like the hour and minute drums of a time picker: the option at the center is the value.
+
+### Start with a Listbox
+
+A wheel is a [Listbox](/docs/components/listbox) with one selection. Keep its options in an array and its value in state, the way you would without a wheel:
+
+```ts
+const hours = Array.from({ length: 12 }, (_, index) => String(index + 1))
+```
+
+Set the listbox's `keepInView` option to `false`, so it doesn't jump to an option the wheel is about to glide to.
+
+### Bind the Picker
+
+Bind the picker to the listbox once the list is in the page, and select the option it reports. It returns a cleanup for when the list leaves:
+
+<FrameworkContent value="react">
+
+```tsx
+const list = React.useRef<HTMLDivElement>(null)
+const select = React.useEffectEvent((index: number) => setHour(hours[index]))
+
+React.useLayoutEffect(
+  () => bindScrollPicker(list.current!, { onSelect: (index) => select(index) }),
+  []
+)
+
+<Listbox ref={list} keepInView={false} value={hour} onValueChange={setHour}>
+```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```vue
+<script setup lang="ts">
+const holder = useTemplateRef<HTMLElement>("holder")
+let unbind: (() => void) | undefined
+onMounted(() => {
+  const list = holder.value!.querySelector<HTMLElement>('[role="listbox"]')!
+  unbind = bindScrollPicker(list, {
+    onSelect: (index) => (hour.value = hours[index]),
+  })
+})
+onBeforeUnmount(() => unbind?.())
+</script>
+
+<template>
+  <div ref="holder">
+    <Listbox v-model="hour" :keep-in-view="false">…</Listbox>
+  </div>
+</template>
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```svelte
+<Listbox
+  bind:value={hour}
+  keepInView={false}
+  {@attach (el) =>
+    bindScrollPicker(el, { onSelect: (index) => (hour = hours[index]) })}
+>
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```tsx
+let list: HTMLDivElement | undefined
+onSettled(() =>
+  bindScrollPicker(list!, { onSelect: (index) => setHour(hours[index]) })
+)
+
+<Listbox ref={list} keepInView={false} value={hour()} onValueChange={setHour}>
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+const listbox = document.querySelector("ui-listbox")!
+const unbind = bindScrollPicker(listbox, {
+  onSelect: (index) => (listbox.value = hours[index]),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+readonly list = viewChild.required("list", { read: ElementRef })
+
+constructor() {
+  const destroyRef = inject(DestroyRef)
+  afterNextRender(() =>
+    destroyRef.onDestroy(
+      bindScrollPicker(this.list().nativeElement, {
+        onSelect: (index) => this.hour.set(hours[index]),
+      })
+    )
+  )
+}
+```
+
+```angular-html
+<div uiListbox #list [(value)]="hour" [keepInView]="false">…</div>
+```
+
+</FrameworkContent>
+
+`index` counts every option in the list, disabled ones included, so it matches your array.
+
+The picker has two halves. Scrolling, a flick on a touch screen and a drag with the mouse go through `onSelect`: it runs for the option at the center as it passes, and the list settles on the nearest enabled option once it stops. A click, an arrow key, Home, End and typing an option's name go through the listbox, which selects the option itself. The picker sees the new selection and scrolls there smoothly, without selecting the options in between.
+
+### Let the List Scroll and Snap
+
+Give the list a height, `scroll-snap-type` and room at both ends for the first and last options to reach the center, and give each option `scroll-snap-align: center`:
+
+```css
+[role="listbox"] {
+  height: 180px;
+  padding-block: 72px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+
+[role="option"] {
+  height: 36px;
+  scroll-snap-align: center;
+}
+```
+
+The padding is half the list's height minus half an option's. Snapping is the browser's own, so the list snaps before your JavaScript loads. Options can be any size: the picker measures them, and measures again when they or the list resize.
+
+## Draw a Wheel in CSS
+
+Each option gets `--picker-offset`, its distance from the center in options: `0` at the center, `1` for the next option, `-2` two before it. It's fractional while the list moves between options and updates every frame, so CSS can draw the wheel with no code of your own:
+
+```css
+[role="option"] {
+  transform: perspective(400px) rotateX(calc(var(--picker-offset, 0) * -24deg));
+  opacity: calc(1 - abs(var(--picker-offset, 0)) * 0.25);
+}
+```
+
+The fallback of `0` covers the server's HTML, before the picker binds. `perspective` makes the rotation look round, and a `mask-image` on the list fades its ends:
+
+<ComponentExample
+  name="behaviors/scroll-picker"
+  caption="Scroll or drag a wheel, or flick it on a touch screen. Click an hour, or focus a wheel and use Up, Down, Home and End. The console logs the time."
+/>
+
+The picker measures the options where they're drawn. Rotating, scaling and fading an option keep its center where it is, so they're safe. Keep the perspective in each option's own `transform`, as above. A `perspective` on the list draws the options far from the center out of place, and in a long list the wheel can come to rest a few pixels off.
+
+The cleanup removes `--picker-offset` from every option.
+
+## Pick Sideways
+
+For a horizontal wheel, like a strip of page numbers, set the listbox's `orientation` to `"horizontal"`. The picker reads it from `aria-orientation`, so it scrolls and measures sideways, and in right-to-left text the strip runs from the right. Snap along `x`, and leave half the list's width free at both ends:
+
+```css
+[role="listbox"] {
+  display: flex;
+  padding-inline: calc(50% - 22px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+[role="option"] {
+  flex: none;
+  width: 44px;
+  scroll-snap-align: center;
+}
+```
+
+<ComponentExample
+  name="behaviors/scroll-picker-pages"
+  caption="Scroll or drag the strip, or focus it and use Left and Right. The page in the middle is the current one, and the console logs it."
+/>
+
+For a list that doesn't set `aria-orientation`, pass the direction to the picker instead:
+
+```ts
+bindScrollPicker(list, { orientation: "horizontal", onSelect })
+```
+
+## Skip an Option
+
+Disable an option and the wheel passes over it. A scroll doesn't select it on the way, and a list that stops on it settles on the nearest enabled option instead. The arrow keys skip it too.
+
+The picker reads `aria-disabled="true"`, which a listbox item's `disabled` prop sets. Disabled options still count toward `index`. The days in [Date of Birth](#date-of-birth) work this way: February keeps its 30 and 31, disabled.
+
+## Set the Value from Code
+
+Change the listbox's value the way you always do. The picker sees the new selected option and glides to it:
+
+```ts
+setHour("12")
+```
+
+If focus was on another option of the list, it moves along, so the next arrow key starts from the new one. While someone is scrolling or dragging the wheel, their scroll wins. With reduced motion, the wheel jumps to an option instead of gliding there.
+
+## Decide What Gets Selected
+
+The picker selects nothing itself, so `onSelect` is where a read-only form or a check of your own decides:
+
+```ts
+bindScrollPicker(list, {
+  onSelect: (index, { element, event }) => {
+    if (!form.readOnly) {
+      setHour(hours[index])
+    }
+  },
+})
+```
+
+Besides the index, `onSelect` receives the option's `element` and the `event` that brought it to the center: a scroll, a drag's pointer event, or a Page Up or Page Down key press.
+
+## Bring Your Own List
+
+The picker finds the list's parts by their roles. Options are the elements with `role="option"`, the selected one has `aria-selected="true"`, and disabled ones have `aria-disabled="true"`. Any list that renders those can be a wheel.
+
+In a [primitive](../kernel/define-a-primitive) of your own, return the picker from the list slot's [`bind`](../kernel/define-a-primitive#working-with-the-element). It runs once the element is in the page, and the cleanup runs when it leaves:
+
+```ts
+list: slot({
+  role: "listbox",
+  keys: ["ArrowLeft", "ArrowRight", "Home", "End", "typeahead"],
+  attrs: (state, { id }) => ({
+    tabindex: "0",
+    "aria-orientation": "horizontal",
+    "aria-activedescendant": `${id}-tick-${state.value}`,
+  }),
+  on: { keydown: (event, { el, api }) => api.keydown(event, el!) },
+  bind: (el, { api }) =>
+    bindScrollPicker(el, {
+      onSelect: (index, { event }) =>
+        api.choose(minutes[index], "scroll", event),
+    }),
+}),
+```
+
+The keys are yours here. In the [Kitchen Timer](#kitchen-timer), focus stays on the list and `aria-activedescendant` points at the selected option. The list's own `keydown` selects on Left, Right, Home, End and typing, and the picker glides to what it selects. Page Up and Page Down still come from the picker.
+
+A list can be bound while it's hidden, like one inside a closed popup. The picker measures it when it shows, and centers the selected option without selecting anything.
+
+## Examples
+
+### Date of Birth
+
+Three wheels that depend on each other. The day wheel always has 31 options, and the ones the month lacks get the item's `disabled` prop, so the wheel settles on the last real day. Pick February and the day glides back from 31 on its own, because the value changed from code. Month names work with typing: focus the wheel and type "nov".
+
+<ComponentExample
+  name="behaviors/scroll-picker-birthday"
+  caption="Scroll to February and the day glides back to the last day it has. Try to scroll the day past it. Focus the month and type a name, or use Up and Down."
+/>
+
+### Kitchen Timer
+
+A ruler of minutes under a fixed needle, built as a primitive of its own. The list slot sets `aria-orientation="horizontal"` and returns the picker from its `bind`, each option is a 12-pixel tick, and `--picker-offset` makes the ticks near the needle taller. The preset buttons set the value from code, and the ruler glides there.
+
+<ComponentExample
+  name="behaviors/scroll-picker-timer"
+  caption="Drag or scroll the ruler, or press Tea, Eggs, Pasta or Rice. Focus the ruler and use Left and Right, Home and End, or type a number of minutes."
+/>
+
+## Keyboard
+
+The keys work while focus is in the list. The listbox handles most of them, and the picker scrolls to what they select.
+
+| Key                   | What It Does                                                            |
+| --------------------- | ----------------------------------------------------------------------- |
+| Up and Down           | Selects the previous or next option. Left and Right in a sideways list. |
+| Home and End          | Selects the first or last option.                                       |
+| A letter or a number  | Selects the next option whose name starts with what you type.           |
+| Page Up and Page Down | Moves a screenful of options, and stops at the ends.                    |
+
+Page Up and Page Down are the picker's own. They move by one option fewer than fit in the list, and report where they land through `onSelect`. A `keydown` handler of yours that calls `preventDefault()` keeps the wheel still.
+
+The arrow keys wrap from the last option to the first unless you set the listbox's `loop` option to `false`. In right-to-left text, Left and Right swap.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/lists/scroll-picker.ts"
+  name="ScrollPickerOptions"
+  events={false}
+  examples={{
+    onSelect: "Bind the Picker",
+    orientation: "Pick Sideways",
+  }}
+/>
+
+### Select Details
+
+The second argument of `onSelect`.
+
+| Field     | What It Is                                                                            |
+| --------- | ------------------------------------------------------------------------------------- |
+| `element` | The option at the center.                                                             |
+| `event`   | What moved it there: a scroll, a drag's pointer, or a Page Up or Page Down key press. |
+
+### Return Value
+
+`bindScrollPicker(list, options)` returns a cleanup function. Call it when the list leaves the page. It removes the picker's listeners and `--picker-offset` from every option.

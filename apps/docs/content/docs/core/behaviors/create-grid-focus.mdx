@@ -1,0 +1,291 @@
+---
+title: createGridFocus
+description: Move focus through rows and columns with the arrow keys, and give the whole grid one Tab stop.
+---
+
+`createGridFocus` lets people move through anything laid out in rows and columns: the cells of a spreadsheet, the days of a calendar, a table of checkboxes. Tab reaches the grid once, and the arrow keys move from cell to cell inside it.
+
+<ComponentExample
+  name="behaviors/grid-focus-budget"
+  caption="Click an amount, then move with the arrow keys. Press Enter or type a number to change it, or double-click the cell. Enter saves and moves down, Tab saves and moves right, and Escape puts the amount back."
+/>
+
+## What It Does
+
+You keep the active cell in state, as a row and a column. `createGridFocus` moves it for you:
+
+- **One Tab stop.** Only the active cell can be reached with Tab, so a grid with hundreds of cells takes one press to pass.
+- **Arrow keys.** Each arrow moves one cell. Left and Right follow the text direction.
+- **Longer jumps.** Home and End go to the ends of the row. With Control, or Command on a Mac, they go to the first and last cell of the grid. Page Up and Page Down move several rows.
+- **Cells to skip.** Cells you mark as disabled are passed over.
+- **Rows that aren't on the page.** It works by row and column, so it can move to a row that renders later.
+- **Shift.** Each move tells you whether Shift was held, which is what a range selection needs.
+
+## Use It
+
+Import `createGridFocus` and `byCell` from `@ui-sdk/core`. The behavior lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Active Cell in State
+
+Add one field for the active cell, and start it at `null`:
+
+```ts
+import { type GridCell } from "@ui-sdk/core"
+
+type SeatMapState = { active: GridCell | null }
+```
+
+A `GridCell` is `{ row, col }`, both counted from 0. While `active` is `null`, Tab lands on the first cell. Start it at a cell to choose where Tab lands instead.
+
+### Add the Behavior
+
+Call `createGridFocus` in `api`. Tell it which field holds the active cell and how large the grid is:
+
+```ts
+state: (): SeatMapState => ({ active: null }),
+api: (context) => ({
+  grid: createGridFocus(context, {
+    key: "active",
+    rows: () => 3,
+    cols: () => 6,
+  }),
+}),
+```
+
+`rows` and `cols` are functions, so they can read an option or the state. Count a header row too when its cells take focus.
+
+### Connect the Cell
+
+Each cell has a zero-based `row` and `col`. Connect its tab stop, its keys and its element to the behavior:
+
+```ts
+seat: slot<{ id: string; row: number; col: number }>({
+  props: { id: "string", row: "number", col: "number" },
+  selects: selects({ active: byCell }),
+  attrs: (state, { props, api }) => ({
+    role: "gridcell",
+    tabindex: api.grid.tabIndex(state, props),
+  }),
+  on: {
+    keydown: (event, { api }) => api.grid.keydown(event),
+    pointerdown: (event, { api, props }) =>
+      api.grid.focus(props, { reason: "item-press", event }),
+  },
+  bind: (el, { api, props }) => api.grid.bind(el, props),
+}),
+```
+
+Render the cells inside rows with `role="row"`, inside a root with `role="grid"`. Give each cell a stable `id`, such as `"1:2"`, so the primitive can tell them apart.
+
+`selects({ active: byCell })` lets a move reach only the cell it leaves and the cell it lands on, so a grid with thousands of cells stays fast. [Live State](../kernel/handle-changes#live-state) explains `selects`.
+
+<ComponentExample
+  name="behaviors/grid-focus"
+  caption="Focus a seat and use the arrows to move. Home and End reach the row's ends; with Control, or Command on a Mac, they reach the grid's corners."
+/>
+
+When a sort or a filter moves a cell to another row, the grid finds it at its new `row` and `col`.
+
+## Skip Cells That Can't Take Focus
+
+Pass `disabled` to skip unavailable cells:
+
+```ts
+disabled: (cell) => context.options().taken.includes(`${cell.row}:${cell.col}`),
+```
+
+The arrows jump over a disabled cell to the next one that's available, and stay put when there is none. Home and End go to the first and last available cell of the row. Before the grid is entered, Tab lands on the first cell that isn't disabled, row by row.
+
+<ComponentExample
+  name="behaviors/grid-focus-disabled"
+  caption="Use the arrows to move past taken seats. Press Tab to leave the grid; the active seat stays marked."
+/>
+
+The `disabled` option of [`createRovingFocus`](./create-roving-focus) works the other way: its arrows still reach a disabled item.
+
+## Keep the Active Cell Marked
+
+Focus leaves the grid on Tab, and the active cell keeps the tab stop. Use `grid.isActive(state, cell)` to keep it marked while focus is elsewhere:
+
+```ts
+"data-active": api.grid.isActive(state, props) ? "" : undefined,
+```
+
+The budget at the top draws its cell outline this way, so a click shows where you are as clearly as a key press does.
+
+## Move Focus from Code
+
+Call `grid.focus` to move to a cell from another interaction, such as a click, a search result, or a saved edit:
+
+```ts
+grid.focus({ row: 2, col: 0 })
+```
+
+It makes the cell active, focuses it, and returns `true`. It returns `false`, and changes nothing, when the cell is disabled or outside the grid. `grid.active()` reads the active cell, so you can move from where focus is now. The budget does that when Enter saves an amount:
+
+```ts
+const active = grid.active()
+if (active) {
+  grid.focus({ row: active.row + 1, col: active.col })
+}
+```
+
+## Share the Keys
+
+`keydown` returns `true` when it handled the key. That makes it easy to let another behavior see the key first. The budget offers each key to [`createInlineEdit`](./create-inline-edit), and moves only when editing didn't start:
+
+```ts
+keydown: (event, { api, key, store }) =>
+  store.get().editing ||
+  api.edit.keydown(event, key) ||
+  api.grid.keydown(event),
+```
+
+The first line leaves the keys to the input while an amount is being edited, so the arrows move the caret there.
+
+Enter, Space and typing are never handled by the grid, so they're yours. It also leaves every key pressed with Alt to the browser, the arrows when Control or Command is held, and any key an earlier handler already called `preventDefault()` on.
+
+## Respond to a Move
+
+`onMove` runs after the active cell changes. It receives the new cell, and a `details` object with the cell focus came `from`, whether `shift` was held, the `event`, and a `reason`:
+
+| Reason            | When                                 |
+| ----------------- | ------------------------------------ |
+| `list-navigation` | A key moved focus.                   |
+| `item-press`      | A press on a cell moved it.          |
+| `imperative`      | Your code called `grid.focus(cell)`. |
+
+These are the names a listbox reports. `grid.focus` reports `imperative` unless you pass a reason, as the cell's `pointerdown` does above.
+
+## Select a Range
+
+Use `from` and `shift` to keep the start of a selection. Add an `anchor` field to your state, and move it only when Shift isn't held:
+
+```ts
+onMove: (cell, { from, shift }) => {
+  const anchor = context.store.get().anchor ?? from
+  context.store.set({ anchor: shift && anchor ? anchor : cell })
+},
+```
+
+<ComponentExample
+  name="behaviors/grid-focus-range"
+  caption="Click a cell, then hold Shift and use the arrows or click another cell to extend the range. Move without Shift to start again."
+/>
+
+For Shift-click, pass `shift: event.shiftKey` to `grid.focus`:
+
+```ts
+pointerdown: (event, { api, props }) =>
+  api.grid.focus(props, {
+    reason: "item-press",
+    event,
+    shift: event.shiftKey,
+  }),
+```
+
+The cells between the anchor and the active cell are the range. [`createCellRange`](./create-cell-range) does this for you, and adds dragging, copying and pasting.
+
+## Move to Rows That Aren't Rendered
+
+A large grid may render only the visible rows. Add `reveal` to bring a target row into view before focus moves there:
+
+```ts
+reveal: ({ row }) => {
+  const { first } = context.store.get()
+  if (row < first) {
+    context.store.set({ first: row })
+  } else if (row >= first + 6) {
+    context.store.set({ first: row - 5 })
+  }
+},
+pageSize: () => 6,
+```
+
+This timetable shows six rows at a time.
+
+<ComponentExample
+  name="behaviors/grid-focus-reveal"
+  caption="Focus a cell and press Down past the last visible row, or Page Down, to bring the next rows into view."
+/>
+
+`pageSize` sets how far Page Up and Page Down move. It's 10 rows unless you set it, and it usually matches how many rows show. With [`createVirtualizer`](./create-virtualizer), `reveal` can call `virtualizer.scrollToIndex(row)` instead. Focus lands when the cell binds.
+
+## Examples
+
+### Month Calendar
+
+A month of events where every day is a cell. Days from the months around it are `disabled`, so Home, End and the tab stop keep to the month on show. `active` starts on the picked day, which is where Tab lands. The arrows are worked out as dates and passed to `grid.focus`, so Right on a Saturday reaches Sunday, and a move past the end of the month turns the page.
+
+<ComponentExample
+  name="behaviors/grid-focus-month"
+  caption="Click a day to pick it. From the keyboard, the arrows move by day and by week, Page Up and Page Down change the month, and Enter or Space picks the focused day."
+/>
+
+### Roles and Permissions
+
+A table with one checkbox for each role and permission, 24 in all, behind a single Tab stop. The checkbox is the part that joins the grid: it takes `grid.tabIndex`, `grid.keydown` and `grid.bind`, while the cell around it only carries `role="gridcell"`. Space still toggles, since the grid leaves that key alone. The headers read `active` from state to mark the row and column you're in.
+
+<ComponentExample
+  name="behaviors/grid-focus-access"
+  caption="Tab to the table, then use the arrow keys to move between checkboxes and Space to change one. The Owner column is locked, and you can still move through it."
+/>
+
+## Keyboard
+
+| Key                           | What It Does                                                       |
+| ----------------------------- | ------------------------------------------------------------------ |
+| Arrow keys                    | Move one cell. Left and Right follow the text direction.           |
+| Home, End                     | Move to the first or last cell of the row.                         |
+| Control + Home, Control + End | Move to the first or last cell of the grid. Command on a Mac.      |
+| Page Up, Page Down            | Move up or down `pageSize` rows.                                   |
+| Shift with any of these       | Makes the same move, and reports `shift` to `onMove`.              |
+| Tab                           | Leaves the grid. The active cell keeps the tab stop for next time. |
+
+Every move skips disabled cells. Enter, Space and letters are yours: the examples on this page use them to edit an amount, pick a day and toggle a checkbox.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/focus/grid-focus.ts"
+  name="GridFocusOptions"
+  type="GridFocusOptions<{ active: GridCell | null }>"
+  events={false}
+  examples={{
+    key: "Add the Behavior",
+    rows: "Add the Behavior",
+    cols: "Add the Behavior",
+    disabled: "Skip Cells That Can't Take Focus",
+    onMove: "Respond to a Move",
+    pageSize: "Move to Rows That Aren't Rendered",
+    reveal: "Move to Rows That Aren't Rendered",
+  }}
+/>
+
+### Methods
+
+`createGridFocus` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                  | What It Does                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `tabIndex(state, cell)` | `"0"` for the cell with the tab stop and `"-1"` for the rest, for a `tabindex` attribute.        |
+| `keydown(event)`        | Moves focus for the keys in the table above. Returns whether it handled the key.                 |
+| `focus(cell, details?)` | Makes a cell active and focuses it. Returns `false` for a disabled cell or one outside the grid. |
+| `bind(el, cell)`        | Joins a rendered cell so focus can reach it. Return its cleanup from the slot's `bind`.          |
+| `isActive(state, cell)` | Whether the cell is the active one.                                                              |
+| `active()`              | The active cell, or `null` before the grid is entered.                                           |
+| `placeOf(el)`           | The row and column of a joined element, such as the cell under a pointer.                        |
+
+`details` is `{ reason, event, shift }`. They're passed on to `onMove`.
+
+### byCell
+
+`byCell` tells [`selects`](../kernel/handle-changes#live-state) how a cell reads the active cell. Pass it for the state field you gave to `key`, on a slot whose props include `row` and `col`:
+
+```ts
+selects: selects({ active: byCell }),
+```
+
+A move then reaches the cell it leaves and the cell it lands on. The first move into the grid reaches every cell once, since the tab stop may have been on any of them.

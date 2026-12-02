@@ -1,0 +1,279 @@
+---
+title: createConnect
+description: Draw connections between ports with the pointer or the keyboard, like wires between nodes.
+---
+
+`createConnect` lets people link one thing to another: steps in an automation, columns in a database diagram, words and their meanings in a quiz. They drag a line out of a port and let go on another one, or start from the keyboard and choose the other end with the arrow keys.
+
+<ComponentExample
+  name="behaviors/connect-automation"
+  caption="Drag from the bottom of New order to the top of Update stock. Or focus a step, press Enter, choose a step with the arrow keys, and press Enter again. Delete, or the button on a wire, unplugs a step."
+/>
+
+## What It Does
+
+You keep the saved connections in state and decide what a new one means. `createConnect` takes care of the one being drawn:
+
+- **Dragging.** A press on a port pulls a loose line out of it. Near a port that can take it, the loose end snaps on, and letting go there connects. Escape lets go without connecting.
+- **Keyboard.** Start from a port, and the arrow keys go to the nearest port that can take it in their direction. Enter or Space connects, and Escape or Tab cancels.
+- **Rules.** One function says which pairs can connect. Every port gets a role while a line is drawn, so the ones that can take it light up.
+- **No extra renders.** The line in progress follows the pointer without rendering your component. A drag measures the ports once, when it starts.
+- **Announcements.** Screen readers hear each step of a keyboard connection, and every connection made.
+
+## Use It
+
+Import `createConnect` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Draft in State
+
+Keep your connections in state, the way you'd save them. Add a second field for the connection being drawn, and start it at `null`:
+
+```ts
+type FlowState = {
+  edges: { from: string; to: string }[]
+  connecting: ConnectDraft | null
+}
+```
+
+While someone draws, `connecting` holds `{ from, to, x, y, keyboard }`. `from` is the port it starts from, and `to` is the port it would land on, or `null`. `x` and `y` are its loose end, and `keyboard` says whether the keyboard started it.
+
+### Add the Behavior
+
+Call `createConnect` in `api`. `slot` names the slot whose parts are the ports, and `draft` names the field above:
+
+```ts
+live: ["connecting"],
+api: (context) => {
+  const change = createChange(context)
+  return {
+    connect: createConnect(context, {
+      slot: "port",
+      draft: "connecting",
+      canConnect: (from, to) => from.endsWith(":out") && to.endsWith(":in"),
+      point: (x, y) => viewport.toCanvas(x, y),
+      connect: (from, to, details) =>
+        change("edges", [...context.store.get().edges, { from, to }], details),
+    }),
+  }
+},
+```
+
+Here, port keys end in `:out` or `:in`, and `canConnect` takes only an output to an input. Add your own checks there, like refusing two ports on the same node. Without it, any port can connect to any other. A port never connects to itself.
+
+`point` turns a point on screen into the units you draw in, here a [viewport](./create-viewport#convert-points)'s canvas coordinates. Without it, the loose end is in client pixels. `connect` saves the connection and returns whether it went through, which a [change](../kernel/handle-changes#changes) does for you.
+
+Listing `connecting` in `live` is what keeps a drag from rendering your component on every pointer move.
+
+### Connect the Ports
+
+Give each port a `value`, such as `"prompt:out"` or `"answer:in"`, and hand its press to the behavior. `role` returns `source`, `target`, or `candidate` for styling, or `undefined` for a port that can't take the line:
+
+```ts
+port: slot<{ value: string }>({
+  props: { value: "string" },
+  attrs: () => ({ style: "touch-action:none" }),
+  live: live((state, { api, key }) => ({
+    "data-connect": api.connect.role(state, key),
+  })),
+  on: {
+    pointerdown: (event, { el, api, key }) =>
+      api.connect.pointerdown(event, key, el!),
+  },
+}),
+```
+
+The line starts as soon as a port is pressed. `pointerdown` stops the press at the port, so a node that moves when it's dragged stays put. `touch-action: none` lets a finger draw instead of scrolling the page.
+
+### Draw the Line
+
+Render the draft beside your saved connections, from the `from` port to `to`. While `to` is `null`, the line ends at `x` and `y`:
+
+```ts
+draft: slot({
+  live: live((state) => {
+    const draft = state.connecting
+    if (!draft) {
+      return { d: "" }
+    }
+    const end = draft.to ? portPoint(draft.to) : draft
+    return { d: curve(portPoint(draft.from), end) }
+  }),
+}),
+```
+
+`portPoint` and `curve` are your own: one says where a port sits in your units, and the other draws a path between two points.
+
+<ComponentExample
+  name="behaviors/connect"
+  caption="Drag from Prompt's output to an input on Answer or Summary. Or focus Prompt, press C, choose an input with the arrow keys, and press Enter. Escape cancels."
+/>
+
+## Connect from the Keyboard
+
+Call `start` with a port's key from an action on its node, then pass the node's keys to `keydown`. It returns `true` for the keys it uses while a connection is drawn, so the node's own keys wait their turn:
+
+```ts
+keydown: (event, { api, key }) => {
+  if (api.connect.keydown(event)) {
+    return
+  }
+  if (event.key === "c") {
+    event.preventDefault()
+    api.connect.start(`${key}:out`)
+  }
+},
+```
+
+`start` returns `false` when no port can take a line from that one. Once it's started, the arrow keys point the line at the nearest port that can take it in their direction, and Enter or Space connects. Escape cancels. So does Tab, and focus moves on as usual.
+
+Focus stays on the node the whole time. The demo above starts with C, like this code. The automation at the top and the examples at the end start with Enter instead, and pass the arrow keys to [spatial focus](./spatial-move) the rest of the time.
+
+## Choose What Connects
+
+`canConnect` decides which ports can take the line, and the line only snaps to those. It reads your state like any function in `api`, so it can refuse a pair that's already connected, or a wire that would loop back on itself:
+
+```ts
+canConnect: (from, to) =>
+  from.endsWith(":out") &&
+  to.endsWith(":in") &&
+  !leadsTo(nodeOf(to), nodeOf(from)),
+```
+
+Here, `leadsTo` and `nodeOf` are your own functions: one follows the saved wires, and the other reads a node from a port key. `connect` decides what to save, so a connection can replace another one, or remove it. In this patch bay, connecting a pair again unplugs its cable.
+
+<ComponentExample
+  name="behaviors/connect-patch"
+  caption="Drag a source jack toward a channel, then connect the same pair again to unplug it. Try Synth into 3, or focus a source and press Enter to start; use arrows to choose, Enter to connect, and Escape to cancel."
+/>
+
+## Snap from Farther Away
+
+`radius` is how close the pointer must come to a port before the line snaps to it. It's in screen pixels, so it stays the same at any zoom, and it's 28 unless you set it:
+
+```ts
+radius: () => 48,
+```
+
+The distance is measured to the middle of each port. When the ports are large, like whole cards, base `radius` on their size, so letting go almost anywhere on a card is close enough.
+
+## Connect from Code
+
+The same methods the keyboard uses draw a connection from your code. This connects Synth to channel 3 in one go:
+
+```ts
+if (connect.start("synth")) {
+  connect.target("ch3")
+  connect.commit({ reason: "connect-key" })
+}
+```
+
+`target` points the line at a port, or at none with `null`, and returns `false` for a port that can't take it. `commit` makes the connection the line points at, ends it, and returns whether it went through. `active()` tells you whether a connection is being drawn, and `cancel()` clears it.
+
+## Respond to a Connection
+
+`connect` receives both ports and a `details` object with the `reason` and the `event`:
+
+| Reason        | When                                                                   |
+| ------------- | ---------------------------------------------------------------------- |
+| `drag`        | A pointer let go on a port.                                            |
+| `connect-key` | Enter or Space connected it, or your code called `commit` without one. |
+
+Return `false` to refuse a connection. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback. Nothing is announced, and the draft is cleared either way.
+
+## What's Read Out
+
+Screen readers hear each step, in English unless you change it:
+
+| Step      | When                                     | Default                                                                         |
+| --------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `start`   | `start` began a connection.              | "Connecting from Prompt. Arrows choose a port, Enter connects, Escape cancels." |
+| `target`  | The keyboard or `target` chose a port.   | "To Answer."                                                                    |
+| `connect` | `connect` returned `true`.               | "Connected Prompt to Answer."                                                   |
+| `cancel`  | A keyboard connection ended without one. | "Canceled."                                                                     |
+
+`label` gives each port a readable name. Without it, screen readers hear the port's key. `message` writes the sentences, and `connectMessage` gives you the default for the steps you leave alone:
+
+```ts
+label: (port) => names[port],
+message: (message, label) =>
+  message.type === "connect"
+    ? `${label(message.from)} into ${label(message.to)}.`
+    : connectMessage(message, label),
+```
+
+Lines are for the eyes, so say the same thing in words. When you hide the ports from assistive technology, as most examples here do, keep the keyboard action on a node with an accessible name, and describe what each node connects to, such as `aria-description="Connected to Answer."`. Explain the keys beside the canvas, too.
+
+## Connect on a Canvas
+
+On a surface people can pan and zoom, pass [`createViewport`](./create-viewport)'s `toCanvas` as `point`, so the loose end lands in canvas units, and [bring each focused node into view](./create-viewport#bring-an-item-into-view). `radius` stays in screen pixels at any zoom.
+
+For a full editor, add [`createMove`](./create-move) to move the nodes, [`createSelection`](./create-selection) to choose them, and [spatial focus](./spatial-move) to walk between them with the arrow keys. [Testing](../testing) covers the keyboard and accessibility checks for the result.
+
+## Examples
+
+### Schema Designer
+
+Tables of a database with relations between their columns. `canConnect` only joins columns of the same type in different tables, one of them a primary key. A drag can start at either end, so `connect` turns the pair around before it saves, and a column that already points somewhere points at the new key instead.
+
+<ComponentExample
+  name="behaviors/connect-schema"
+  caption="Drag from product_id to the id of products. Or focus a column, press Enter, choose a key with the arrow keys, and press Enter again. Delete, or the button on a relation, removes it."
+/>
+
+### Matching Quiz
+
+A quiz where each word gets one meaning. The cards themselves are the ports, so `radius` is a quarter of the board's width, and letting go near the middle of a card is close enough. `connect` takes the word and the meaning away from their old partners, and `message` says "word" or "meaning" instead of "port". **Hint** matches the first word that isn't right yet, from code, with `start`, `target` and `commit`.
+
+<ComponentExample
+  name="behaviors/connect-match"
+  caption="Drag a word onto its meaning, or a meaning onto its word, then press Check Answers. Focus a card, press Enter, choose the other side with the arrow keys, and press Enter again."
+/>
+
+## Keyboard
+
+| Key                      | What It Does                                                           |
+| ------------------------ | ---------------------------------------------------------------------- |
+| Arrows, while connecting | Point the line at the nearest port that can take it in that direction. |
+| Enter or Space           | Connects to the port the line points at.                               |
+| Escape                   | Cancels, during a drag too.                                            |
+| Tab, while connecting    | Cancels, and focus moves on.                                           |
+
+The keys that start and remove a connection are yours. The examples use Enter on a node to start one, Delete to remove its connection, and the arrow keys to move focus the rest of the time.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/canvas/connect.ts"
+  name="ConnectOptions"
+  type="ConnectOptions<{ connecting: ConnectDraft | null }>"
+  events={false}
+  examples={{
+    slot: "Add the Behavior",
+    draft: "Keep the Draft in State",
+    connect: "Respond to a Connection",
+    canConnect: "Choose What Connects",
+    point: "Add the Behavior",
+    radius: "Snap from Farther Away",
+    label: "What's Read Out",
+    message: "What's Read Out",
+  }}
+/>
+
+### Methods
+
+`createConnect` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                         | What It Does                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `pointerdown(event, from, el)` | Draws a line out of the port. Letting go near a port that can take it connects.           |
+| `start(from)`                  | Starts a connection from a port for the keyboard. Returns whether it started.             |
+| `keydown(event)`               | Handles the keys while a connection is drawn. Returns whether it handled the key.         |
+| `target(to)`                   | Points the line at a port, or at none with `null`. Returns whether it could.              |
+| `commit(details?)`             | Makes the connection the line points at and ends it. Returns whether it went through.     |
+| `cancel()`                     | Ends the connection without making it.                                                    |
+| `active()`                     | Whether a connection is being drawn.                                                      |
+| `role(state, key)`             | The port's part in the line being drawn: `source`, `target`, `candidate`, or `undefined`. |
+
+`connectMessage(message, label)` is exported beside it. It returns the default sentence for a step, for a `message` that changes only some of them.

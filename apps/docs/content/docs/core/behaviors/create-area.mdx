@@ -1,0 +1,238 @@
+---
+title: createArea
+description: Pick two values at once by placing a point on a surface.
+---
+
+`createArea` lets people pick two values with one gesture: the saturation and brightness of a color, the spot a photo should stay centered on, the cutoff and resonance of a synth filter. They press or drag anywhere on a surface, or focus its thumb and step it with the arrow keys.
+
+<ComponentExample
+  name="behaviors/area-picker"
+  caption="Drag on the square to pick saturation and brightness, and drag the bar below it to change the hue. Focus the thumb on the square and use the arrow keys, with Shift for larger steps. A preset sets the color from code."
+/>
+
+## What It Does
+
+You keep the point in state, or the two values it stands for. `createArea` changes them for you:
+
+- **Pointer.** A press jumps the thumb under the pointer, and a drag follows it until the pointer lifts, even past the edges. Focus moves to the thumb, so the keyboard picks up where the pointer left off.
+- **Keyboard.** The arrow keys step each axis. Shift steps ten times as far, and Page Up, Page Down, Home and End jump.
+- **Steps and ranges.** Each value snaps to its axis's step and stays between its smallest and largest value.
+- **Every step.** Your callback hears each change as it happens, so state is always current. A second callback hears when a gesture settles.
+- **Screen readers.** The thumb is a slider, and its value text names both values.
+- **Right to left.** The x axis follows the text direction, for the pointer and for the arrow keys.
+
+## Use It
+
+Import `createArea` from `@ui-sdk/core`. It lives in a [primitive](../kernel/define-a-primitive)'s `api`, next to the state it changes.
+
+### Keep the Point in State
+
+The point can be its own field, or two values that already live in state. Here a mix has a warmth and an energy, each from 0 to 100:
+
+```ts
+type MixerState = { mix: { warmth: number; energy: number } }
+```
+
+### Add the Behavior
+
+Call `createArea` in `api`. `value` reads the point from state as `{ x, y }`, and `set` writes each change back, so connect it to your [change](../kernel/handle-changes#changes):
+
+```ts
+api: (context) => {
+  const change = createChange(context)
+  return {
+    area: createArea(context, {
+      value: (state) => ({ x: state.mix.warmth, y: state.mix.energy }),
+      set: (value, details) =>
+        change("mix", { warmth: value.x, energy: value.y }, details),
+      x: () => ({ min: 0, max: 100, step: 1, label: "Warmth" }),
+      y: () => ({ min: 0, max: 100, step: 1, label: "Energy" }),
+    }),
+  }
+},
+```
+
+`x` and `y` describe the two axes. [Choose Each Axis](#choose-each-axis) has the details.
+
+### Connect the Surface and the Thumb
+
+The surface starts pointer tracking. The thumb sits inside it and brings the keyboard controls and the slider attributes:
+
+```ts
+pad: slot({
+  attrs: () => ({
+    style: "position:relative;touch-action:none;user-select:none",
+  }),
+  on: {
+    pointerdown: (event, { el, api }) => api.area.pointerdown(event, el!),
+  },
+}),
+thumb: slot({
+  attrs: (state, { api }) => ({
+    ...api.area.thumbAttrs(state),
+    style: api.area.thumbStyle(state),
+  }),
+  on: { keydown: (event, { api }) => api.area.keydown(event) },
+}),
+```
+
+The surface is positioned, so the thumb's position is relative to it. `touch-action: none` lets a finger drag the thumb instead of scrolling the page. Give the thumb an accessible name, like `aria-label="Mix"`.
+
+<ComponentExample
+  name="behaviors/area"
+  caption="Click or drag on the pad to change warmth and energy. Focus the thumb and use the arrows, with Shift for larger steps."
+/>
+
+`thumbAttrs` makes the thumb one slider, with value text that describes both axes. `thumbStyle` places it with `inset-inline-start` and `top` in percentages, and sets `--area-x` and `--area-y` from 0 to 1 for your styles. Center the thumb on its point with a negative margin of half its size.
+
+## Choose Each Axis
+
+`x` and `y` each return a `min`, a `max`, a `step` and a `label`. Each axis runs from 0 to 1 in steps of 0.01 unless you set them:
+
+```ts
+x: () => ({ min: 0, max: 100, step: 1, label: "Saturation" }),
+y: () => ({ min: 0, max: 100, step: 1, label: "Brightness" }),
+```
+
+The y axis runs bottom to top, like a chart: a higher value sits higher. For a value you measure from the top, like a point on a photo, flip it in `value` and back in `set`:
+
+```ts
+value: (state) => ({ x: state.point.left, y: 100 - state.point.top }),
+set: (value, details) =>
+  change("point", { left: value.x, top: 100 - value.y }, details),
+```
+
+Both axes are even scales. For a value that grows faster, like a frequency, keep an even position from 0 to 100 and turn it into the real number where you show or use it.
+
+## Act When It Settles
+
+`set` runs on every step of a drag. For work that should wait until the gesture ends, like saving the value, pass `onCommit`:
+
+```ts
+onCommit: (value) => context.options().onColorCommit?.(value),
+```
+
+<ComponentExample
+  name="behaviors/area-color"
+  caption="Drag to adjust saturation and brightness. The swatch follows immediately; the saved value is logged on release or after a keyboard change. Lock disables the picker, and Reset sets its value from code."
+/>
+
+`onCommit` runs when the pointer lifts, with the value the press or drag ended on, and after each key that changed the value. Its `details` carry the `reason` that changed the value last: `track-press`, `drag` or `step-key`. A press that leaves the value where it was still commits when the pointer lifts. When the component goes away during a drag, nothing commits.
+
+## Turn It Off
+
+`disabled` ignores the pointer and the keyboard. The thumb leaves the tab order and gets `aria-disabled="true"`, so you can style it:
+
+```ts
+disabled: () => context.store.get().locked,
+```
+
+Turning it off during a drag ends the drag, and `onCommit` runs with the value where it stopped.
+
+## Set It from Code
+
+`area.set` changes the value from your own code, like a **Reset** button or a preset:
+
+```ts
+area.set({ x: 60, y: 80 })
+```
+
+It snaps each value to its step, keeps it inside its axis, and reports the reason `imperative`. It works while the area is disabled, and it doesn't call `onCommit`. It returns whether the value changed.
+
+## Draw from the Value
+
+`area.fractions(state)` says where the value sits on each axis, from 0 to 1, with y counted from the bottom. Use it for anything drawn from the value, like a gradient or a swatch:
+
+```ts
+const { x, y } = api.area.fractions(state)
+```
+
+In CSS, the thumb's `--area-x` and `--area-y` hold the same numbers.
+
+## Respond to a Change
+
+`set` receives the new value and a `details` object with a `reason`:
+
+| Reason        | When                                    |
+| ------------- | --------------------------------------- |
+| `track-press` | A press on the surface moved the value. |
+| `drag`        | The pointer moved while pressed.        |
+| `step-key`    | A key on the thumb stepped the value.   |
+| `imperative`  | Your code called `area.set`.            |
+
+`set` runs only when the snapped value differs from the one in state. Return `false` to refuse a change. Connected to a change, that happens when someone calls `details.cancel()` in the component's callback. A key that's refused doesn't call `onCommit`.
+
+## What's Read Out
+
+Screen readers hear each axis's label and percentage, such as "Warmth 30%, Energy 70%". An axis without a label is read as X or Y. Pass `valueText` to say it your way:
+
+```ts
+valueText: ({ x, y }) => `${x}% saturation, ${y}% brightness`,
+```
+
+The thumb gets `role="slider"`, `aria-roledescription="2D slider"` and this text as `aria-valuetext`. `aria-valuenow`, `aria-valuemin` and `aria-valuemax` describe the x axis.
+
+## Examples
+
+### Focal Point
+
+A photo with a point that stays in view when the photo is cropped. The point is kept from the top left, so `value` and `set` flip the y axis, and `valueText` reads it as "72% from the left, 34% from the top". Each crop centers on the point as far as the photo allows.
+
+<ComponentExample
+  name="behaviors/area-focal"
+  caption="Drag the point onto the part of the photo that matters, and watch the crops follow it. Focus the point and use the arrow keys to fine tune it."
+/>
+
+### Effect Pad
+
+A filter pad for a synth, with cutoff across and resonance up. The x axis is an even position that the pad turns into a frequency from 20 Hz to 20 kHz, and `valueText` reads it in hertz. `onCommit` sends the pad back to where it rests when the pointer lifts, unless **Hold** is on, and **Bypass** turns the pad off with `disabled`.
+
+<ComponentExample
+  name="behaviors/area-effect"
+  caption="Drag on the pad to sweep the filter, and let go to send it back. Turn on Hold to keep it where you leave it. Focus the thumb and use the arrow keys to set it exactly."
+/>
+
+## Keyboard
+
+| Key                   | What It Does                                      |
+| --------------------- | ------------------------------------------------- |
+| Left and Right Arrows | Move x one step. They swap in right to left text. |
+| Up and Down Arrows    | Move y one step.                                  |
+| Shift + Arrow         | Move ten steps.                                   |
+| Page Up and Page Down | Move y by a tenth of its range.                   |
+| Home and End          | Move x to its smallest and largest value.         |
+
+`keydown` returns `true` when it handled the key. Keys pressed with Alt, Control or Command are left for you.
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/direct-manipulation/area.ts"
+  name="AreaOptions"
+  type="AreaOptions<{ value: AreaValue }>"
+  events={false}
+  examples={{
+    value: "Add the Behavior",
+    set: "Respond to a Change",
+    x: "Choose Each Axis",
+    y: "Choose Each Axis",
+    valueText: "What's Read Out",
+    onCommit: "Act When It Settles",
+    disabled: "Turn It Off",
+  }}
+/>
+
+### Methods
+
+`createArea` returns these methods. Keep them on your `api` so slots can reach them.
+
+| Method                   | What It Does                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `pointerdown(event, el)` | Jumps the value under the pointer and follows it until it lifts.                 |
+| `keydown(event)`         | Steps the value from a key on the thumb. Returns whether it handled the key.     |
+| `set(value)`             | Sets the value from code, snapped and kept in range. Returns whether it changed. |
+| `fractions(state)`       | Where the value sits on each axis, from 0 to 1, with y from the bottom.          |
+| `thumbStyle(state)`      | The thumb's position, with `--area-x` and `--area-y`, as a `style` value.        |
+| `thumbAttrs(state)`      | The thumb's slider role, value and tab stop, and `data-area-thumb`.              |

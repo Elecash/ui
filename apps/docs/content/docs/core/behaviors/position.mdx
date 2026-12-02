@@ -1,0 +1,272 @@
+---
+title: position
+description: Place a floating element beside an anchor, and keep it there while the page moves.
+---
+
+`position` keeps a floating element next to the thing it belongs to: a toolbar over selected text, a tooltip on a chart, a list of names under what someone is typing. It picks the side you ask for, moves to the other side when there isn't room, and follows its anchor as the page scrolls.
+
+<ComponentExample
+  name="behaviors/position-selection"
+  caption="Select a few words with the pointer, or with Shift and the arrow keys. The toolbar opens above them and follows the selection. Press Alt+F10 or Tab to reach it, and Escape to go back to the text."
+/>
+
+## What It Does
+
+You keep what the element points at, and whether it's showing, in state. `position` works out where it goes:
+
+- **Beside the anchor.** It opens on the side you pick, lined up with the anchor's start, center, or end, a few pixels away.
+- **Room at the edges.** When that side doesn't fit in the window, it flips to the other side. It also shifts along the anchor to stay on screen.
+- **Following.** Scrolling, resizing, typing, and changes to the page wake it, so the element moves with its anchor. While nothing moves, it does next to no work.
+- **Any anchor.** An element, a point, or any rectangle you can measure, like a text selection.
+- **Styling hooks.** It reports the side it chose, the room left, and where to animate from, as attributes and CSS variables.
+
+Opening, closing, and focus stay yours. Pair it with [`bindLayer`](./bind-layer) for Escape and outside presses, or use [`createPopup`](./create-popup), which does all of it for a popup with a trigger.
+
+## Use It
+
+Import `position` from `@ui-sdk/core`:
+
+```ts
+import { position } from "@ui-sdk/core"
+```
+
+### Keep the Anchor in State
+
+An anchor can be an element, a point such as `{ x, y }`, or an object with `getBoundingClientRect`, such as a text selection's range. The pin card below keeps a point when you click the map, and the map itself when you press Enter:
+
+```ts
+state: () => ({ open: false, anchor: null as Anchor | null }),
+```
+
+`Anchor` is a type from `@ui-sdk/core`. Points and rectangles use viewport coordinates, like `event.clientX`.
+
+### Place the Element
+
+Pass the anchor, the element to place, and where it goes:
+
+```ts
+const stop = position(anchor, popup, {
+  side: "bottom",
+  align: "start",
+  sideOffset: 4,
+})
+```
+
+`position` makes the element `position: fixed` and places it with `left` and `top`, so it can sit anywhere in your markup. It works in the top layer and inside transformed containers. Call `stop()` when the element goes away.
+
+### Connect the Part
+
+In a [primitive](../kernel/define-a-primitive), place the element in its slot's `bind` and return the cleanup:
+
+```ts
+card: slot({
+  present: (state) => state.open,
+  bind: (el, { store }) => position(() => store.get().anchor, el),
+}),
+```
+
+The getter lets the anchor change while the element stays mounted. `position` reads it on every check.
+
+<ComponentExample
+  name="behaviors/position"
+  caption="Click the map to place a pin, then close it with Escape or Done. Focus the map and press Enter to open the card from the keyboard."
+/>
+
+The demo combines `position` with [`bindLayer`](./bind-layer) for dismissal, and handles focus when opening and closing.
+
+## Sides, Gaps and an Arrow
+
+Pass placement options directly, or return them from a getter when they can change while open. The arrow can also be a getter, so it can mount after the content:
+
+```ts
+bubble: slot({
+  bind: (el, { api }) =>
+    position(api.target, el, () => ({
+      side: "top",
+      align: "center",
+      sideOffset: 8,
+      arrow: () => api.arrow(),
+      arrowPadding: 8,
+    })),
+}),
+```
+
+<ComponentExample
+  name="behaviors/position-options"
+  caption="Change Side, Align, and the offsets. With the hint above its button, scroll the button near the top of the window to see the hint flip below."
+/>
+
+- `side` is `top`, `bottom`, `left`, `right`, `start`, or `end`. `start` and `end` are the left and right sides, swapped in right-to-left layouts. It's `bottom` by default.
+- `align` is `start`, `center`, or `end`. Along the top or bottom, `start` and `end` follow the reading direction. It's `start` by default.
+- `sideOffset` is the gap from the anchor, 4 pixels by default. `alignOffset` shifts the element along the anchor, 0 by default.
+- `arrow` is an element inside that points at the anchor. `position` places it along the edge facing the anchor, at the anchor's center, and keeps it `arrowPadding` pixels from the corners, 6 by default.
+
+`data-side` and `data-align` report the final placement on both the element and its arrow, so your styles can turn the arrow to face the anchor. The arrow also gets `data-arrow-clamped` when the anchor's center is past a corner and the arrow had to stop short of it.
+
+To draw the arrow with a `::before` instead of an element, read `--arrow-offset`. It's where the anchor's center falls along the edge facing it.
+
+## Room at the Edges
+
+`collisionPadding` is how much space to keep from the window's edges, 8 pixels by default:
+
+```ts
+position(anchor, el, { side: "top", collisionPadding: 16 })
+```
+
+When the element doesn't fit on its side, `position` tries the other one, and moves there if it overflows less. Then it shifts along the anchor to stay on screen, though never past the anchor's far edge, so an element whose anchor scrolls away leaves with it. An anchor at least as big as the element, with room on neither side, gets the element inside it, on screen.
+
+## Size It to the Room Left
+
+`position` writes the space left on the chosen side as `--available-width` and `--available-height`. Use them to keep a long list on screen:
+
+```css
+[data-slot="mentions-list"] {
+  max-height: min(15rem, var(--available-height));
+  overflow-y: auto;
+}
+```
+
+These two variables don't inherit, so only the placed element restyles as the page scrolls. For a child that needs them, copy them into a variable of your own on the placed element, like `--list-height: var(--available-height)`, and the child reads that. `--anchor-width` and `--anchor-height` give the anchor's size, for an element as wide as its trigger.
+
+## Animate from the Anchor
+
+`--transform-origin` is a point on the element's edge that faces the anchor, lined up with the anchor's start, center, or end, following `align`. Use it as the origin of an entrance animation, so the element grows out of what it points at:
+
+```css
+[data-slot="pins-card"] {
+  transform-origin: var(--transform-origin);
+}
+```
+
+The first placement never animates, even with a transition on `left` and `top`, so the element doesn't fly in from a corner. Later moves to a new anchor do.
+
+## Anchor to a Rectangle
+
+A point anchor, like `{ x: event.clientX, y: event.clientY }`, opens a menu where someone clicked. An object with `getBoundingClientRect` can be anything you measure. The toolbar on top of this page keeps the selection's range in its `api`, updates it on `selectionchange`, and offers an object that measures it:
+
+```ts
+let range: Range | null = null
+
+const api = {
+  selection: {
+    getBoundingClientRect: () =>
+      range?.getBoundingClientRect() ?? new DOMRect(),
+  },
+}
+```
+
+The toolbar's slot hands that object to `position`:
+
+```ts
+toolbar: slot({
+  present: (state) => state.open,
+  bind: (el, { api }) =>
+    position(api.selection, el, { side: "top", align: "center", sideOffset: 8 }),
+}),
+```
+
+A rectangle anchor is measured every frame while the element is placed, so the toolbar keeps up as Shift and an arrow key grow the selection. The toolbar also uses [`bindLayer`](./bind-layer) to close on Escape and to show in the top layer.
+
+## Follow Changes While Open
+
+Options passed as a getter are read on every check, so a new `side` from your state applies on the next one. When nothing on the page moves to start a check, call `follow()` on the cleanup. It checks the options and places the element again if they changed:
+
+```ts
+panel: slot({
+  bind: (el, { api, store }) => {
+    const placement = position(api.trigger, el, () => store.get().placement)
+    const unsubscribe = store.subscribe(() => placement.follow())
+    return () => {
+      unsubscribe()
+      placement()
+    }
+  },
+}),
+```
+
+`place()` places the element again right away, as a first placement, without animating. Call it when the element's size only just became known, like when its content renders after it opens.
+
+## When the Anchor Hides
+
+An anchor element can stop rendering while it's still on the page, like a row in a collapsed group. The element then stays where it was. Pass a function as the fourth argument to hear about it, and close the element:
+
+```ts
+position(api.trigger, el, { side: "bottom" }, () => api.close())
+```
+
+It runs once each time the anchor stops rendering.
+
+## Examples
+
+### Chart Tooltip
+
+A week of visitors, with a tooltip that moves from point to point. The tooltip stays mounted while the anchor getter returns the marker on the current day, so it follows the pointer and the arrow keys. `side: "top"` and `align: "center"` put it above the point, and `arrow` keeps the arrow on the point when the tooltip shifts at the chart's edges. The chart is a slider, so screen readers hear each day as it changes.
+
+<ComponentExample
+  name="behaviors/position-chart"
+  caption="Move the pointer across the chart, and the tooltip follows from day to day. Focus the chart and use the arrow keys, Home, and End. On the first and last day, the tooltip shifts to stay on screen while its arrow keeps pointing at the day."
+/>
+
+### Mentions
+
+A reply box that suggests people when you type @. The anchor is a rectangle at the @, measured with `rectAt` from `textFieldAdapter` in `@ui-sdk/core/trigger-menu`, so the list opens under the text you're typing and stays put as the name grows. `--available-height` caps the list, and near the bottom of the window it opens above the line instead. For the full pattern, with several triggers, items that load, and commands, use [Trigger Menu](/docs/components/trigger-menu).
+
+<ComponentExample
+  name="behaviors/position-mentions"
+  caption="Type @ in the reply, then a letter or two. Pick a person with the arrow keys and Enter or Tab, or with the pointer. Escape closes the list."
+/>
+
+## API Reference
+
+### Options
+
+<TypeTable
+  path="../../packages/core/src/foundation/platform/position.ts"
+  name="PositionOptions"
+  events={false}
+  examples={{
+    side: "Sides, Gaps and an Arrow",
+    align: "Sides, Gaps and an Arrow",
+    sideOffset: "Sides, Gaps and an Arrow",
+    alignOffset: "Sides, Gaps and an Arrow",
+    collisionPadding: "Room at the Edges",
+    arrow: "Sides, Gaps and an Arrow",
+    arrowPadding: "Sides, Gaps and an Arrow",
+  }}
+/>
+
+### Arguments
+
+`position(anchor, element, options, onAnchorHidden)` takes these, and returns the cleanup.
+
+| Argument         | What It Is                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `anchor`         | An element, a point, or an object with `getBoundingClientRect`, or a function that returns one.          |
+| `element`        | The element to place.                                                                                    |
+| `options`        | The options above, or a function that returns them. Read on every check.                                 |
+| `onAnchorHidden` | Runs once each time an anchor element still on the page stops rendering. The element stays where it was. |
+
+### Methods
+
+The cleanup `position` returns is a function that stops following. It also has these methods:
+
+| Method     | What It Does                                                           |
+| ---------- | ---------------------------------------------------------------------- |
+| `follow()` | Checks the options again, and places the element if they changed.      |
+| `place()`  | Places the element again now, as a first placement, without animating. |
+
+### Attributes and Variables
+
+| On          | Name                                      | What It Holds                                                         |
+| ----------- | ----------------------------------------- | --------------------------------------------------------------------- |
+| The element | `data-side`, `data-align`                 | The side and alignment it ended up with, after any flip.              |
+| The element | `--available-width`, `--available-height` | The room left on that side, inside `collisionPadding`. Not inherited. |
+| The element | `--anchor-width`, `--anchor-height`       | The anchor's size.                                                    |
+| The element | `--transform-origin`                      | The point on the edge facing the anchor, for animations.              |
+| The element | `--arrow-offset`                          | Where the anchor's center falls along the edge facing it.             |
+| The arrow   | `data-side`, `data-align`                 | The same placement as the element.                                    |
+| The arrow   | `data-arrow-clamped`                      | Present when the arrow stopped short of the anchor's center.          |
+
+### Types
+
+`Anchor` is an element or a `VirtualAnchor`: a point `{ x, y }`, or an object with `getBoundingClientRect`. `Side` and `Align` type single placement values. All of them come from `@ui-sdk/core`.

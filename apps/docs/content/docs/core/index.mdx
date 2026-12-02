@@ -31,9 +31,9 @@ It has everything you expect: a popover that opens beside its button, arrow key 
 
 The icon picker is built from five pieces of `@ui-sdk/core`, which work together to provide the behavior:
 
-- **A popover.** [`createPopup`](./behaviors/popups#a-popup-of-your-own) with the popover preset opens the picker beside its button, moves focus to the search field, and closes on Escape or a click outside. Picking an icon closes it and puts focus back on the button.
-- **One Tab stop.** [`createRovingFocus`](./behaviors/focus#roving-focus) lets Tab enter the grid once. The arrow keys move between icons, and the next Tab leaves it. You don't have to tab through every button.
-- **Arrows that follow the layout.** [`spatialMove`](./behaviors/focus#spatial-focus) chooses the nearest icon in the direction you press. Down still goes down when the grid fits fewer columns on a small screen.
+- **A popover.** [`createPopup`](./behaviors/create-popup) with the popover preset opens the picker beside its button, moves focus to the search field, and closes on Escape or a click outside. Picking an icon closes it and puts focus back on the button.
+- **One Tab stop.** [`createRovingFocus`](./behaviors/create-roving-focus) lets Tab enter the grid once. The arrow keys move between icons, and the next Tab leaves it. You don't have to tab through every button.
+- **Arrows that follow the layout.** [`spatialMove`](./behaviors/spatial-move) chooses the nearest icon in the direction you press. Down still goes down when the grid fits fewer columns on a small screen.
 - **Search results.** [`fuzzyScore`](./text#rank-what-someone-searches-for) ranks each icon's name and keywords against what you type. "idea" finds the lightbulb, and "launch" finds the rocket.
 - **Announcements.** [`announce`](./platform#announcements) tells screen readers how many icons match what you type.
 

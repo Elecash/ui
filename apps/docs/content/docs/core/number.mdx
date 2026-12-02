@@ -154,7 +154,7 @@ scrubTo(23.25, range, { ease: true }) // { value: 23.625, point: 24 }
 scrubTo(22.5, range, { ease: true }) // { value: 22.5, point: 24 }, at the threshold
 ```
 
-Pass a curve over closeness, from 0 at the threshold to 1 on the point, like `{ ease: (t) => t * t }`, to change how the pull builds. [Collapse Past a Threshold](./behaviors/drag-and-drop#collapse-past-a-threshold) eases a sidebar into collapsing.
+Pass a curve over closeness, from 0 at the threshold to 1 on the point, like `{ ease: (t) => t * t }`, to change how the pull builds. [Collapse Past a Threshold](./behaviors/bind-drag#collapse-past-a-threshold) eases a sidebar into collapsing.
 
 A control that leaves Up and Down to the page, like a timeline in a list of tracks, passes `{ arrows: "horizontal" }` to `stepFromKey`.
 
