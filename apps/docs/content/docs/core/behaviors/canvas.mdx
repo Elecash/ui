@@ -73,6 +73,8 @@ viewport.zoomBy(1.25)
 viewport.panBy(80, 0)
 ```
 
+`padding` is the space to keep clear around the rectangle, in screen pixels. When something covers part of the frame, like a toolbar along the bottom, pass a number per side, such as `{ top: 16, right: 16, bottom: 64, left: 16 }`. `fit` centers the rectangle in the room that's left, and `reveal` takes the same `padding`.
+
 `zoomBy` and `zoomTo` use the center of the frame unless you pass a point. `panBy` takes screen pixels. Set `minZoom` and `maxZoom` in the behavior's options to limit the scale; the defaults are 0.1 and 4.
 
 When a node receives focus, `reveal` brings it into view. `rectOf` reads an element's rectangle in canvas units:
@@ -96,6 +98,33 @@ message: (zoom) => `Map at ${Math.round(zoom * 100)} percent`,
 <ComponentExample
   name="behaviors/viewport-fit"
   caption="Press Fit to see every sight. Try the zoom and pan buttons, then Tab through the sights: the map brings each focused sight into view."
+/>
+
+### Pan from Anywhere
+
+A drag pans when it starts on empty space. A crowded canvas may not have any, so bind the frame with `bindPan`:
+
+```ts
+root: slot({
+  on: {
+    pointerdown: (event, { el, api }) => {
+      if (event.target === el) api.viewport.pointerdown(event)
+    },
+    click: (event, { el, api }) => {
+      if (event.target === el) api.select(null)
+    },
+  },
+  bind: (el, { api }) => api.viewport.bindPan(el),
+}),
+```
+
+While it's bound, a drag with the middle button pans from anywhere in the frame, on a node too. So does a drag while Space is held. Space counts when focus is in the frame and isn't on something Space presses or types into, like a button or a text field, so those keep working. The frame has `data-panning` while a drag pans it and while Space is held, which is where a grab cursor goes.
+
+A press that pans doesn't click. The frame's `click` handler only hears a press that stayed put, so it's the place to clear a selection. Here, `api.select` is your own.
+
+<ComponentExample
+  name="behaviors/viewport-pan"
+  caption="Click a step to select it, then click the empty canvas to clear the selection. Drag the canvas to pan, and the selection stays. Hold Space, or use the middle button, to pan from on top of a step. Fit keeps the steps clear of the toolbar."
 />
 
 ### Find in Page

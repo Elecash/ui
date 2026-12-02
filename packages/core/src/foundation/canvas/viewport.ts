@@ -4,6 +4,8 @@
 // items keep plain positions however far you scroll. Wheel and trackpad pan,
 // Ctrl or ⌘ with the wheel and trackpad pinch zoom at the pointer, a drag on
 // empty space pans, two fingers pinch, and the keys zoom too.
+import { isDrag, swallowNextClick } from "../drag-and-drop/pointer"
+import { on } from "../kernel/events"
 import type { PrimitiveContext } from "../kernel/primitive-types"
 import { announce } from "../platform/announce"
 
@@ -18,6 +20,14 @@ type Viewport = { x: number; y: number; zoom: number }
  * @experimental
  */
 type CanvasRect = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * Screen pixels to keep clear around what `fit` and `reveal` show: one number
+ * for every side, or a number per side, like `{ bottom: 64 }` over a toolbar.
+ * @experimental
+ */
+type ViewportPadding =
+  number | { top?: number; right?: number; bottom?: number; left?: number }
 
 /**
  * Why the viewport moved.
@@ -60,6 +70,20 @@ const rest = 100_000
 
 const wheelUnit = (event: WheelEvent, surface: HTMLElement) =>
   event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? surface.clientHeight : 1
+
+const sidesOf = (padding: ViewportPadding) =>
+  typeof padding === "number"
+    ? { top: padding, right: padding, bottom: padding, left: padding }
+    : {
+        top: padding.top ?? 0,
+        right: padding.right ?? 0,
+        bottom: padding.bottom ?? 0,
+        left: padding.left ?? 0,
+      }
+
+// What Space presses, opens or types into when it has focus.
+const takesSpace =
+  'button, input, select, textarea, summary, a[href], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="checkbox"], [role="switch"], [role="radio"], [role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="treeitem"], [role="textbox"], [role="searchbox"], [role="combobox"]'
 
 /**
  * Pans and zooms a canvas. Call it once in `api` and keep it on the api.
@@ -115,6 +139,10 @@ function createViewport<State extends object>(
     view: Viewport
   } | null = null
   let stop: (() => void) | undefined
+  let spaceHeld = false
+  let panning = false
+  const markPanning = () =>
+    options.surface()?.toggleAttribute("data-panning", spaceHeld || panning)
   context.onDestroy(() => stop?.())
   // The pane `bindFindable` keeps at rest, and where it rests, which the world's `style` offsets by.
   let findable: HTMLElement | undefined
@@ -217,29 +245,30 @@ function createViewport<State extends object>(
     ) {
       return api.zoomTo(api.get().zoom * factor, at, details)
     },
-    /** Shows a canvas box whole and centered, zooming no further in than `maxZoom`. */
+    /**
+     * Shows a canvas box whole, centered in the room `padding` leaves, zooming
+     * no further in than `maxZoom`.
+     */
     fit(
       rect: CanvasRect,
-      fitOptions: { padding?: number; maxZoom?: number } = {},
+      fitOptions: { padding?: ViewportPadding; maxZoom?: number } = {},
       details: { reason: ViewportReason; event?: Event } = {
         reason: "imperative",
       }
     ) {
       const box = origin()
-      const padding = fitOptions.padding ?? 32
+      const pad = sidesOf(fitOptions.padding ?? 32)
+      const roomX = box.width - pad.left - pad.right
+      const roomY = box.height - pad.top - pad.bottom
       const width = Math.max(rect.right - rect.left, 1)
       const height = Math.max(rect.bottom - rect.top, 1)
       const zoom = clampZoom(
-        Math.min(
-          (box.width - padding * 2) / width,
-          (box.height - padding * 2) / height,
-          fitOptions.maxZoom ?? 1
-        )
+        Math.min(roomX / width, roomY / height, fitOptions.maxZoom ?? 1)
       )
       return api.setViewport(
         {
-          x: box.width / 2 - (rect.left + width / 2) * zoom,
-          y: box.height / 2 - (rect.top + height / 2) * zoom,
+          x: pad.left + roomX / 2 - (rect.left + width / 2) * zoom,
+          y: pad.top + roomY / 2 - (rect.top + height / 2) * zoom,
           zoom,
         },
         details
@@ -248,24 +277,34 @@ function createViewport<State extends object>(
     /** Pans the least distance that brings a canvas box into view, with `padding` screen pixels around it. */
     reveal(
       rect: CanvasRect,
-      revealOptions: { padding?: number } = {},
+      revealOptions: { padding?: ViewportPadding } = {},
       details: { reason: ViewportReason; event?: Event } = {
         reason: "focus-in",
       }
     ) {
       const { zoom } = api.get()
       const seen = api.visible()
-      const pad = (revealOptions.padding ?? 24) / zoom
+      const pad = sidesOf(revealOptions.padding ?? 24)
       const shift = (low: number, high: number, from: number, to: number) =>
-        high - low > to - from - pad * 2
+        high - low > to - from
           ? (from + to) / 2 - (low + high) / 2
-          : low < from + pad
-            ? from + pad - low
-            : high > to - pad
-              ? to - pad - high
+          : low < from
+            ? from - low
+            : high > to
+              ? to - high
               : 0
-      const dx = shift(rect.left, rect.right, seen.left, seen.right)
-      const dy = shift(rect.top, rect.bottom, seen.top, seen.bottom)
+      const dx = shift(
+        rect.left,
+        rect.right,
+        seen.left + pad.left / zoom,
+        seen.right - pad.right / zoom
+      )
+      const dy = shift(
+        rect.top,
+        rect.bottom,
+        seen.top + pad.top / zoom,
+        seen.bottom - pad.bottom / zoom
+      )
       return dx || dy ? api.panBy(dx * zoom, dy * zoom, details) : false
     },
     /** Pans with the wheel or a two finger scroll; zooms at the pointer with Ctrl or ⌘, and with a trackpad pinch, which browsers send as Ctrl. */
@@ -290,7 +329,12 @@ function createViewport<State extends object>(
         })
       }
     },
-    /** Pans while one pointer drags the surface, and pinches with two. Call it for presses on empty space. */
+    /**
+     * Pans while one pointer drags the surface, and pinches with two. Call it
+     * for presses on empty space. A press that pans doesn't click what it ends
+     * on, so a click on the surface is a press that stayed put. The surface
+     * has `data-panning` while it pans.
+     */
     pointerdown(event: PointerEvent) {
       const surface = options.surface()
       if (
@@ -324,11 +368,19 @@ function createViewport<State extends object>(
       if (pointers.size > 1) {
         return
       }
+      let panned = false
       const move = (e: PointerEvent) => {
         if (!pointers.has(e.pointerId) || !gesture) {
           return
         }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        panned ||=
+          pointers.size > 1 ||
+          isDrag(e.clientX - event.clientX, e.clientY - event.clientY)
+        if (panned && !panning) {
+          panning = true
+          markPanning()
+        }
         const points = [...pointers.values()]
         const center = {
           x: points.reduce((s, p) => s + p.x, 0) / points.length,
@@ -368,13 +420,18 @@ function createViewport<State extends object>(
         pointers.delete(e.pointerId)
         if (pointers.size) {
           begin()
-        } else {
-          end()
+          return
         }
+        if (panned) {
+          swallowNextClick(surface.ownerDocument)
+        }
+        end()
       }
       const end = () => {
         pointers.clear()
         gesture = null
+        panning = false
+        markPanning()
         surface.removeEventListener("pointermove", move)
         surface.removeEventListener("pointerup", up)
         surface.removeEventListener("pointercancel", up)
@@ -412,6 +469,55 @@ function createViewport<State extends object>(
         )
       }
       return true
+    },
+    /**
+     * Lets a press pan from anywhere inside `el`, on an item too, with the
+     * middle button or while Space is held, until the returned function runs.
+     * Space counts when focus is on nothing it presses or types into. The
+     * surface has `data-panning` while Space is held too, for a grab cursor.
+     */
+    bindPan(el: HTMLElement) {
+      const hold = (next: boolean) => {
+        spaceHeld = next
+        markPanning()
+      }
+      const offs = [
+        on(el, "keydown", (event) => {
+          const modified =
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+          if (
+            event.key !== " " ||
+            modified ||
+            event.defaultPrevented ||
+            (event.composedPath()[0] as Element).closest(takesSpace)
+          ) {
+            return
+          }
+          event.preventDefault()
+          hold(true)
+        }),
+        on(el.ownerDocument, "keyup", (event) => {
+          if (event.key === " ") {
+            hold(false)
+          }
+        }),
+        on(el.ownerDocument.defaultView ?? window, "blur", () => hold(false)),
+        on(
+          el,
+          "pointerdown",
+          (event) => {
+            if (event.button === 1 || (spaceHeld && event.button === 0)) {
+              event.stopImmediatePropagation()
+              api.pointerdown(event)
+            }
+          },
+          { capture: true }
+        ),
+      ]
+      return () => {
+        hold(false)
+        offs.forEach((off) => off())
+      }
     },
     /** The world element's `style`: one transform for every item, so panning lays nothing out. */
     style(state: State) {
@@ -529,5 +635,6 @@ export {
   createViewport,
   type Viewport,
   type ViewportOptions,
+  type ViewportPadding,
   type ViewportReason,
 }

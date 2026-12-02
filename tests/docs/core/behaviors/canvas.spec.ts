@@ -11,7 +11,7 @@ const lastLog = (example: Locator) =>
 
 test("every example renders without errors", async ({ page }) => {
   const { errors } = await openBehaviors(page, "canvas")
-  await expect(page.locator("[data-example]")).toHaveCount(6)
+  await expect(page.locator("[data-example]")).toHaveCount(7)
   expect(errors).toEqual([])
 })
 
@@ -106,7 +106,9 @@ test("viewport fit: Fit shows every sight, zoom stays in bounds, the arrows pan,
     expect(at.x + at.width).toBeLessThanOrEqual(box.x + box.width + 1)
   }
   for (let i = 0; i < 6; i++) {
-    await page.getByRole("button", { name: "Zoom out" }).click()
+    await page
+      .locator('[data-slot="map-action"][aria-label="Zoom out"]')
+      .click()
   }
   await expect(zoom).toHaveAttribute("data-zoom", "25%")
   await action("100%").click()
@@ -134,6 +136,64 @@ test("viewport fit: Fit shows every sight, zoom stays in bounds, the arrows pan,
       .locator("[data-ui-sdk-announcer]")
       .filter({ hasText: "Map at 125 percent" })
   ).toHaveCount(1)
+})
+
+test("viewport pan: a click on empty canvas clears the selection, a pan keeps it, and Space pans from a step", async ({
+  page,
+}) => {
+  await openBehaviors(page, "canvas")
+  const frame = page.getByLabel("Signup flow", { exact: true })
+  await frame.scrollIntoViewIfNeeded()
+  const world = frame.locator('[data-slot="journey-world"]')
+  const check = frame.getByRole("button", { name: "Check email" })
+  const form = frame.getByRole("button", { name: "Form sent" })
+  const box = (await frame.boundingBox())!
+  const empty = { x: box.x + 10, y: box.y + 150 }
+  await check.click()
+  await expect(check).toHaveAttribute("aria-pressed", "true")
+  await page.mouse.click(empty.x, empty.y)
+  await expect(check).toHaveAttribute("aria-pressed", "false")
+  await check.click()
+  await page.mouse.move(empty.x, empty.y)
+  await page.mouse.down()
+  await page.mouse.move(empty.x + 40, empty.y - 20, { steps: 8 })
+  await page.mouse.up()
+  await expect(world).toHaveAttribute(
+    "style",
+    /translate\(40px, ?-20px\) scale\(1\)/
+  )
+  await expect(check).toHaveAttribute("aria-pressed", "true")
+  await frame.focus()
+  await page.keyboard.down("Space")
+  await expect(frame).toHaveAttribute("data-panning", "")
+  const step = (await form.boundingBox())!
+  await page.mouse.move(step.x + 10, step.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(step.x + 40, step.y + 30, { steps: 8 })
+  await page.mouse.up()
+  await page.keyboard.up("Space")
+  await expect(frame).not.toHaveAttribute("data-panning")
+  await expect(world).toHaveAttribute(
+    "style",
+    /translate\(70px, ?0px\) scale\(1\)/
+  )
+  await expect(form).toHaveAttribute("aria-pressed", "false")
+})
+
+test("viewport pan: Fit keeps every step clear of the toolbar", async ({
+  page,
+}) => {
+  await openBehaviors(page, "canvas")
+  const frame = page.getByLabel("Signup flow", { exact: true })
+  await frame.scrollIntoViewIfNeeded()
+  await page.locator('[data-slot="journey-action"]', { hasText: "Fit" }).click()
+  const toolbar = (await page
+    .locator('[data-slot="journey-toolbar"]')
+    .boundingBox())!
+  for (const step of await frame.locator('[data-slot="journey-step"]').all()) {
+    const box = (await step.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(toolbar.y)
+  }
 })
 
 test("viewport points: a double-click drops a dot under the pointer at any zoom, and the page keeps the viewport", async ({

@@ -985,6 +985,7 @@
     [data-slot="build-log-jump"],
     [data-slot="mailbox-action"],
     [data-slot="board-reset"],
+    [data-slot="journey-action"],
     [data-slot="map-reset"],
     [data-slot="map-action"],
     [data-slot="marks-add"],

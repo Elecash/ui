@@ -425,9 +425,11 @@ function swallowNextClick(
     event.preventDefault()
     event.stopPropagation()
     doc.removeEventListener("click", swallow, true)
+    doc.removeEventListener("auxclick", swallow, true)
   }
   const forget = () => {
     doc.removeEventListener("click", swallow, true)
+    doc.removeEventListener("auxclick", swallow, true)
     doc.removeEventListener("pointerdown", press, true)
     doc.removeEventListener("pointerup", release, true)
     doc.removeEventListener("pointercancel", release, true)
@@ -435,6 +437,7 @@ function swallowNextClick(
   const press = (event: Event) => ours(event) && forget()
   const release = (event: Event) => ours(event) && view.setTimeout(forget)
   doc.addEventListener("click", swallow, true)
+  doc.addEventListener("auxclick", swallow, true)
   doc.addEventListener("pointerdown", press, true)
   if (!untilRelease) {
     return view.setTimeout(forget)

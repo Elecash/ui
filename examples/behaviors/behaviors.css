@@ -4235,6 +4235,67 @@
 
   /* ─── Behaviors: Viewport ─────────────────────────────────────────── */
 
+  [data-slot="journey"] {
+    position: relative;
+    width: 20rem;
+    max-width: 100%;
+  }
+
+  [data-slot="journey-frame"] {
+    box-sizing: border-box;
+    height: 224px;
+    border-radius: var(--radius-surface);
+    background-color: var(--surface-1);
+    background-image: radial-gradient(var(--line-faint) 1px, transparent 1px);
+    background-size: 16px 16px;
+    box-shadow: var(--shadow-1);
+
+    &[data-panning] {
+      cursor: grab;
+
+      & [data-slot="journey-step"] {
+        cursor: grab;
+      }
+    }
+  }
+
+  [data-slot="journey-step"] {
+    box-sizing: border-box;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--surface-1);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--shadow-drop);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    white-space: nowrap;
+
+    &[aria-pressed="true"] {
+      background: var(--tint);
+      box-shadow:
+        inset 0 0 0 2px var(--ink),
+        var(--shadow-drop);
+    }
+  }
+
+  /* Floats over the canvas, which is why Fit keeps its height clear. */
+  [data-slot="journey-toolbar"] {
+    position: absolute;
+    bottom: var(--space-2);
+    left: 50%;
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-control);
+    background: var(--surface-1);
+    box-shadow: var(--shadow-2);
+    translate: -50% 0;
+  }
+
   :is(
     [data-slot="board"]:has(> [data-slot="board-world"]),
     [data-slot="map"]:has(> [data-slot="map-pane"]),
