@@ -1350,8 +1350,14 @@ function defineRootElement<P extends Primitive>(
               }
               return this.#instance ? get(this.#instance.api) : undefined
             },
-            set(this: Owner, value: unknown) {
+            set(this: Owner, given: unknown) {
               wroteFromScript(this)
+              // A framework sets `value="a,b"` in a template as the property,
+              // so a list given as text reads as its attribute does.
+              const value =
+                typeof given === "string" && schema[name] === "list"
+                  ? parseAttribute("list", given)
+                  : given
               if (this.#instance && !this.#gone) {
                 this.#quietly(() => set(this.#instance!.api, value))
               } else {
