@@ -404,12 +404,15 @@ test("every popover prop appears in an example", () => {
       .filter((file) => file.isFile())
       .map((file) => readFileSync(path.join(root, folder, file.name), "utf8"))
       .join("\n")
-    // Callbacks are events in Vue (@open-change) and web components (openchange).
-    // A web component's controller is its `api` property.
+    // Callbacks are events in Vue (@open-change), web components (openchange)
+    // and Angular ((openChange)). A web component's controller is its `api`.
+    const event = (prop: string) =>
+      prop.replace(/^on(\w)/, (_, char: string) => char.toLowerCase())
     const spellings = (prop: string) => [
       prop,
       kebab(prop),
-      kebab(prop.replace(/^on(\w)/, (_, char: string) => char.toLowerCase())),
+      kebab(event(prop)),
+      `(${event(prop)})`,
       prop.replace(/^on/, "").toLowerCase(),
       ...(prop === "controller" ? [".api."] : []),
     ]
