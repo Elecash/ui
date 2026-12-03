@@ -37,6 +37,7 @@ Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plu
 ## Known and open (don't report again, check whether fixed)
 
 - **A closed Select or Combobox with composed items has no label for its value in server HTML.** Angular makes the items when their content renders, which a closed popup's hasn't. `items` or `itemToLabel` gives the server the label (`select.ssr.spec.ts`, `combobox.ssr.spec.ts` skip the check).
+- **A `uiToggle uiToolbarButton` element joins the toolbar twice**, as its toolbar item and as its toggle, so its server tab stop still follows the order of `imports`. After mount it's the toggle's. The fix is in core: a toggle inside a toolbar item should take that item's key.
 - **A Toolbar's server tab stop goes to the first item Angular makes**, so items in an `@for` lose it to one written after them. Hydration moves it to the first in the page (`toolbar.ssr.spec.ts` skips the check).
 - **`*uiAccordionPanel` and `*uiCollapsiblePanel` take no star object**, so `keepMounted` can't be set in the star form. The plain attribute form takes it.
 - **An output can't be written on a star part.** It lands on the element inside the template. The long form, `<ng-template uiComboboxCreate (create)="…">`, takes it.

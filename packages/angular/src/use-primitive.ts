@@ -299,6 +299,45 @@ const withoutSlot = (attrs: Attrs) => {
   return rest
 }
 
+// What the part that outranks the rest on an element last wrote. Where both
+// write an attribute, the element shows its value, as React's `render` gives
+// the part it names.
+const leading = new WeakMap<Node, Attrs>()
+
+const yielding = (host: Node, attrs: Attrs) => {
+  const lead = leading.get(host)
+  const rest = withoutSlot(attrs)
+  for (const name in rest) {
+    if (
+      name !== "tabindex" &&
+      lead?.[name] !== undefined &&
+      rest[name] !== undefined
+    ) {
+      rest[name] = lead[name]
+    }
+  }
+  return rest
+}
+
+// A tab index goes to the leading part that roves, if any does, so a toolbar
+// button's tab stop wins over the `0` a menu trigger gives a non-native element.
+const rovingRanks = new WeakMap<Node, number[]>()
+const tabStops = new WeakMap<Node, string>()
+
+function tabStopOf(host: Node, rank: number, roving: boolean, attrs: Attrs) {
+  const tabindex = attrs["tabindex"]
+  const rovers = rovingRanks.get(host) ?? []
+  const keeps = rovers.length
+    ? roving && rank <= Math.min(...rovers)
+    : !outranked(host, rank)
+  if (keeps && tabindex !== undefined) {
+    tabStops.set(host, tabindex)
+  }
+  return keeps || tabindex === undefined
+    ? tabindex
+    : (tabStops.get(host) ?? tabindex)
+}
+
 const SAFE_URL = /^(?!javascript:)(?:[a-z\d+.-]+:|[^&:/?#]*(?:[/?#]|$))/i
 
 // Core writes an `href` itself, so it gets the check Angular gives an `[href]`
@@ -373,11 +412,15 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
   { joined, portal, viewport, header, shared }: PartOptions,
   plain?: Plain,
   unsettled?: StateOf<P, S>,
-  rank = 0
+  rank = 0,
+  roving = false
 ) {
   const host =
     inject<ElementRef<HTMLElement | Comment>>(ElementRef).nativeElement
   slotRanks.set(host, [...(slotRanks.get(host) ?? []), rank])
+  if (roving) {
+    rovingRanks.set(host, [...(rovingRanks.get(host) ?? []), rank])
+  }
   const template = inject(TemplateRef, { optional: true })
   if (!template && host.nodeType !== 1) {
     throw new Error(
@@ -603,7 +646,15 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
         : partAttrs(current),
       sanitizer
     )
-    const attrs = outranked(host, rank) ? withoutSlot(merged) : merged
+    const yields = outranked(host, rank)
+    const shared = (slotRanks.get(host)?.length ?? 0) > 1
+    if (!yields && shared) {
+      leading.set(host, merged)
+    }
+    const kept = yields ? yielding(host, merged) : merged
+    const attrs = shared
+      ? { ...kept, tabindex: tabStopOf(host, rank, roving, merged) }
+      : kept
     if (present) {
       if (
         attrs["hidden"] === undefined &&
@@ -811,6 +862,10 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     }
     const ranks = slotRanks.get(host) ?? []
     ranks.splice(ranks.indexOf(rank), 1)
+    if (roving) {
+      const rovers = rovingRanks.get(host) ?? []
+      rovers.splice(rovers.indexOf(rank), 1)
+    }
     const el = untracked(element)
     if (el) {
       releaseAttrs(el, channel)
@@ -864,13 +919,14 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
 }
 
 // `usePart` for a part that gives its `data-slot` to the other parts on its
-// element that rank lower.
+// element that rank lower. A `roving` part's tab index moves with arrow keys.
 function useRankedPart<P extends Primitive, S extends SlotName<P>>(
   owner: PrimitiveHandle<P>,
   slot: S,
   props: () => PropsOf<P, S> = () => ({}) as PropsOf<P, S>,
   options: PartOptions = {},
-  rank = 0
+  rank = 0,
+  roving = false
 ) {
   const { element, present, state } = bindPart(
     () => owner,
@@ -879,7 +935,8 @@ function useRankedPart<P extends Primitive, S extends SlotName<P>>(
     options,
     undefined,
     {} as StateOf<P, S>,
-    rank
+    rank,
+    roving
   )
   return { element, present, state: state as Signal<StateOf<P, S>> }
 }
