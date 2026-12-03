@@ -341,6 +341,9 @@ class ComboboxTrigger {
 
   constructor() {
     useFeature(this.#combobox, comboboxTrigger)
+    // An input in the popup is made and destroyed with it, so the hidden
+    // form inputs go after the trigger when it comes first.
+    useOwedFormInputs(this.#combobox)
   }
 }
 
