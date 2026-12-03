@@ -13,7 +13,7 @@ import { useId, usePart, usePrimitive } from "./use-primitive.ts"
  * and `cancel()` to keep the current one.
  * @experimental
  */
-type TabsValueChange<Value extends string = string> = Change<
+type TabsValueChange<Value extends string | number = string> = Change<
   Value | null,
   TabsValueChangeReason
 >
@@ -23,7 +23,7 @@ type TabsValueChange<Value extends string = string> = Change<
  * @experimental
  */
 @Directive({ selector: "[uiTabs]", exportAs: "uiTabs" })
-class Tabs<Value extends string = string> {
+class Tabs<Value extends string | number = string> {
   /** The selected tab's value. Bind it with `[(value)]` to control the tabs. `null` selects nothing. */
   readonly value = input<Value | null>()
   /** The tab selected at first, when uncontrolled. Defaults to the first enabled tab. */
@@ -43,9 +43,10 @@ class Tabs<Value extends string = string> {
   /** Runs before the value changes, with the reason and `cancel()`. */
   readonly beforeValueChange = output<TabsValueChange<Value>>()
 
+  // The primitive is typed for text, and keys a number by its digits.
   readonly handle = usePrimitive(tabs, () => ({
-    value: this.value(),
-    defaultValue: this.defaultValue(),
+    value: this.value() as string | null | undefined,
+    defaultValue: this.defaultValue() as string | null | undefined,
     orientation: this.orientation(),
     activation: this.activation(),
     loop: this.loop(),
@@ -74,7 +75,7 @@ class TabsList {
 @Directive({ selector: "[uiTabsTab]", exportAs: "uiTabsTab" })
 class TabsTab {
   /** What this tab selects: the `value` of its panel. */
-  readonly value = input.required<string>()
+  readonly value = input.required<string | number>()
   /** Whether the tab can be selected. */
   readonly disabled = input(undefined, { transform: optionalBoolean })
   /** The tab's state, as a signal. */
@@ -124,16 +125,16 @@ class TabsIndicator {
 @Directive({ selector: "[uiTabsPanel]", exportAs: "uiTabsPanel" })
 class TabsPanel {
   /** The `value` of the tab that shows this panel. */
-  readonly value = input<string>()
+  readonly value = input<string | number>()
   /** The same value, from the `*uiTabsPanel="'account'"` form. */
-  readonly uiTabsPanel = input<string | "">()
+  readonly uiTabsPanel = input<string | number>()
   /** Keeps the panel in the page while its tab isn't selected. */
   readonly keepMounted = input(undefined, { transform: optionalBoolean })
   /** Keeps the panel in the page, where find-in-page can reach it. */
   readonly hiddenUntilFound = input(undefined, { transform: optionalBoolean })
   /** The panel's state, as a signal. */
   readonly state = usePart(inject(Tabs).handle, "panel", () => ({
-    value: this.value() ?? (this.uiTabsPanel() as string),
+    value: this.value() ?? this.uiTabsPanel()!,
     keepMounted: this.keepMounted(),
     hiddenUntilFound: this.hiddenUntilFound(),
   })).state

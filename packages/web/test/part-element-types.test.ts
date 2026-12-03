@@ -22,7 +22,7 @@ test("a tab's `disabled` is a typed boolean that reflects", () => {
   document.body.innerHTML = `<ui-tabs><ui-tabs-list><ui-tabs-tab value="a"><button>A</button></ui-tabs-tab></ui-tabs-list></ui-tabs>`
   const tab = document.querySelector("ui-tabs-tab")!
   expectTypeOf(tab.disabled).toEqualTypeOf<boolean>()
-  expectTypeOf(tab.value).toEqualTypeOf<string | undefined>()
+  expectTypeOf(tab.value).toEqualTypeOf<string | number | undefined>()
   tab.disabled = true
   expect(tab.hasAttribute("disabled")).toBe(true)
 })

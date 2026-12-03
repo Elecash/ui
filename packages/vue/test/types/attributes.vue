@@ -30,8 +30,9 @@ function onClick(event: MouseEvent) {
   <Tabs data-foo="1">
     <TabsList aria-label="Sections">
       <TabsTab value="a" data-foo="1" @click="onClick" />
-      <!-- @vue-expect-error The tab's own `value` is a string, not the button's. -->
       <TabsTab :value="1" />
+      <!-- @vue-expect-error The tab's own `value` is text or a number, not the button's. -->
+      <TabsTab :value="['a']" />
     </TabsList>
   </Tabs>
   <Tooltip>

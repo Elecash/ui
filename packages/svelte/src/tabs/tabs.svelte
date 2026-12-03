@@ -3,7 +3,7 @@
 Layered sections of content, one shown at a time.
 @stable
 -->
-<script lang="ts" generics="T extends string = string">
+<script lang="ts" generics="T extends string | number = string">
   import type { ChangeDetails } from "@ui-sdk/core"
   import {
     tabs as tabsPrimitive,
@@ -54,12 +54,13 @@ Layered sections of content, one shown at a time.
   } = $props()
 
   const id = $props.id()
+  // The primitive is typed for text, and keys a number by its digits.
   const tabs = usePrimitive(tabsPrimitive, () => ({
     id,
     get value() {
-      return value
+      return value as string | null | undefined
     },
-    defaultValue,
+    defaultValue: defaultValue as string | null | undefined,
     orientation,
     activation,
     loop,

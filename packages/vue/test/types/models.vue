@@ -19,6 +19,7 @@ const checked = ref<boolean | "indeterminate">(false)
 const level = ref(50)
 const range = ref([20, 80])
 const tab = ref<string | null>("account")
+const step = ref<number | null>(1)
 </script>
 
 <template>
@@ -32,6 +33,7 @@ const tab = ref<string | null>("account")
   <Slider v-model="level" />
   <Slider v-model="range" />
   <Tabs v-model="tab" />
+  <Tabs v-model="step" />
   <Accordion v-model="names" />
   <ToggleGroup v-model="names" />
 </template>

@@ -71,7 +71,7 @@ type TabsChangeOptions = ChangeOptions<TabsValueChangeReason>
  * elsewhere on the page, the URL or a test. Pass it as the `controller` option.
  * @stable
  */
-function createTabsController<T extends string = string>() {
+function createTabsController<T extends string | number = string>() {
   return createController<{
     /** The selected tab's value, or null when nothing is selected. */
     getValue: () => T | null
@@ -89,7 +89,7 @@ function createTabsController<T extends string = string>() {
  * option.
  * @stable
  */
-type TabsController<T extends string = string> = ReturnType<
+type TabsController<T extends string | number = string> = ReturnType<
   typeof createTabsController<T>
 >
 
@@ -108,7 +108,7 @@ type TabsDirection = Direction
  * The options `tabs` takes. A component takes them as props on its root.
  * @stable
  */
-type TabsOptions<T extends string = string> = {
+type TabsOptions<T extends string | number = string> = {
   /** The selected tab's value. Pass it to control the tabs. `null` selects nothing. */
   value?: T | null
   /** The tab selected at first, when uncontrolled. Defaults to the first enabled tab, which never calls `onValueChange`. */
@@ -144,15 +144,15 @@ type TabsOptions<T extends string = string> = {
 } & PrimitiveOptions
 
 type TabProps = {
-  /** Identifies the tab and pairs it with the panel of the same value. */
-  value: string
+  /** Identifies the tab and pairs it with the panel of the same value. A number and the same digits as text are the same tab. */
+  value: string | number
   /** Keeps the tab focusable but stops it from being selected, as the tabs pattern asks. */
   disabled?: boolean
 }
 
 type PanelProps = {
   /** The value of the tab this panel belongs to. */
-  value: string
+  value: string | number
   /**
    * Whether the panel stays in the page, hidden, while its tab isn't selected.
    * @defaultValue false
@@ -178,7 +178,7 @@ type TabsPanelProps = PanelProps
  * class names.
  * @stable
  */
-type TabsState<T extends string = string> = {
+type TabsState<T extends string | number = string> = {
   /** The selected tab's value. */
   value: T | null
   /** The tabs' `orientation` option, or `"horizontal"` when it's unset or invalid. */
@@ -302,7 +302,27 @@ function tabsApiBody(
   context: PrimitiveContext<TabsOptions, TabsStore, string>
 ) {
   const { id, store, options, element, props } = context
-  const change = createChange(context)
+  // The store keeps the selected tab's key, and the app hears the value that
+  // tab was given, which may be a number: its `T`, text in this file's types.
+  const valueOf = (key: string | null) =>
+    key === null
+      ? null
+      : ((props<TabProps>("tab", key)?.value ?? key) as string)
+  const change = createChange({
+    ...context,
+    options: () => {
+      const given = options()
+      return {
+        ...given,
+        onValueChange:
+          given.onValueChange &&
+          ((
+            key: string | null,
+            details: ChangeDetails<TabsValueChangeReason>
+          ) => given.onValueChange!(valueOf(key), details)),
+      }
+    },
+  })
   const panels = new Set<string>()
   // Selections made after mount animate. The first paint never does.
   let changed = false
@@ -310,7 +330,7 @@ function tabsApiBody(
   let checked = false
   // The default's tab can bind after the others, like inside Suspense, so the
   // first tab stands in until it does, unless someone picks another.
-  let awaited = options().defaultValue ?? null
+  let awaited = keyOf(options().defaultValue)
   let standIn: string | null = null
   // The tab an agent's change asked for last. Nobody typed there before it
   // came, so the agent leaving it keeps nothing.
@@ -550,9 +570,10 @@ function tabsApiBody(
   // Selects a tab. Disabled tabs never select. Reads the props the tab last
   // rendered with, which it has before its element binds.
   function select(
-    value: string | null,
+    given: string | number | null,
     { reason = "imperative", event }: TabsChangeOptions = {}
   ) {
+    const value = keyOf(given)
     if (
       value !== null &&
       (props("tab", value) as TabProps | undefined)?.disabled
@@ -583,7 +604,7 @@ function tabsApiBody(
   }
 
   const api = {
-    getValue: () => store.get().value,
+    getValue: () => valueOf(store.get().value),
     setValue: select,
     select,
     // Moves focus to the tab that holds the tab stop, the selected one unless it left.
@@ -704,11 +725,17 @@ const rendered = (el: HTMLElement) =>
 const findable = (state: TabsStore, props: PanelProps) =>
   props.hiddenUntilFound ?? state.hiddenUntilFound
 
+const keyOf = (value: string | number | null | undefined) =>
+  value == null ? null : String(value)
+
+// An attribute gives text. A renderer's prop also takes a number.
+const valueAttribute = (attribute: string | null) => attribute ?? undefined
+
 const tabsPrimitive = /* @__PURE__ */ definePrimitive({
   name: "tabs",
   options: {
-    value: "string",
-    defaultValue: "string",
+    value: valueAttribute,
+    defaultValue: valueAttribute,
     onValueChange: "callback",
     orientation: "string",
     activation: "string",
@@ -717,7 +744,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
     controller: "value",
   },
   state: (options: TabsOptions): TabsStore => ({
-    value: options.defaultValue ?? null,
+    value: keyOf(options.defaultValue),
     orientation: orientationOf(options.orientation, "horizontal"),
     hiddenUntilFound: options.hiddenUntilFound ?? false,
     direction: "none",
@@ -731,13 +758,13 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
   sync: (options) => ({
     orientation: orientationOf(options.orientation, "horizontal"),
     hiddenUntilFound: options.hiddenUntilFound ?? false,
-    ...(options.value === undefined ? {} : { value: options.value }),
+    ...(options.value === undefined ? {} : { value: keyOf(options.value) }),
   }),
   api: tabsApi,
   slots: (slot) => ({
     root: slot<{}, TabsState>({
       state: (state, { api }) => ({
-        value: state.value,
+        value: api.getValue(),
         orientation: api.internal.orientation(),
         direction: state.direction,
       }),
@@ -773,7 +800,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
     tab: slot<TabProps, TabsTabState>({
       role: "tab",
       focus: "roving",
-      props: { value: "string", disabled: "boolean" },
+      props: { value: valueAttribute, disabled: "boolean" },
       // Until there's a stop, the selected tab holds it, or with nothing
       // selected, the first enabled one claims it: those hear a change to null.
       // Tabs never read which panels are exiting, which changes on every
@@ -895,7 +922,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
     panel: slot<PanelProps, TabsPanelState>({
       role: "tabpanel",
       props: {
-        value: "string",
+        value: valueAttribute,
         keepMounted: "boolean",
         hiddenUntilFound: "boolean",
       },
