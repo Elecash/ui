@@ -227,7 +227,7 @@ Use `v-model:value` to own the selected tab. [State and Events](../state-and-eve
 
 `@value-change` receives the new value and a [reason](#reasons), such as `item-press`, `list-navigation`, or `imperative`. It does not run for the initial selection. A [controller](../controllers) lets another control select a tab too.
 
-A `value` is text or a number, like a step's index, and the change hears it as the tab was given it. A number and the same digits as text name the same tab.
+A `value` is text or a number, like a step's index. `v-model`, `@value-change` and the controller give back the value the tab was given, so type them as `number | null` for tabs valued with numbers. A number and the same digits as text name the same tab.
 
 <ComponentExample
   name="tabs/controlled"

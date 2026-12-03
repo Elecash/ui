@@ -230,6 +230,8 @@ Read and set the element’s `value` property, or call its `api.select(value)` m
 
 `valuechange` receives the new value and a [reason](#reasons), such as `item-press`, `list-navigation`, or `imperative`, in `event.detail`. It does not fire for the initial selection. The element’s [`api`](#controller) lets another control select a tab too.
 
+A `value` is text. A number set on `value` selects the tab with the same digits, and reads back as text.
+
 <ComponentExample
   name="tabs/controlled"
   caption="Choose Drafts, then press Show Sent Mail. The console logs each new value with its reason."

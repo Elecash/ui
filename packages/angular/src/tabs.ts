@@ -1,7 +1,8 @@
-import { Directive, inject, input, output } from "@angular/core"
+import { Directive, inject, input, output, type Signal } from "@angular/core"
 import {
   tabs,
   type TabsController,
+  type TabsState,
   type TabsValueChangeReason,
 } from "@ui-sdk/core/tabs"
 import { optionalBoolean } from "./inputs.ts"
@@ -37,7 +38,7 @@ class Tabs<Value extends string | number = string> {
   /** Keeps unselected panels in the page, where find-in-page can reach them. */
   readonly hiddenUntilFound = input(undefined, { transform: optionalBoolean })
   /** Drives the tabs from outside, made with `createTabsController()`. */
-  readonly controller = input<TabsController>()
+  readonly controller = input<TabsController<Value>>()
   /** The new value, after a change that wasn't canceled. */
   readonly valueChange = output<Value | null>()
   /** Runs before the value changes, with the reason and `cancel()`. */
@@ -51,11 +52,13 @@ class Tabs<Value extends string | number = string> {
     activation: this.activation(),
     loop: this.loop(),
     hiddenUntilFound: this.hiddenUntilFound(),
-    controller: this.controller(),
+    controller: this.controller() as TabsController | undefined,
     onValueChange: emitTypedChange(this.beforeValueChange, this.valueChange),
   }))
   /** The tabs' state, as a signal. */
-  readonly state = usePart(this.handle, "root").state
+  readonly state = usePart(this.handle, "root").state as Signal<
+    TabsState<Value>
+  >
 }
 
 /**

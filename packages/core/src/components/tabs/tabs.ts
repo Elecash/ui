@@ -248,7 +248,10 @@ type TabsIndicatorState = {
 }
 
 type TabsStore = {
+  // The selected tab's key, and the value the app or the tab gave for it,
+  // which may be a number.
   value: string | null
+  given: string | number | null
   // Kept in state, not read from options, so changing it renders the parts again.
   orientation: TabsOrientation
   hiddenUntilFound: boolean
@@ -302,12 +305,25 @@ function tabsApiBody(
   context: PrimitiveContext<TabsOptions, TabsStore, string>
 ) {
   const { id, store, options, element, props } = context
+  // Numbers the app named tabs by, for a tab that isn't rendered: selected
+  // before it mounts, or gone since.
+  const numbers = new Map<string, number>()
   // The store keeps the selected tab's key, and the app hears the value that
   // tab was given, which may be a number: its `T`, text in this file's types.
-  const valueOf = (key: string | null) =>
-    key === null
-      ? null
-      : ((props<TabProps>("tab", key)?.value ?? key) as string)
+  function valueOf(key: string | null) {
+    if (key === null) {
+      return null
+    }
+    const { value, defaultValue } = options()
+    const given = [props<TabProps>("tab", key)?.value, value, defaultValue]
+    const known = given.find(
+      (candidate) => candidate != null && keyOf(candidate) === key
+    )
+    if (typeof known === "number") {
+      numbers.set(key, known)
+    }
+    return (known ?? numbers.get(key) ?? key) as string
+  }
   const change = createChange({
     ...context,
     options: () => {
@@ -555,7 +571,10 @@ function tabsApiBody(
       awaited = null
     }
     changed = true
-    store.set(selecting({ ...state, value: from }, state.value))
+    store.set({
+      ...selecting({ ...state, value: from }, state.value),
+      given: valueOf(state.value),
+    })
     roving.check()
     reveal(state.value)
   })
@@ -574,6 +593,9 @@ function tabsApiBody(
     { reason = "imperative", event }: TabsChangeOptions = {}
   ) {
     const value = keyOf(given)
+    if (typeof given === "number") {
+      numbers.set(String(given), given)
+    }
     if (
       value !== null &&
       (props("tab", value) as TabProps | undefined)?.disabled
@@ -745,6 +767,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
   },
   state: (options: TabsOptions): TabsStore => ({
     value: keyOf(options.defaultValue),
+    given: options.defaultValue ?? null,
     orientation: orientationOf(options.orientation, "horizontal"),
     hiddenUntilFound: options.hiddenUntilFound ?? false,
     direction: "none",
@@ -758,13 +781,16 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
   sync: (options) => ({
     orientation: orientationOf(options.orientation, "horizontal"),
     hiddenUntilFound: options.hiddenUntilFound ?? false,
-    ...(options.value === undefined ? {} : { value: keyOf(options.value) }),
+    ...(options.value === undefined
+      ? {}
+      : { value: keyOf(options.value), given: options.value }),
   }),
   api: tabsApi,
   slots: (slot) => ({
     root: slot<{}, TabsState>({
       state: (state, { api }) => ({
-        value: api.getValue(),
+        // The app's `T`, which is text in this file's types.
+        value: state.given as string | null,
         orientation: api.internal.orientation(),
         direction: state.direction,
       }),
@@ -807,6 +833,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
       // switch, and point only at their own panel.
       selects: selects({
         value: ({ key }) => [key, null],
+        given: [],
         stop: ({ key }) => [key, null],
         exiting: [],
         kept: [],
@@ -931,6 +958,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
       // The one showing through the claim hears a change to or from null.
       selects: selects({
         value: ({ key }) => [key, null],
+        given: [],
         stop: [],
         exiting: ({ key }) => [key],
         kept: ({ key }) => [key],

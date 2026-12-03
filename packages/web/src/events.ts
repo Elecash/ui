@@ -453,6 +453,9 @@ type PartEvents<P extends Primitive, S extends SlotName<P>> = {
 // `action` attribute, which fires `action` itself (see `action.ts`).
 type ActionEvents = { action: CustomEvent<UiActionDetail> }
 
+// A tab's or a panel's `value`, which an attribute holds as text whatever is written to it.
+type TextValue = { value: string | undefined }
+
 /**
  * The element of a primitive's part, like `<ui-tabs-tab>` for the tabs'
  * `tab` slot, with its props as properties (see `PartProperties`) and typed
@@ -2763,14 +2766,16 @@ declare global {
       "followHover"
     >
     "ui-tabs-list": UiPartElement<typeof tabs, "list">
-    "ui-tabs-tab": UiPartElement<typeof tabs, "tab", "value" | "disabled">
+    "ui-tabs-tab": UiPartElement<typeof tabs, "tab", "value" | "disabled"> &
+      TextValue
     "ui-tabs-tab-icon": UiPartElement<typeof tabs, "tab-icon", "mirror">
     "ui-tabs-indicator": UiPartElement<typeof tabs, "indicator", "followHover">
     "ui-tabs-panel": UiPartElement<
       typeof tabs,
       "panel",
       "value" | "keepMounted" | "hiddenUntilFound"
-    >
+    > &
+      TextValue
     "ui-toggle-icon": UiPartElement<typeof toggle, "icon", "mirror">
     "ui-token-input-editor": UiPartElement<
       typeof tokenInput,

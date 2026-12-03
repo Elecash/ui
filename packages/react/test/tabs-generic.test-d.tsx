@@ -1,4 +1,4 @@
-import { Tabs, TabsTab } from "../src/tabs"
+import { createTabsController, Tabs, TabsTab } from "../src/tabs"
 
 // `T` comes from `value`, and reaches `onValueChange` and the root's state.
 ;<Tabs
@@ -27,6 +27,12 @@ import { Tabs, TabsTab } from "../src/tabs"
 >
   <TabsTab value={1}>Account</TabsTab>
 </Tabs>
+// A number controller makes `T` a number too, and reaches the root's state.
+;<Tabs
+  controller={createTabsController<number>()}
+  onValueChange={(value) => void (value satisfies number | null)}
+  className={(state) => (state.value === 1 ? "on" : "off")}
+/>
 // Without a value, it's any string.
 ;<Tabs onValueChange={(value) => value?.toUpperCase()} />
 // @ts-expect-error `loop` is a boolean.

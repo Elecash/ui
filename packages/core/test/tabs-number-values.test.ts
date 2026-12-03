@@ -49,6 +49,24 @@ test("a controlled number value selects its tab, and a change asks with a number
   expect(attrs(tab(2))["aria-selected"]).toBe("true")
 })
 
+test("the root's state and the controller give numbers before any tab has rendered, as on the server", () => {
+  const controller = createTabsController<number>()
+  const instance = kept(numbered({ id: "t", defaultValue: 2, controller }))
+  expect(partState(instance.part("root")).value).toBe(2)
+  expect(controller.getValue()).toBe(2)
+  const controlled = numbered({ id: "c", value: 5 })
+  expect(partState(controlled.part("root")).value).toBe(5)
+})
+
+test("selecting by number a tab that hasn't rendered asks with that number", () => {
+  const onValueChange = vi.fn()
+  const controller = createTabsController<number>()
+  kept(numbered({ id: "t", defaultValue: 1, onValueChange, controller }))
+  controller.select(3)
+  expect(onValueChange).toHaveBeenLastCalledWith(3, expect.anything())
+  expect(controller.getValue()).toBe(3)
+})
+
 test("a number and the same digits as text are the same tab", () => {
   const instance = kept(tabs({ id: "t", defaultValue: "2" }))
   const tab = instance.part("tab", { value: 2 } as unknown as { value: string })
