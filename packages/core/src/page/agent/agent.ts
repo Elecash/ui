@@ -1257,7 +1257,10 @@ function createAgent(
         return kind === needle || kind.endsWith(`-${needle}`)
       }),
     ]
-    for (const near of tiers) {
+    for (const matched of tiers) {
+      // A tooltip, open or closed, doesn't make its trigger's label ambiguous.
+      const kept = matched.filter((found) => !tooltipOnTrigger(found, matched))
+      const near = kept.length ? kept : matched
       if (near.length === 1) {
         return near[0]
       }
@@ -3685,16 +3688,13 @@ function createAgent(
     return capped(apart(found), left.size)
   }
 
-  // A closed tooltip on a listed component says what that component's label
-  // or description already says, so the snapshot leaves it out.
-  const echoesTrigger = (
+  // A tooltip on a listed component says what that component's label or
+  // description already says.
+  const tooltipOnTrigger = (
     item: ReturnType<typeof scan>[number],
     found: ReturnType<typeof scan>
   ) => {
-    if (
-      item.entry.component !== "tooltip" ||
-      (item.instance.get() as { open?: boolean }).open
-    ) {
+    if (item.entry.component !== "tooltip") {
       return false
     }
     const trigger = item.parts.find((part) => part.slot === "trigger")?.el
@@ -3709,6 +3709,14 @@ function createAgent(
       )
     )
   }
+
+  // Closed, the snapshot leaves it out.
+  const echoesTrigger = (
+    item: ReturnType<typeof scan>[number],
+    found: ReturnType<typeof scan>
+  ) =>
+    !(item.instance.get() as { open?: boolean }).open &&
+    tooltipOnTrigger(item, found)
 
   // One `act` or `query` at a time, in the order they were called. While a
   // step waits on `allow`, like a confirm the person must answer, another
