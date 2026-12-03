@@ -597,9 +597,11 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       applyAttrs(el, attrs, channel)
       // A bare `disabled` in the template stays on the element, where it
       // would take a part that's disabled but focusable out of the tab order.
+      // A part that's only blocked, like a Close, leaves the app's alone.
       if (
         attrs["aria-disabled"] === "true" &&
-        attrs["disabled"] === undefined
+        attrs["disabled"] === undefined &&
+        (partState(current) as { disabled?: boolean }).disabled === true
       ) {
         el.removeAttribute("disabled")
       }
