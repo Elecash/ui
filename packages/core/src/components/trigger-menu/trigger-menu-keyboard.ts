@@ -54,6 +54,10 @@ function createTriggerMenuKeyboard({
     switch (event.key) {
       case "Enter":
         if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
+          // An editor's Ctrl or Cmd+Enter submit waits until the menu closes.
+          if (open && !event.shiftKey && !event.altKey) {
+            event.preventDefault()
+          }
           return
         }
         // An open menu's Enter wins over the editor's, like a prompt's submit.
