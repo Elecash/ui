@@ -265,6 +265,52 @@ const sameRows = (a: readonly TreeReorderRow[], b: readonly TreeReorderRow[]) =>
   a.length === b.length &&
   a.every((row, i) => row.key === b[i].key && row.depth === b[i].depth)
 
+// Where the item at `rows[index]` goes among `rest`, the owner's new rows
+// without it: after the nearest sibling still under the same parent, else
+// first under that parent. Undefined when the parent is gone.
+function anchorIn(
+  rows: readonly TreeReorderRow[],
+  index: number,
+  rest: readonly TreeReorderRow[]
+) {
+  const depth = rows[index].depth
+  const { parent } = placeOf(rows, index)
+  const parentKey = parent === undefined ? null : rows[parent].key
+  const sibling = (key: string) => {
+    const at = rest.findIndex((row) => row.key === key)
+    if (at < 0) {
+      return -1
+    }
+    const found = placeOf(rest, at).parent
+    return (found === undefined ? null : rest[found].key) === parentKey
+      ? at
+      : -1
+  }
+  for (let i = index - 1; i >= 0 && rows[i].depth >= depth; i--) {
+    const at = rows[i].depth === depth ? sibling(rows[i].key) : -1
+    if (at >= 0) {
+      return {
+        before: rest[subtreeEnd(rest, at)]?.key ?? null,
+        depth: rest[at].depth,
+      }
+    }
+  }
+  for (let i = index + 1; i < rows.length && rows[i].depth >= depth; i++) {
+    const at = rows[i].depth === depth ? sibling(rows[i].key) : -1
+    if (at >= 0) {
+      return { before: rest[at].key, depth: rest[at].depth }
+    }
+  }
+  if (parentKey === null) {
+    return { before: rest[0]?.key ?? null, depth: 0 }
+  }
+  const at = rest.findIndex((row) => row.key === parentKey)
+  if (at < 0) {
+    return undefined
+  }
+  return { before: rest[at + 1]?.key ?? null, depth: rest[at].depth + 1 }
+}
+
 /**
  * Lets users reorder and nest a tree's rows by dragging them and with the
  * keyboard. Render the rows from `rows(state)`, each indented by its depth,
@@ -314,19 +360,26 @@ function createTreeReorder<State extends object>(
       }
       const present = new Set(now.map((row) => row.key))
       const at = current.rows.findIndex((row) => row.key === current.key)
-      const before = current.rows
-        .slice(at)
-        .find(
-          (row) =>
-            present.has(row.key) &&
-            !current.keys.includes(row.key) &&
-            !keys.includes(row.key)
-        )
+      const rest = now.filter((row) => !keys.includes(row.key))
+      // Under the same parent, after the same sibling, wherever the owner
+      // moved them. The row that came next is only the fallback.
+      const anchor = anchorIn(current.rows, at, rest) ?? {
+        before:
+          current.rows
+            .slice(at)
+            .find(
+              (row) =>
+                present.has(row.key) &&
+                !current.keys.includes(row.key) &&
+                !keys.includes(row.key)
+            )?.key ?? null,
+        depth: current.rows[at].depth,
+      }
       const rows = placedRows(
         now,
         current.key,
-        before?.key ?? null,
-        current.rows[at].depth,
+        anchor.before,
+        anchor.depth,
         options.maxDepth?.()
       )
       return { ...current, keys, rows }

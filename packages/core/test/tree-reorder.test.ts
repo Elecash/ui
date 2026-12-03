@@ -488,6 +488,67 @@ todo
     )
   })
 
+  test("a held row stays under its parent when the owner moves that parent", () => {
+    const outline = rows(`
+intro
+  welcome
+plans
+  budget
+  schedule
+next
+`)
+    const onRowsChange = vi.fn()
+    const { instance, els, press, shown } = render({
+      rows: outline,
+      defaultRows: outline,
+      onRowsChange,
+    })
+    els.get("budget")!.focus()
+    press(" ")
+    press("ArrowDown")
+    expect(shown()).toContain("plans\n  schedule\n  budget")
+    const next = rows(`
+plans
+  budget
+  schedule
+intro
+  welcome
+next
+`)
+    instance.setOptions({ rows: next, defaultRows: outline, onRowsChange })
+    expect(shown()).toContain("plans\n  schedule\n  budget\nintro")
+    press(" ")
+    expect(onRowsChange.mock.calls[0][1]).toMatchObject({
+      key: "budget",
+      parent: "plans",
+    })
+  })
+
+  test("a held row keeps its place when the owner deletes the sibling before it", () => {
+    const outline = rows(`
+a
+b
+c
+d
+`)
+    const { instance, els, press, shown } = render({
+      rows: outline,
+      defaultRows: outline,
+    })
+    els.get("d")!.focus()
+    press(" ")
+    press("ArrowUp")
+    instance.setOptions({
+      rows: rows(`
+a
+c
+d
+`),
+      defaultRows: outline,
+    })
+    expect(shown()).toContain("a\nd\nc")
+  })
+
   test("a row the owner deletes ends the move", () => {
     const onRowsChange = vi.fn()
     const { instance } = render({
