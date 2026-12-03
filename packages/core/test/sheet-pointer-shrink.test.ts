@@ -79,6 +79,18 @@ test("a resting sheet whose content grows still slides to its new size", () => {
   expect(animations).toHaveLength(1)
 })
 
+test("a resting sheet that transitions its own size follows it without sliding", () => {
+  const { sheet, seen } = setup()
+  driver!.open("content", false)
+  sheet.getAnimations = () =>
+    [{ transitionProperty: "height" }] as unknown as Animation[]
+  seen.size = 600
+  driver!.relayout(false)
+  expect(animations).toEqual([])
+  expect(sheet.style.translate).toBe("0 0px")
+  expect(seen.frames.at(-1)).toBe(600)
+})
+
 test("a resting sheet whose snap point goes as its content shrinks settles on the one left", () => {
   const { sheet, seen } = setup()
   driver!.open("half", false)
