@@ -33,6 +33,7 @@ import {
   shortcutOf,
 } from "../../foundation/shortcuts/shortcut-slot"
 import { shortcuts } from "../../foundation/shortcuts/shortcuts"
+import { runsShortcut } from "../../foundation/shortcuts/create-shortcuts"
 import {
   changeSource,
   createChange,
@@ -292,6 +293,14 @@ function commandApiBody(
     const { value, query, pages } = store.get()
     switch (event.key) {
       case "Enter": {
+        // A modified Enter that a shortcut claims is left to it. Otherwise it
+        // runs the command, whose `onSelect` reads the modifiers.
+        if (
+          (event.ctrlKey || event.metaKey || event.altKey) &&
+          runsShortcut(shortcuts, event)
+        ) {
+          return
+        }
         if (value === null) {
           // The search isn't form data, so Enter never submits a form around it.
           if (!isComposing(event)) {

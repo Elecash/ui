@@ -93,6 +93,9 @@ type Entry = {
   id: number
 }
 
+// Each set's matching, for core's components, kept off the public `Shortcuts`.
+const claimants = new WeakMap<object, (event: KeyboardEvent) => boolean>()
+
 const keysOf = (entry: Entry) =>
   (typeof entry.keys === "function" ? entry.keys() : entry.keys) || undefined
 
@@ -148,9 +151,9 @@ function createShortcuts() {
     return isShortcutAllowed(order, blocking) ? order : null
   }
 
-  function onKeydown(event: KeyboardEvent) {
+  function shortcutFor(event: KeyboardEvent) {
     if (event.defaultPrevented || isComposing(event)) {
-      return
+      return undefined
     }
     // Read only once some keys match, so typing that matches nothing allocates nothing.
     let context: { typing: boolean; blocking: number | undefined } | undefined
@@ -191,10 +194,17 @@ function createShortcuts() {
       (event.repeat && !best.entry.options.repeat) ||
       (event.key === "Escape" && escapesLayerAbove(best.order))
     ) {
-      return
+      return undefined
     }
-    event.preventDefault()
-    best.entry.handler(event)
+    return best.entry
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    const entry = shortcutFor(event)
+    if (entry) {
+      event.preventDefault()
+      entry.handler(event)
+    }
   }
 
   function listen() {
@@ -204,7 +214,7 @@ function createShortcuts() {
     off = on(document, "keydown", onKeydown)
   }
 
-  return {
+  const shortcuts = {
     /**
      * Registers a shortcut, like `register("mod+k", openSearch)`. Keys are
      * `+`-separated: `mod` is Command on Apple platforms and Control elsewhere.
@@ -282,10 +292,16 @@ function createShortcuts() {
       off = undefined
     },
   }
+  claimants.set(shortcuts, (event) => !!shortcutFor(event))
+  return shortcuts
 }
+
+const runsShortcut = (shortcuts: object, event: KeyboardEvent) =>
+  claimants.get(shortcuts)?.(event) ?? false
 
 export {
   createShortcuts,
+  runsShortcut,
   type ShortcutHandler,
   type ShortcutInfo,
   type ShortcutKeys,
