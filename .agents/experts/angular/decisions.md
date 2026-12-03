@@ -51,6 +51,7 @@ Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plu
 - **`uiSelectItems` and its siblings render fixed `<div>` items in their own view.** A template for the item is the ask.
 - **`uiTriggerMenu` renders no popup of its own.** Other frameworks render the list when the content part is left out. Here the author writes `<div *uiTriggerMenuContent><div uiTriggerMenuList></div></div>`, and the empty list renders the items.
 - **An empty `*uiTriggerMenuHint` shows nothing.** The star form is for your own content. The plain form, left empty, shows the hints.
+- **A sheet's content in the plain form has no viewport in server HTML.** `<div uiDrawerContent>` sits where the author wrote it, and hydration would take a wrapper the server added for the content (NG0500). The `*` form renders its viewport through Angular, so the server has it.
 - **`withEventReplay()` wasn't run**: a press on a trigger before hydration may be dropped.
 - **`animate.leave` on a star part wasn't probed.**
 - **`animate.leave` on a popup that was moved is cut short** when a block removes the popup: the element leaves the page as its view is destroyed. A popup's own exit, with `data-ending-style`, plays in full.

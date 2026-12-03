@@ -2,6 +2,8 @@ import {
   afterRenderEffect,
   APP_ID,
   ApplicationRef,
+  ChangeDetectionStrategy,
+  Component,
   computed,
   DestroyRef,
   effect,
@@ -15,6 +17,7 @@ import {
   signal,
   TemplateRef,
   untracked,
+  viewChild,
   ViewContainerRef,
   type EmbeddedViewRef,
   type Signal,
@@ -347,6 +350,17 @@ type PartOptions = {
   shared?: boolean
 }
 
+// A sheet's viewport around a `*` part's view. Angular renders it, so it's in
+// server HTML and hydration finds the view inside it.
+@Component({
+  selector: "div",
+  template: "<ng-container #slot />",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Viewport {
+  readonly slot = viewChild.required("slot", { read: ViewContainerRef })
+}
+
 // What an element shows while the component it belongs to isn't on the page yet.
 type Plain = () => Attrs
 
@@ -460,6 +474,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     | undefined
   let moved: { el: HTMLElement; home: Comment } | undefined
   let frame: HTMLElement | undefined
+  let shell: HTMLElement | undefined
   let top: HTMLElement | undefined
 
   // A sheet's header, where an input moves while its popup is one.
@@ -500,17 +515,18 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
 
   // Presented as a sheet, a popup sits in a full-screen element, which goes
   // where the popup would have: into its container, or in place.
-  const isFramed = () => {
+  const framing = () => {
     const wrapper = viewport?.()
-    return !!wrapper && isPresent(wrapper)
+    return wrapper && isPresent(wrapper) ? wrapper : undefined
   }
+  const isFramed = () => !!framing()
 
   const frameIn = (
     el: HTMLElement,
     target: Element | DocumentFragment | null
   ) => {
-    const wrapper = viewport?.()
-    if (!wrapper || !isPresent(wrapper)) {
+    const wrapper = framing()
+    if (!wrapper) {
       return undefined
     }
     frame ??= el.ownerDocument.createElement("div")
@@ -537,21 +553,22 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
   const move = (el: HTMLElement) => {
     const wanted = portal?.()
     const container = wanted === false ? null : portalTarget(wanted)
-    const target = frameIn(el, container) ?? container
+    const target = shell ? container : (frameIn(el, container) ?? container)
+    const moving = shell ?? el
     // A part binds again where it lands, as it does when another framework
     // renders it there: an input takes focus back in a sheet's header.
-    if (moved && (moved.el !== el || el.parentNode !== target)) {
+    if (moved && (moved.el !== moving || moving.parentNode !== target)) {
       unbind()
       goHome()
     }
-    if (!target || el.parentNode === target) {
+    if (!target || moving.parentNode === target) {
       return
     }
     unbind()
     const home = el.ownerDocument.createComment("")
-    el.before(home)
-    target.append(el)
-    moved = { el, home }
+    moving.before(home)
+    target.append(moving)
+    moved = { el: moving, home }
   }
 
   // Core writes the attributes and binds the element itself, so a state
@@ -615,6 +632,10 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       }
     }
     shown = present
+    const wrapper = shell && untracked(framing)
+    if (shell && wrapper) {
+      applyAttrs(shell, partAttrs(wrapper), `${channel}:viewport`)
+    }
     // A part that left stays bound until Angular renders, as it does where a
     // framework unmounts it, so what replaces it mounts in the same pass.
     if (bound && !present && !rendering) {
@@ -674,18 +695,26 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     const current = untracked(part)
     // With no component yet, the element renders plain.
     const present = current ? isPresent(current) : true
-    // A popup that turns into a sheet while it's bound, like a select's list
-    // on its first touch, renders again, so nothing of the popover stays on it.
-    if (present && view && bound && bound.framed !== isFramed()) {
+    // A popup that turns into a sheet, like a select's list on its first
+    // touch, renders again, so nothing of the popover stays on it.
+    if (present && view && !!shell !== isFramed()) {
       unbind()
       head(undefined)
       goHome()
       container.clear()
       view = undefined
+      shell = undefined
       shown = false
     }
     if (present && !view) {
-      view = container.createEmbeddedView(template, context)
+      const framed = isFramed()
+        ? container.createComponent(Viewport)
+        : undefined
+      shell = framed?.location.nativeElement
+      view = (framed?.instance.slot() ?? container).createEmbeddedView(
+        template,
+        context
+      )
       fresh = true
       const root = view.rootNodes.find(
         (node: Node): node is HTMLElement => node.nodeType === 1
@@ -697,6 +726,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       goHome()
       container.clear()
       view = undefined
+      shell = undefined
       shown = false
       element.set(null)
     }
