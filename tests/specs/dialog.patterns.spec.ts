@@ -257,6 +257,63 @@ test.describe("persistent elements", { tag: "@enhancement" }, () => {
   })
 })
 
+test.describe("overlays from other code", { tag: "@enhancement" }, () => {
+  // The recipe on the bindLayer page: an element of the page's own, like another
+  // package's toaster, wrapped in a top-layer element bound as persistent.
+  const addToaster = (page: Page, persistent: boolean) =>
+    page.evaluate(async (persistent) => {
+      const toaster = document.createElement("section")
+      toaster.style.cssText = "position:fixed;bottom:16px;right:16px"
+      toaster.innerHTML = '<button id="toast-action">Undo</button>'
+      if (!persistent) {
+        document.body.append(toaster)
+        return
+      }
+      const { loadCoreModule } = window as unknown as {
+        loadCoreModule: (
+          name: string
+        ) => Promise<{ bindPersistentLayer: (el: Element) => () => void }>
+      }
+      const { bindPersistentLayer } = await loadCoreModule("layers")
+      const wrapper = document.createElement("div")
+      wrapper.style.cssText =
+        "inset:auto;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;background:none"
+      wrapper.append(toaster)
+      document.body.append(wrapper)
+      wrapper.popover = "manual"
+      wrapper.showPopover()
+      bindPersistentLayer(wrapper)
+    }, persistent)
+  const onTop = (page: Page) =>
+    page.evaluate(() => {
+      const box = document
+        .getElementById("toast-action")!
+        .getBoundingClientRect()
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      return document.elementFromPoint(x, y)?.id === "toast-action"
+    })
+
+  test("a modal dialog covers them", async ({ page }) => {
+    await addToaster(page, false)
+    await renameTrigger(page).click()
+    await expect(rename(page)).toBeVisible()
+    expect(await onTop(page)).toBe(false)
+  })
+
+  test("wrapped in a persistent top-layer element, they stay on top and usable", async ({
+    page,
+  }) => {
+    await addToaster(page, true)
+    await renameTrigger(page).click()
+    await expect(rename(page)).toBeVisible()
+    expect(await onTop(page)).toBe(true)
+    await page.locator("#toast-action").click()
+    await expect(rename(page)).toBeVisible()
+    expect(await inert(page, "#toast-action")).toBe(false)
+  })
+})
+
 test.describe("async actions", { tag: "@enhancement" }, () => {
   test("keep the alert dialog open and pending, then close with reason action", async ({
     page,

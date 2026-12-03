@@ -145,6 +145,41 @@ While it's bound:
 
 It returns a function that undoes all of this, so return it from `bind`. Putting the element in the top layer is up to you.
 
+### Overlays From Other Code
+
+A toaster or chat widget from another package renders its own element in the page, not in the top layer, so a modal dialog's backdrop covers it and the dialog makes it inert. Wrap it in an element of your own, show that element in the top layer, and bind it as persistent:
+
+```ts
+import { bindPersistentLayer } from "@ui-sdk/core"
+
+function keepAboveModals(wrapper: HTMLElement) {
+  wrapper.popover = "manual"
+  wrapper.showPopover()
+  const release = bindPersistentLayer(wrapper)
+  return () => {
+    release()
+    wrapper.hidePopover()
+  }
+}
+```
+
+Take the browser's popover box styles off the wrapper, so it stays out of the way and the widget inside keeps its own fixed position:
+
+```css
+.above-modals {
+  inset: auto;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+}
+```
+
+The widget then shows above every modal, its buttons take presses, and pressing them doesn't close the dialog.
+
 ## Tell a Dismissal from a Choice
 
 `isDismissal(reason)` says whether a reason means the person dismissed a layer rather than chose something in it. It's `true` for `escape-key`, `outside-press`, `focus-out`, `window-blur`, `back` and `swipe`:

@@ -5,6 +5,8 @@ description: Place popup content, control dismissal, and choose when it stays mo
 
 Popovers, menus, selects, and dialogs use the browser's top layer. They render in place, above the page, so you don't need a portal or Positioner part. Their events bubble through the elements around them like any other child's, so a click handler or a link wrapped around a popup also gets the clicks inside it. Keep popups outside clickable cards and links.
 
+CSS selectors reach them the same way. A parent's rules for its children, like `& > *` or `:first-child`, or utilities like `space-y-*`, `divide-y` and `*:`, also match open content that sits among those children. The top layer takes it out of the parent's layout, not out of its selectors. Write those rules to skip open content, which carries `popover`, like `& > :not([popover])`, or render it somewhere else with [`container`](#mounting-and-containers).
+
 ## Place the Content
 
 Set placement on the content part:
@@ -115,3 +117,7 @@ Closed content unmounts after its exit animation. `keepMounted` leaves it in the
 Use `container` to render into another element, a shadow root, or an element in an iframe. Focus, Escape, and scroll locking then work in the document and shadow root the content renders in. Keep a dialog containing a form outside any surrounding form, or move its content with `container`, to avoid nested forms.
 
 [Styling and Animation](./styling-and-animation) covers transitions. For toasts and confirms, mount `OverlayHost` once near your app's root; [Toast](./components/toast) and [Alert Dialog](./components/alert-dialog) show the setup.
+
+## Overlays From Other Packages
+
+A toaster or chat widget from another package renders outside the top layer, so an open modal dialog covers it and makes it inert. Wrap it in an element of your own, show the wrapper in the top layer and bind it with `bindPersistentLayer`. [Overlays From Other Code](../core/behaviors/bind-layer#overlays-from-other-code) has the function and styles. The widget then shows above every modal, its buttons take presses, and pressing them doesn't close the dialog.
