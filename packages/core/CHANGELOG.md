@@ -1,5 +1,48 @@
 # @ui-sdk/core
 
+## 0.1.0-beta.24
+
+### Minor Changes
+
+- 29dd15f: Add `weekdayFormat="two-letter"` to Calendar and Date Picker, for weekday headers like Su and Mo. Where two letters would repeat in a locale, it shows the short names. `weekdayNames()` takes `"two-letter"` too.
+- 2433a83: Carousel's root state adds `canPrevious` and `canNext`, and its controller adds `subscribe(listener)`, which calls `listener` whenever the carousel changes and when one attaches or leaves, so the page and whether there's a page either way can show outside the carousel.
+- 31b4371: Add `@ui-sdk/core/layer.css`. Import it first in the app's global stylesheet: it declares the `ui-sdk` cascade layer before every other layer, so app styles and utilities win over ui-sdk's, and it ships the rules server-rendered markup needs before hydration, like keeping closed content with `hidden` hidden when a class sets `display`.
+- ff41230: Accept `"inline-start"` and `"inline-end"` as a popup's `side`, and as a Drawer's, the same as `"start"` and `"end"`, so CSS logical values work as written.
+- e5c01c9: Add `SelectScrollUpArrow` and `SelectScrollDownArrow` (`uiSelectScrollUpArrow` and `uiSelectScrollDownArrow` in Angular, `<ui-select-scroll-up-arrow>` and `<ui-select-scroll-down-arrow>` for web components). Resting the pointer on one scrolls the list that way, and each hides while the list can't scroll further.
+- 2276079: Add `thumbAlignment` to Slider. `"edge"` keeps each thumb inside the track: at the minimum its start edge meets the track's start, at the maximum its end edge meets the track's end. It's positioned in CSS with nothing measured, so server markup is right before hydration, and a press still lands the thumb's center under the pointer.
+
+### Patch Changes
+
+- b2711e7: Keep a closed popup shut to an agent when a person can't open it: every trigger it has is disabled, or it's a disabled tooltip or hover card.
+- 0e2ca5b: Refuse an agent's `setValue` that releases a disabled toggle or checkbox, or empties a toggle group with `deselectable={false}`, which a person can't do. Inside `data-agent-secret`, an agent's answer no longer depends on what a toggle or checkbox group holds: it can't choose a disabled item, on or not, and `setValue` on a group with a disabled item is refused, so it changes items one at a time.
+- 7aefd18: Keep an agent's `setLayout`, `collapse` and `expand` on a resizable from moving a disabled handle, which a person can't drag. The app's own calls still move it.
+- efc9b6b: Inside `data-agent-secret`, a checkbox group whose items are disabled only on their elements now refuses an agent's `setValue` too, as a toggle group does.
+- a91eb90: Leave the text of a `data-agent-secret` region out of the names agents read when an element outside it points in with `aria-labelledby`.
+- a14cbce: Fail an agent's `setExpanded` on a Tree or Waterfall that names an item with no children, the way `expand` already does, rather than holding it as expanded.
+- 02a1369: Fail an agent's `setValue` on a component that holds one number, like a single slider, when it's given an object, a flag or a list, rather than passing it on.
+- 78a66e3: Run a toggle's own `onPressedChange` before an agent's `setValue` or `toggle` on its group changes it, so `details.cancel()` stops the agent as it stops a person's press.
+- 0118f40: Refuse an agent's `setOpen` and `insert` on a trigger menu whose field is read-only or disabled, which a person can't type in. An agent's `setValue` and `clear` on an Input, Textarea or Password Input also leave it alone when its element is read-only through `render` or a ref.
+- b649bca: A dialog, alert dialog or drawer backdrop covers the page without web.css, so one given only a color shows when the popup opens.
+- add5b6a: Keep a looping carousel on its slide when it resizes, and stop a resize with reduced motion from overflowing the stack.
+- a63e8f3: A carousel leaves out a hidden slide: its pages, the slides' "n of N" labels and which slides are active and in view now count only the slides that show.
+- 26ef55a: Refuse a carousel page that isn't a whole number, like 2.5, in `setPage` and an agent's `setPage`, rather than taking it as the page.
+- e1009a7: A Collapsible or Accordion panel that closes in the same update that adds content to it folds from its new height.
+- c6d8fea: A Command's search field points `aria-controls` at its list only while the list is in the page.
+- 4356e0d: Development builds no longer warn when a form control gets a controlled `checked` or `value` together with its default, the value a form reset returns to.
+- cfd026e: The development warning for a Dialog or Drawer rendered inside a form now says what happens: its fields belong to that form, and Enter in one can submit it.
+- a96bc5e: Export `SelectSharedOptions`, `ComboboxSharedOptions` and `ListboxSharedOptions`, the options that don't depend on `multiple`, for a wrapper component's props. An interface can't extend `SelectOptions`, a union over `multiple`, and Vue's `defineProps` can't resolve it.
+- 87c5cf1: A slot prop of kind `"key"` keys its part on a primitive whose api has no `internal.keyOf`: a string keys it as is, and an object by its `value` or `id`.
+- b0c2c58: Add `matchesSheet()`, which tells whether `presentation="auto"` shows a sheet now, so a Drawer can switch its side at the same point.
+- e23306f: Menu content given its own `aria-label` is named by it, instead of by the trigger that opened it.
+- 9927d10: Add `snap` and `onDraftChange` to `createMove` and `createResize`, so a drag can line up with what's near it and something outside can follow it, and `surfacePointerdown` to `createResize`, which draws a new box from a press on empty space.
+- 24a5262: Date Input and Date Picker read a year written in its era, like Japanese "令和8年10月16日" or "R8/10/16", Taiwanese "民國115/10/16" and Buddhist "2569 BE", and a month a short date writes in letters, like Hawaiian "5/i/26".
+- 4a222ce: A Scroll Area viewport that doesn't scroll leaves the tab order, so Chromium no longer makes one that overflows by under a pixel a Tab stop.
+- dc96653: A shortcut can list several keys for one action, like `"mod+shift+z mod+y"`, and `allowInInput: false` now keeps it out of text fields whatever its keys. Leave `allowInInput` out, or pass `"modifier"`, to run only shortcuts with Command, Control or Option there.
+- d8eb28a: In Solid, a toggle or checkbox in a controlled group now settles in the flush where the group's `value` changes, so one whose props read the same signal no longer runs twice for one press.
+- d6535c8: Keep a Token Input's caret where the edit left it when an owner cancels the change and writes the same value back.
+- eb1a0ac: Open a trigger menu from a field inside a shadow root. The text field adapter now reads focus through shadow roots.
+- 8982b2b: `createViewport` pans from anywhere with `bindPan`, on the middle button or while Space is held, takes a `padding` per side in `fit` and `reveal`, and a press that pans no longer clicks what it ends on.
+
 ## 0.1.0-beta.23
 
 ### Patch Changes
