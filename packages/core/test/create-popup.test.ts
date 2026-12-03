@@ -1104,4 +1104,19 @@ describe("a shown popup's modal effects", () => {
     expect(inert(photos.part("viewport")!)).toBe(true)
     expect(inert(status)).toBe(false)
   })
+
+  test("a modal makes a quiet output and a calendar's heading inert", async () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<output role="status" aria-live="off">50</output><h2 data-slot="calendar-heading" aria-live="polite">May</h2>`
+    )
+    const [output, heading] = Array.from(
+      document.body.querySelectorAll<HTMLElement>("output, h2")
+    )
+    const view = mount(dialog, { defaultOpen: true }, shareMarkup)
+    mounts.push(view)
+    await frame()
+    expect(output!.inert).toBe(true)
+    expect(heading!.inert).toBe(true)
+  })
 })

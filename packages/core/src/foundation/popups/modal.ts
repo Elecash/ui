@@ -312,9 +312,17 @@ function guardTouch(modal: HTMLElement) {
   }
 }
 
-// A carousel's slides are live, but they are page content, so they go inert with the page.
-const liveRegions =
-  '[aria-live]:not([aria-live="off"]):not([data-slot="carousel-content"]),[role="status"],[role="alert"],[role="log"],output'
+// A carousel's slides and a calendar's heading are live, but they are page
+// content, so they go inert with the page. So does a region that is set to off.
+const liveRegions = [
+  '[aria-live]:not([data-slot="carousel-content"]):not([data-slot="calendar-heading"])',
+  '[role="status"]',
+  '[role="alert"]',
+  '[role="log"]',
+  "output",
+]
+  .map((selector) => `${selector}:not([aria-live="off"])`)
+  .join(",")
 
 function parentOf(node: Node) {
   const parent = node.parentNode
