@@ -504,6 +504,32 @@ test.describe("submit", () => {
     await expect(editor(page)).toContainText("日本")
     await expect(submitted(page)).toHaveText("")
   })
+
+  test("an input method composing right after a token keeps what it commits", async ({
+    page,
+    open,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "Only Chromium can drive an input method."
+    )
+    await open("token-input", { value: "Hi [@a.ts](file:src/a.ts) " })
+    await editor(page).focus()
+    await page.keyboard.press("Control+End")
+    await page.keyboard.press("Backspace")
+    const session = await page.context().newCDPSession(page)
+    for (const text of ["に", "にほ"]) {
+      await session.send("Input.imeSetComposition", {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      })
+    }
+    await session.send("Input.insertText", { text: "日本" })
+    await expect(editor(page)).toContainText("a.ts")
+    await expect(editor(page)).toHaveText(/日本$/)
+  })
 })
 
 test("the editor says it offers suggestions from mount, before focus", async ({
