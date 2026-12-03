@@ -85,7 +85,7 @@ type ResizeOptions<State extends object> = {
   aspect?: (key: string) => number | undefined
   /** The grid a dropped box lands on, and how far an arrow moves an edge. Defaults to 1. */
   step?: () => number
-  /** How far Shift with an arrow moves an edge. Defaults to ten steps. */
+  /** How far Shift with an arrow, or Page Up and Page Down, moves an edge. Defaults to ten steps. */
   largeStep?: () => number
   /** How many screen pixels one unit takes, like a canvas's zoom. Defaults to 1. */
   scale?: () => number
@@ -145,6 +145,13 @@ const arrows: Record<string, readonly [number, number]> = {
   ArrowDown: [0, 1],
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
+}
+
+const sizeKeys: Record<string, number> = {
+  Home: -Infinity,
+  End: Infinity,
+  PageUp: 1,
+  PageDown: -1,
 }
 
 // Handles sit inside their box, so the box's own `move` listener sees their events too.
@@ -344,6 +351,37 @@ function createResize<State extends object>(
     }
   }
 
+  // Home and End reach the smallest and largest size, as on a slider. Page keys move
+  // a top or bottom edge the way they point, and grow or shrink a box from a side.
+  const sizeKey = (event: KeyboardEvent, key: string, handle: ResizeHandle) => {
+    const from = boxes()[key]
+    if (!from || options.disabled?.(key)) {
+      return false
+    }
+    const vertical = handle === "n" || handle === "s"
+    const amount = sizeKeys[event.key]
+    const step = options.step?.() ?? 1
+    const by = Number.isFinite(amount)
+      ? (vertical ? -amount : handle === "e" ? amount : -amount) *
+        (options.largeStep?.() ?? step * 10)
+      : (handle === "s" || handle === "e" ? 1 : -1) * amount
+    const box = fit(
+      key,
+      from,
+      handle,
+      vertical ? 0 : by,
+      vertical ? by : 0,
+      false
+    )
+    // With no maximum or bounds, End has no largest size to go to.
+    if (!Number.isFinite(box.width) || !Number.isFinite(box.height)) {
+      return false
+    }
+    event.preventDefault()
+    api.resizeTo(key, box, { reason: "resize-key", event }, handle)
+    return true
+  }
+
   const api = {
     /** The box as it shows now: the draft's while a pointer drags it, else the one in state. */
     box(state: State, key: string) {
@@ -406,8 +444,20 @@ function createResize<State extends object>(
         handle
       )
     },
-    /** Arrows move the handle's edges, or the box for `move`. Returns whether it handled the key. */
+    /**
+     * Arrows move the handle's edges, or the box for `move`. On an edge handle, Home and End
+     * take the box to its smallest and largest, and Page Up and Page Down move the edge by
+     * `largeStep`: up and down for `n` and `s`, growing and shrinking for `e` and `w`.
+     * Returns whether it handled the key.
+     */
     keydown(event: KeyboardEvent, key: string, handle: ResizeHandle) {
+      if (
+        event.key in sizeKeys &&
+        /^[nesw]$/.test(handle) &&
+        !(event.altKey || event.metaKey || event.ctrlKey)
+      ) {
+        return sizeKey(event, key, handle)
+      }
       const direction = arrows[event.key]
       if (
         !direction ||
