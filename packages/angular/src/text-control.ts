@@ -28,11 +28,18 @@ function useTextValue(read: () => Pick<TextStates, "value" | "defaultValue">) {
   // nothing new, so what was typed is checked against it after every change.
   // Mid-composition the IME owns the text, and its last change comes after.
   const typed = signal(0)
-  el.addEventListener("input", (event) => {
-    if (!(event as InputEvent).isComposing) {
-      typed.update((count) => count + 1)
-    }
-  })
+  const count = () => typed.update((count) => count + 1)
+  // A browser renders between the field's listeners, so the check waits for
+  // core's: at the target, capture listeners run before the bubble list is read.
+  el.addEventListener(
+    "input",
+    (event) => {
+      if (!(event as InputEvent).isComposing) {
+        el.addEventListener("input", count, { once: true })
+      }
+    },
+    { capture: true }
+  )
   effect(() => {
     typed()
     const { value, defaultValue } = read()
