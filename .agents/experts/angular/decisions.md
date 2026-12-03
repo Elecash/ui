@@ -2,7 +2,7 @@
 
 What's already decided about `@ui-sdk/angular`, and what's known and open. The expert never re-raises a **Settled** item as a finding.
 
-Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for.
+Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for, and the nested popup places branch (2026-12-02, a nested popup without a trigger stacks above its parent when either renders into a container).
 
 ## Settled
 

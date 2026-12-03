@@ -28,6 +28,7 @@ import {
   dialogFixture,
   dialogOptions,
   dialogParts,
+  nestedDialogOptions,
 } from "../../../../../tests/fixtures/dialog"
 import { mountAngular, state } from "../../angular-mount"
 import { exposeDialogFixture, recordOpenChange } from "./shared"
@@ -97,9 +98,12 @@ import { exposeDialogFixture, recordOpenChange } from "./shared"
             <ng-container
               uiDialog
               [defaultOpen]="parts.nestedOpen"
+              [container]="nested.container"
               (beforeOpenChange)="record('nested', $event)"
             >
-              <button uiDialogTrigger>{{ f.nested.trigger }}</button>
+              @if (parts.nestedTrigger) {
+                <button uiDialogTrigger>{{ f.nested.trigger }}</button>
+              }
               @if (parts.backdrop) {
                 <div *uiDialogBackdrop class="dialog-backdrop"></div>
               }
@@ -171,6 +175,7 @@ class Fixture {
     container?: HTMLElement | null
   } = alertDialogOptions()
   readonly content = dialogContentOptions()
+  readonly nested: { container?: HTMLElement } = nestedDialogOptions()
   readonly action = state("")
   readonly triggerShown = state(true)
   readonly record = (name: string, change: DialogOpenChange) =>

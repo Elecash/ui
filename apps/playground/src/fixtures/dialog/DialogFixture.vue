@@ -25,6 +25,7 @@ import {
   dialogFixture,
   dialogOptions,
   dialogParts,
+  nestedDialogOptions,
 } from "tests/fixtures/dialog.ts"
 import { onMounted, ref } from "vue"
 import { exposeDialogFixture, recordOpenChange } from "./shared"
@@ -38,6 +39,7 @@ const options = dialogOptions()
 const alertOptions = alertDialogOptions()
 const content = dialogContentOptions()
 const parts = dialogParts()
+const nestedOptions = nestedDialogOptions()
 const action = ref("")
 const triggerShown = ref(true)
 
@@ -90,13 +92,16 @@ function onOpenChange(
         </form>
         <Dialog
           v-if="parts.nested"
+          v-bind="nestedOptions"
           :default-open="parts.nestedOpen"
           @open-change="
             (open: boolean, details: { reason: string }) =>
               recordOpenChange('nested', open, details)
           "
         >
-          <DialogTrigger>{{ dialogFixture.nested.trigger }}</DialogTrigger>
+          <DialogTrigger v-if="parts.nestedTrigger">{{
+            dialogFixture.nested.trigger
+          }}</DialogTrigger>
           <DialogBackdrop v-if="parts.backdrop" class="dialog-backdrop" />
           <DialogContent class="dialog">
             <DialogTitle class="title">{{

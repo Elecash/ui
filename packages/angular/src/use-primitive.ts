@@ -40,6 +40,7 @@ import {
   portalTarget,
   present as isPresent,
   releaseAttrs,
+  renderedAt,
   sameSlotState,
   selectedKeys,
   subscribe,
@@ -611,6 +612,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     const home = el.ownerDocument.createComment("")
     moving.before(home)
     target.append(moving)
+    renderedAt(moving, () => home)
     moved = { el: moving, home }
   }
 

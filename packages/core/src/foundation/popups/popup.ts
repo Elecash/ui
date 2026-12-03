@@ -45,6 +45,7 @@ import {
 import {
   activeElement,
   composedContains,
+  rendersInside,
   supportsTopLayer,
 } from "../platform/platform"
 import {
@@ -569,7 +570,7 @@ function watchClose(close: (event: Event) => void) {
 const layerParts = new WeakMap<Layer, HTMLElement[]>()
 const freezing = new WeakSet<Layer>()
 // Shows a layer's popup again from the start, when it sits inside an element:
-// its content does, or its trigger, when the content renders elsewhere.
+// its content does where the app renders it, or its trigger does.
 const showsAgain = new WeakMap<
   Layer,
   { inside: (el: HTMLElement) => boolean; again: () => void }
@@ -1275,7 +1276,7 @@ function createPopupLayer<
     cleanups.push(pushLayer(own))
     showsAgain.set(own, {
       inside: (outer) =>
-        outer.contains(el) || (!!trigger && outer.contains(trigger)),
+        rendersInside(outer, el) || (!!trigger && outer.contains(trigger)),
       again: () => {
         const focused = activeElement()
         hide()
@@ -1481,7 +1482,7 @@ function createPopupLayer<
     // open in one commit, shows again, so it lands above this one and nests under it.
     // Only the nearest ones: each shows the popups inside it again in turn.
     const inside = activeLayers().filter(
-      (other) => other !== own && showsAgain.get(other)?.inside(el)
+      (other) => other !== own && showsAgain.get(other)?.inside(host)
     )
     for (const other of inside) {
       const shows = showsAgain.get(other)!

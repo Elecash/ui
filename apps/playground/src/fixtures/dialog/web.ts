@@ -6,6 +6,7 @@ import {
   dialogFixture,
   dialogOptions,
   dialogParts,
+  nestedDialogOptions,
 } from "tests/fixtures/dialog.ts"
 import { exposeDialogFixture, recordOpenChange } from "./shared"
 
@@ -16,8 +17,8 @@ const backdrop = (owner: string) =>
     : ""
 
 const nested = `
-  <ui-dialog id="nested"${parts.nestedOpen ? " default-open" : ""}>
-    <ui-dialog-trigger><button>${dialogFixture.nested.trigger}</button></ui-dialog-trigger>
+  <ui-dialog id="nested"${parts.nestedOpen ? " default-open" : ""}${nestedDialogOptions().container ? ' container="body"' : ""}>
+    ${parts.nestedTrigger ? `<ui-dialog-trigger><button>${dialogFixture.nested.trigger}</button></ui-dialog-trigger>` : ""}
     ${backdrop("ui-dialog")}
     <ui-dialog-content class="dialog">
       <ui-dialog-title class="title">${dialogFixture.nested.title}</ui-dialog-title>

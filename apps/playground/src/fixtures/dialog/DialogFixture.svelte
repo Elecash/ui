@@ -27,6 +27,7 @@
     dialogFixture,
     dialogOptions,
     dialogParts,
+    nestedDialogOptions,
   } from "tests/fixtures/dialog.ts"
   import { exposeDialogFixture, recordOpenChange } from "./shared"
 
@@ -41,6 +42,7 @@
   const alertOptions = alertDialogOptions()
   const content = dialogContentOptions()
   const parts = dialogParts()
+  const nestedOptions = nestedDialogOptions()
   let action = $state("")
   let triggerShown = $state(true)
 
@@ -92,11 +94,14 @@
       {/if}
       {#if parts.nested}
         <Dialog
+          {...nestedOptions}
           defaultOpen={parts.nestedOpen}
           onOpenChange={(open, details) =>
             recordOpenChange("nested", open, details)}
         >
-          <DialogTrigger>{dialogFixture.nested.trigger}</DialogTrigger>
+          {#if parts.nestedTrigger}
+            <DialogTrigger>{dialogFixture.nested.trigger}</DialogTrigger>
+          {/if}
           {#if parts.backdrop}<DialogBackdrop class="dialog-backdrop" />{/if}
           <DialogContent class="dialog">
             <DialogTitle class="title">{dialogFixture.nested.title}</DialogTitle

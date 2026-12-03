@@ -24,6 +24,7 @@ import {
   present as isPresent,
   type PrimitiveSchema,
   releaseAttrs,
+  renderedAt,
   renderVersion,
   schemaOf,
   selectedKeys,
@@ -1964,6 +1965,7 @@ function defineRootElement<P extends Primitive>(
         part.el.replaceWith(part.placeholder)
         target.appendChild(part.el)
         portals.set(part.el, target)
+        renderedAt(part.el, () => part.placeholder)
       }
 
       // An attribute the owner writes on itself is state, not an option, like a

@@ -145,6 +145,7 @@ export {
   initialApple,
   isApple,
   portalTarget,
+  renderedAt,
 } from "./foundation/platform/platform"
 export { writeStyle } from "./foundation/platform/style"
 export { parseRange } from "./foundation/number/parse"

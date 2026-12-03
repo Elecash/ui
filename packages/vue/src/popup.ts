@@ -1,10 +1,13 @@
 import type { Primitive } from "@ui-sdk/core"
-import { portalTarget } from "@ui-sdk/core/renderer"
+import { portalTarget, renderedAt } from "@ui-sdk/core/renderer"
 import {
   Teleport,
   defineComponent,
+  getCurrentInstance,
   h,
   inject,
+  onMounted,
+  onUpdated,
   provide,
   shallowRef,
   type InjectionKey,
@@ -56,11 +59,27 @@ const PopupTeleport = defineComponent({
   slots: Object as SlotsType<{ default: () => VNode[] }>,
   setup(props, { slots }) {
     const isAway = useKeptAway()
+    const instance = getCurrentInstance()!
+    // The nodes it moved sit where the teleport is in the page. Its ref runs
+    // as it mounts, before the popup around it binds. Inside a pending
+    // Suspense the teleport mounts later, by its mounted hook.
+    const note = () => {
+      const teleport = instance.subTree
+      for (
+        let node = teleport.targetStart?.nextSibling;
+        node && node !== teleport.targetAnchor;
+        node = node.nextSibling
+      ) {
+        renderedAt(node, () => instance.subTree.el as Node | null)
+      }
+    }
+    onMounted(note)
+    onUpdated(note)
     // Vue types `to` as an element, though it renders into any parent node, like a shadow root.
     return () =>
       h(
         Teleport,
-        { to: props.to as Element, disabled: isAway.value },
+        { to: props.to as Element, disabled: isAway.value, ref: note },
         slots.default()
       )
   },
