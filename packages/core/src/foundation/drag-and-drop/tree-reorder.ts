@@ -598,7 +598,7 @@ function createTreeReorder<State extends object>(
         event.stopPropagation()
         cancel()
       } else if (modified) {
-        // Swallowed, like every other key while a row is up.
+        // Swallowed below, like every other key while a row is up.
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         event.preventDefault()
         place(slot + (event.key === "ArrowUp" ? -1 : 1), aim)
@@ -611,6 +611,8 @@ function createTreeReorder<State extends object>(
           aim = slots(draft()!).depth
         }
       }
+      // Kept from the page's shortcuts too, like an undo, while the browser's own keys still work.
+      event.stopPropagation()
       return true
     },
     /** Starts a pointer drag of a row once the pointer moves a few pixels, so a click stays a click. */

@@ -234,6 +234,27 @@ archive
     expect(instance.get().moving).toBeNull()
   })
 
+  test("keys a picked-up row swallows don't reach the page", () => {
+    const { els, press } = render({ defaultRows: notes })
+    const heard: string[] = []
+    const listen = (event: KeyboardEvent) => heard.push(event.key)
+    document.addEventListener("keydown", listen)
+    cleanups.push(() => document.removeEventListener("keydown", listen))
+    els.get("site")!.focus()
+    press(" ")
+    heard.length = 0
+    els.get("site")!.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+    press("x")
+    expect(heard).toEqual([])
+  })
+
   test("Left and Right take an item out a level and in one, as far as the rows around it allow", () => {
     const { els, press, shown } = render({ defaultRows: notes })
     els.get("app")!.focus()
