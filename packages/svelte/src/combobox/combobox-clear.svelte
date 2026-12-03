@@ -10,16 +10,19 @@ something to clear, or always with `keepMounted`.
     type ComboboxClearProps,
     type ComboboxClearState,
   } from "@ui-sdk/core/combobox"
+  import { comboboxClear } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let {
     keepMounted,
     ...rest
   }: PartProps<"button", ComboboxClearState> & ComboboxClearProps = $props()
 
-  const clear = usePart(combobox, "clear", () => ({ keepMounted }))
+  const owner = useHandle(combobox)
+  owner.instance.use(comboboxClear)
+  const clear = useHandlePart(owner, "clear", () => ({ keepMounted }))
 </script>
 
 {#if clear.present}

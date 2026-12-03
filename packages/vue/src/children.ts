@@ -106,7 +106,7 @@ function labelsAmong(
   }: {
     keys: ReadonlySet<string>
     keyOf: (value: unknown) => string
-    skip: ReadonlySet<unknown>
+    skip?: ReadonlySet<unknown>
   }
 ) {
   const found: { value: unknown; label: string }[] = []
@@ -168,7 +168,7 @@ function slotNodes(slot: Slots[string]): VNodeArrayChildren {
 }
 
 // The text a user sees, with whitespace collapsed, as an item's label reads once it mounts.
-function visibleText(nodes: VNodeArrayChildren, skip: ReadonlySet<unknown>) {
+function visibleText(nodes: VNodeArrayChildren, skip?: ReadonlySet<unknown>) {
   // check-code: allow return-type recursive, so TypeScript cannot infer it.
   const text = (node: VNodeArrayChildren[number]): string => {
     if (typeof node === "string" || typeof node === "number") {
@@ -180,7 +180,7 @@ function visibleText(nodes: VNodeArrayChildren, skip: ReadonlySet<unknown>) {
     if (
       !isVNode(node) ||
       node.type === Comment ||
-      skip.has(node.type) ||
+      skip?.has(node.type) ||
       (node.type as Record<symbol, boolean>)[notLabelKey] ||
       node.props?.["aria-hidden"]
     ) {
@@ -205,7 +205,7 @@ function learnLabels(
     ) => void
   },
   children: VNodeArrayChildren,
-  skip: ReadonlySet<unknown>
+  skip?: ReadonlySet<unknown>
 ) {
   internal.learnLabels((keys) =>
     labelsAmong(children, { keys, keyOf: internal.keyOf, skip })

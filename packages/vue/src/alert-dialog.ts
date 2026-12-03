@@ -1,7 +1,11 @@
 import type { dialog as dialogPrimitive } from "@ui-sdk/core/dialog"
 // From its own module, so an app with only alert dialogs doesn't carry Dialog's presentation.
 import { alertDialog as alertDialogPrimitive } from "@ui-sdk/core/alert-dialog"
-import { defineDialogParts } from "./dialog-parts"
+import {
+  defineAlertDialogRoot,
+  defineDialogParts,
+  defineDialogShortcut,
+} from "./dialog-parts"
 
 // The alert dialog's slots and state are the dialog's. Only its options are narrower.
 const alertParts = defineDialogParts(
@@ -14,7 +18,11 @@ const alertParts = defineDialogParts(
  * It takes none of the props only Dialog has, like `modal`.
  * @stable
  */
-const AlertDialog = alertParts.AlertRoot
+const AlertDialog = /* @__PURE__ */ defineAlertDialogRoot(
+  alertDialogPrimitive as unknown as typeof dialogPrimitive,
+  "AlertDialog",
+  alertParts.ContainerKey
+)
 /**
  * The button that opens the alert dialog. A trigger outside the alert dialog connects through `controller`.
  * @stable
@@ -51,7 +59,10 @@ const AlertDialogClose = alertParts.Close
  * Shows a trigger's shortcut inside the trigger.
  * @stable
  */
-const AlertDialogShortcut = alertParts.Shortcut
+const AlertDialogShortcut = /* @__PURE__ */ defineDialogShortcut(
+  alertDialogPrimitive as unknown as typeof dialogPrimitive,
+  "AlertDialog"
+)
 
 export {
   confirm,

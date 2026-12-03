@@ -4,6 +4,7 @@ import { directionBetween } from "../src/foundation/selection/indicator"
 import { idPart } from "../src/foundation/kernel/attrs"
 import { renderVersion } from "../src/foundation/kernel/primitive"
 import { tabs } from "../src/components/tabs/tabs"
+import { tabsIndicator } from "../src/components/tabs/tabs-parts"
 import { attrs, partState, present } from "../src/foundation/kernel/part"
 import { withSource } from "../src/foundation/kernel/details"
 import { kept } from "./kept"
@@ -91,6 +92,7 @@ describe("selection", () => {
 
   test("changing the orientation renders the parts again", () => {
     const instance = tabs({ id: "t", defaultValue: "a" })
+    instance.use(tabsIndicator)
     const version = renderVersion(instance)
     instance.setOptions({ id: "t", defaultValue: "a", orientation: "vertical" })
     expect(renderVersion(instance)).toBeGreaterThan(version)

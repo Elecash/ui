@@ -4,9 +4,10 @@ import {
   type TabsController,
   type TabsValueChangeReason,
 } from "@ui-sdk/core/tabs"
+import { tabsIndicator, tabsItemIcons } from "@ui-sdk/core/renderer"
 import { optionalBoolean } from "./inputs.ts"
 import { emitTypedChange, type Change } from "./outputs.ts"
-import { useId, usePart, usePrimitive } from "./use-primitive.ts"
+import { useFeature, useId, usePart, usePrimitive } from "./use-primitive.ts"
 
 /**
  * What `(beforeValueChange)` emits: the value the tabs are about to take, why,
@@ -93,12 +94,17 @@ class TabsTabIcon {
   /** Flips the icon horizontally in right-to-left text, for icons that point a way, like arrows and chevrons. Icons that picture a thing, like a clock or a check, stay as they are. */
   readonly mirror = input(undefined, { transform: optionalBoolean })
 
+  readonly #tabs = inject(Tabs).handle
   readonly #id = useId()
   /** The icon's state, as a signal. */
-  readonly state = usePart(inject(Tabs).handle, "tab-icon", () => ({
+  readonly state = usePart(this.#tabs, "tab-icon", () => ({
     id: this.#id,
     mirror: this.mirror(),
   })).state
+
+  constructor() {
+    useFeature(this.#tabs, tabsItemIcons)
+  }
 }
 
 /**
@@ -110,10 +116,15 @@ class TabsIndicator {
   /** Whether it follows the tab under the pointer, and goes back to the selected one when the pointer leaves the list. */
   readonly followHover = input(undefined, { transform: optionalBoolean })
 
+  readonly #tabs = inject(Tabs).handle
   /** The indicator's state, as a signal. */
-  readonly state = usePart(inject(Tabs).handle, "indicator", () => ({
+  readonly state = usePart(this.#tabs, "indicator", () => ({
     followHover: this.followHover(),
   })).state
+
+  constructor() {
+    useFeature(this.#tabs, tabsIndicator)
+  }
 }
 
 /**

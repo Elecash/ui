@@ -80,43 +80,16 @@ Picks one value, or several with `multiple`, from a list in a popup.
 
   let {
     value = $bindable(),
-    defaultValue,
     open = $bindable(),
-    defaultOpen,
-    multiple,
-    items,
-    emptyItems,
     query = $bindable(),
-    defaultQuery,
-    filter,
-    status,
-    announcement,
-    placeholder,
-    itemToValue,
-    itemToLabel,
-    isItemEqualToValue,
-    loop,
-    virtualFocus,
-    modal,
-    presentation,
     disabled,
-    readOnly,
-    required,
     name,
-    form,
-    autoComplete,
-    controller,
-    dismissible,
-    debug,
     container,
     onValueChange,
     onOpenChange,
-    onOpenChangeComplete,
-    onHighlight,
     onQueryChange,
-    onLoadMore,
-    onDismissAttempt,
     children,
+    ...options
   }: {
     /** Whether the list is open. Bind it with `bind:open` to control it. */
     open?: boolean
@@ -193,42 +166,19 @@ Picks one value, or several with `multiple`, from a list in a popup.
   const field = useFieldControl()
   setContext(ContainerKey, () => container)
   const select = usePrimitive(selectPrimitive, () => ({
+    ...options,
     id,
     get value() {
       return value
     },
-    defaultValue,
     get open() {
       return open
     },
-    defaultOpen,
-    multiple,
-    items,
-    emptyItems,
     get query() {
       return query
     },
-    defaultQuery,
-    filter,
-    status,
-    announcement,
-    placeholder,
-    itemToValue,
-    itemToLabel,
-    isItemEqualToValue,
-    loop,
-    virtualFocus,
-    modal,
-    presentation,
     disabled: disabled || field?.disabled(),
-    readOnly,
-    required,
     name: name ?? field?.name(),
-    form,
-    autoComplete,
-    controller,
-    dismissible,
-    debug,
     onValueChange: (next: unknown, details: ValueDetails) => {
       // The callback runs first, so canceling there also keeps a bound `value` as it was.
       onValueChange?.(next as never, details)
@@ -242,18 +192,14 @@ Picks one value, or several with `multiple`, from a list in a popup.
         open = next
       }
     },
-    onOpenChangeComplete,
-    onHighlight,
     onQueryChange: (next: string, details: QueryDetails) => {
       onQueryChange?.(next, details)
       if (!details.canceled) {
         query = next
       }
     },
-    onLoadMore,
-    onDismissAttempt,
   }))
-  useControllerEntry(() => controller, select)
+  useControllerEntry(() => options.controller, select)
   provideInstance(selectPrimitive, select)
   // A data select renders its list, unless a SelectContent is among the children.
   const own = useOwnPart(OwnContentKey)
@@ -269,9 +215,9 @@ Picks one value, or several with `multiple`, from a list in a popup.
   )
 </script>
 
-{@render children?.()}{#if items && !own()}
+{@render children?.()}{#if options.items && !own()}
   <SelectContent fromRoot />
 {/if}<textarea {...formAttrs}>{formValue}</textarea
->{#if multiple}{#each values as key (key)}
+>{#if options.multiple}{#each values as key (key)}
     <ValueInput owner={select} value={key} />
   {/each}{/if}

@@ -3,6 +3,10 @@
 // must too, whatever the page's language. Once a part binds, they join in it.
 import { afterEach, describe, expect, test } from "vitest"
 import { combobox } from "../src/components/combobox/combobox"
+import {
+  comboboxTrigger,
+  comboboxValue,
+} from "../src/components/combobox/combobox-parts"
 import { select } from "../src/components/select/select"
 import { bind, partState } from "../src/foundation/kernel/part"
 
@@ -43,6 +47,7 @@ describe("on a Spanish page", () => {
   test("a Combobox's value joins its labels like the server's until the input binds, then in Spanish", async () => {
     document.documentElement.lang = "es"
     const instance = combobox({ id: "fruit", ...options })
+    instance.use(comboboxValue)
     const label = () => partState(instance.part("value", valueProps)).label
     expect(label()).toBe("Apple and 2 más")
     const input = document.body.appendChild(document.createElement("input"))
@@ -55,6 +60,8 @@ describe("on a Spanish page", () => {
   test("a Combobox whose input is in its popup joins them in Spanish once its trigger binds", async () => {
     document.documentElement.lang = "es"
     const instance = combobox({ id: "fruit", ...options })
+    instance.use(comboboxValue)
+    instance.use(comboboxTrigger)
     const label = () => partState(instance.part("value", valueProps)).label
     const trigger = document.body.appendChild(document.createElement("button"))
     const unbind = bind(instance.part("trigger"), trigger)

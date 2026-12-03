@@ -55,8 +55,15 @@ import {
 import { HostAttributeToken } from "@angular/core"
 import {
   selectAllKey,
+  selectArrow,
+  selectClear,
+  selectEmpty,
   selectItemIcons,
+  selectItemIndicator,
+  selectItemText,
+  selectSearch,
   selectSelectAll,
+  selectStatus,
 } from "@ui-sdk/core/renderer"
 import { listEntry, useEmptyMessage, useMarkedText } from "./list-context.ts"
 import { useText } from "./text.ts"
@@ -463,8 +470,13 @@ class SelectContent {
  */
 @Directive({ selector: "[uiSelectList]", exportAs: "uiSelectList" })
 class SelectList {
+  readonly #select = inject(SelectScope).handle
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "list").state
+  readonly state = usePart(this.#select, "list").state
+
+  constructor() {
+    useFeature(this.#select, selectSearch)
+  }
 }
 
 /**
@@ -473,8 +485,13 @@ class SelectList {
  */
 @Directive({ selector: "[uiSelectInput]", exportAs: "uiSelectInput" })
 class SelectInput {
+  readonly #select = inject(SelectScope).handle
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "input").state
+  readonly state = usePart(this.#select, "input").state
+
+  constructor() {
+    useFeature(this.#select, selectSearch)
+  }
 }
 
 /**
@@ -519,15 +536,17 @@ class SelectItem {
  */
 @Directive({ selector: "[uiSelectItemText]", exportAs: "uiSelectItemText" })
 class SelectItemText {
+  readonly #select = inject(SelectScope).handle
   readonly #item = inject(SelectItem)
   readonly #marked = useMarkedText()
   /** The text's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "item-text", () => ({
+  readonly state = usePart(this.#select, "item-text", () => ({
     id: this.#item.key(),
     text: this.#marked.text() ?? this.#item.text() ?? "",
   })).state
 
   constructor() {
+    useFeature(this.#select, selectItemText)
     this.#marked.show(() => this.state().segments)
   }
 }
@@ -541,21 +560,22 @@ class SelectItemText {
   exportAs: "uiSelectItemIndicator",
 })
 class SelectItemIndicator {
+  readonly #select = inject(SelectScope).handle
   readonly #item = inject(SelectItem)
 
   /** Whether the indicator stays in the page while its item isn't selected, so it can be styled or animated in both states. */
   readonly keepMounted = input(undefined, { transform: optionalBoolean })
 
   /** The part's state, as a signal. */
-  readonly state = usePart(
-    inject(SelectScope).handle,
-    "item-indicator",
-    () => ({
-      id: this.#item.key(),
-      item: this.#item.key(),
-      keepMounted: this.keepMounted(),
-    })
-  ).state
+  readonly state = usePart(this.#select, "item-indicator", () => ({
+    id: this.#item.key(),
+    item: this.#item.key(),
+    keepMounted: this.keepMounted(),
+  })).state
+
+  constructor() {
+    useFeature(this.#select, selectItemIndicator)
+  }
 
   static ngTemplateContextGuard(
     _directive: SelectItemIndicator,
@@ -611,12 +631,14 @@ class SelectSeparator {
  */
 @Directive({ selector: "[uiSelectEmpty]", exportAs: "uiSelectEmpty" })
 class SelectEmpty {
+  readonly #select = inject(SelectScope).handle
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "empty", () => ({
+  readonly state = usePart(this.#select, "empty", () => ({
     stash: true,
   })).state
 
   constructor() {
+    useFeature(this.#select, selectEmpty)
     useEmptyMessage(() => this.state().empty)
   }
 }
@@ -627,8 +649,13 @@ class SelectEmpty {
  */
 @Directive({ selector: "[uiSelectStatus]", exportAs: "uiSelectStatus" })
 class SelectStatus {
+  readonly #select = inject(SelectScope).handle
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "status").state
+  readonly state = usePart(this.#select, "status").state
+
+  constructor() {
+    useFeature(this.#select, selectStatus)
+  }
 }
 
 /**
@@ -637,13 +664,18 @@ class SelectStatus {
  */
 @Directive({ selector: "[uiSelectClear]", exportAs: "uiSelectClear" })
 class SelectClear {
+  readonly #select = inject(SelectScope).handle
   /** Whether the clear button stays in the page while nothing is selected. */
   readonly keepMounted = input(undefined, { transform: optionalBoolean })
 
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "clear", () => ({
+  readonly state = usePart(this.#select, "clear", () => ({
     keepMounted: this.keepMounted(),
   })).state
+
+  constructor() {
+    useFeature(this.#select, selectClear)
+  }
 
   static ngTemplateContextGuard(
     _directive: SelectClear,
@@ -686,8 +718,13 @@ class SelectScrollDownArrow {
  */
 @Directive({ selector: "[uiSelectArrow]", exportAs: "uiSelectArrow" })
 class SelectArrow {
+  readonly #select = inject(SelectScope).handle
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(SelectScope).handle, "arrow").state
+  readonly state = usePart(this.#select, "arrow").state
+
+  constructor() {
+    useFeature(this.#select, selectArrow)
+  }
 }
 
 /**

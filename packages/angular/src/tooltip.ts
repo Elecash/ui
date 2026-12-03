@@ -18,6 +18,7 @@ import {
   type TooltipTriggerProps,
   type TooltipTriggerState,
 } from "@ui-sdk/core/tooltip"
+import { tooltipArrow, tooltipShortcut } from "@ui-sdk/core/renderer"
 import {
   optionalBoolean,
   optionalNumber,
@@ -36,6 +37,7 @@ import {
   usePopupTrigger,
 } from "./popup.ts"
 import {
+  useFeature,
   useId,
   usePart,
   usePrimitive,
@@ -244,8 +246,13 @@ class TooltipContent {
  */
 @Directive({ selector: "[uiTooltipArrow]", exportAs: "uiTooltipArrow" })
 class TooltipArrow {
+  readonly #tooltip = inject(TooltipScope).handle
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(TooltipScope).handle, "arrow").state
+  readonly state = usePart(this.#tooltip, "arrow").state
+
+  constructor() {
+    useFeature(this.#tooltip, tooltipArrow)
+  }
 }
 
 /**
@@ -261,7 +268,8 @@ class TooltipShortcut {
   readonly state: Signal<TooltipShortcutState> = usePopupShortcut(
     TooltipScope,
     TooltipTriggerScope,
-    this.shortcut
+    this.shortcut,
+    tooltipShortcut
   )
 }
 

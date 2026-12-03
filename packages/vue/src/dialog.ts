@@ -1,5 +1,9 @@
 import { dialog as dialogPrimitive } from "@ui-sdk/core/dialog"
-import { defineDialogParts } from "./dialog-parts"
+import {
+  defineDialogParts,
+  defineDialogRoot,
+  defineDialogShortcut,
+} from "./dialog-parts"
 import { sheetViewport } from "./popup"
 
 const dialogParts = defineDialogParts(dialogPrimitive, "Dialog", sheetViewport)
@@ -8,7 +12,11 @@ const dialogParts = defineDialogParts(dialogPrimitive, "Dialog", sheetViewport)
  * A window over the page that asks for the user's attention. Put its trigger, backdrop and content inside.
  * @stable
  */
-const Dialog = dialogParts.Root
+const Dialog = /* @__PURE__ */ defineDialogRoot(
+  dialogPrimitive,
+  "Dialog",
+  dialogParts.ContainerKey
+)
 /**
  * The button that opens the dialog. A trigger outside the dialog, like one per table row, connects through
  * `controller`.
@@ -46,7 +54,10 @@ const DialogClose = dialogParts.Close
  * `aria-keyshortcuts`.
  * @stable
  */
-const DialogShortcut = dialogParts.Shortcut
+const DialogShortcut = /* @__PURE__ */ defineDialogShortcut(
+  dialogPrimitive,
+  "Dialog"
+)
 
 export { createDialogController } from "@ui-sdk/core/dialog"
 export type {

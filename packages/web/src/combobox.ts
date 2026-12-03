@@ -4,10 +4,17 @@ import {
   type ComboboxOptions,
 } from "@ui-sdk/core/combobox"
 import {
+  comboboxArrow,
   comboboxChips,
+  comboboxClear,
   comboboxCreate,
+  comboboxEmpty,
   comboboxItemIcons,
+  comboboxItemIndicator,
+  comboboxItemText,
   comboboxSelectAll,
+  comboboxStatus,
+  comboboxTrigger,
   selectAllKey,
 } from "@ui-sdk/core/renderer"
 import { autoId, createParts, findOwner, wrappedChild } from "./define-element"
@@ -164,16 +171,21 @@ function defineComboboxElements() {
       tag: "ui-combobox-trigger",
       display: "contents",
       target: wrappedChild("button"),
+      feature: comboboxTrigger,
     },
     clear: {
       tag: "ui-combobox-clear",
       display: "contents",
       target: wrappedChild("button"),
+      feature: comboboxClear,
     },
     content: { tag: "ui-combobox-content", kinds: popupKinds },
     list: { tag: "ui-combobox-list", display: "block" },
     item: { tag: "ui-combobox-item", display: "block", properties: ["value"] },
-    "item-indicator": "ui-combobox-item-indicator",
+    "item-indicator": {
+      tag: "ui-combobox-item-indicator",
+      feature: comboboxItemIndicator,
+    },
     // An icon inside an item. Screen readers and filtering skip it.
     "item-icon": { tag: "ui-combobox-item-icon", feature: comboboxItemIcons },
     // The selected item's icon, copied from its <ui-combobox-item-icon>, like next to the input.
@@ -197,8 +209,16 @@ function defineComboboxElements() {
         text: automaticCreate.has(el),
       }),
     },
-    empty: { tag: "ui-combobox-empty", ...stashedEmpty },
-    status: { tag: "ui-combobox-status", display: "block" },
+    empty: {
+      tag: "ui-combobox-empty",
+      feature: comboboxEmpty,
+      ...stashedEmpty,
+    },
+    status: {
+      tag: "ui-combobox-status",
+      display: "block",
+      feature: comboboxStatus,
+    },
     chips: {
       tag: "ui-combobox-chips",
       feature: comboboxChips,
@@ -218,7 +238,11 @@ function defineComboboxElements() {
       kinds: { text: null },
     },
     // Its text, with what the input's text matched in <mark>. It holds text only.
-    "item-text": { tag: "ui-combobox-item-text", ...itemText },
+    "item-text": {
+      tag: "ui-combobox-item-text",
+      feature: comboboxItemText,
+      ...itemText,
+    },
     // Selects every item that matches, in its <ui-combobox-group> or in the whole list.
     "select-all": {
       tag: "ui-combobox-select-all",
@@ -238,7 +262,11 @@ function defineComboboxElements() {
         value: el.closest("ui-combobox-chip")?.getAttribute("value") ?? "",
       }),
     },
-    arrow: { tag: "ui-combobox-arrow", display: "block" },
+    arrow: {
+      tag: "ui-combobox-arrow",
+      display: "block",
+      feature: comboboxArrow,
+    },
   })
 }
 

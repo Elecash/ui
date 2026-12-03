@@ -44,10 +44,18 @@ import type {
 } from "../../foundation/kernel/primitive-types"
 import {
   comboboxSlots,
+  type comboboxArrow,
   type comboboxChips,
+  type comboboxClear,
   type comboboxCreate,
+  type comboboxEmpty,
   type comboboxItemIcons,
+  type comboboxItemIndicator,
+  type comboboxItemText,
   type comboboxSelectAll,
+  type comboboxStatus,
+  type comboboxTrigger,
+  type comboboxValue,
 } from "./combobox-parts"
 import {
   comboboxApi,
@@ -765,6 +773,14 @@ interface ComboboxPrimitive extends WithGeneric<
     | typeof comboboxItemIcons
     | typeof comboboxCreate
     | typeof comboboxChips
+    | typeof comboboxTrigger
+    | typeof comboboxItemText
+    | typeof comboboxItemIndicator
+    | typeof comboboxEmpty
+    | typeof comboboxStatus
+    | typeof comboboxClear
+    | typeof comboboxValue
+    | typeof comboboxArrow
   >,
   ComboboxGeneric
 > {}

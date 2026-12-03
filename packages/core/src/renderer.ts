@@ -11,10 +11,18 @@ export { warn } from "#dev"
 export type { AutocompleteItemMeta } from "./components/autocomplete/autocomplete-api"
 export { pageItems } from "./components/command/command-data"
 export {
+  comboboxArrow,
   comboboxChips,
+  comboboxClear,
   comboboxCreate,
+  comboboxEmpty,
   comboboxItemIcons,
+  comboboxItemIndicator,
+  comboboxItemText,
   comboboxSelectAll,
+  comboboxStatus,
+  comboboxTrigger,
+  comboboxValue,
 } from "./components/combobox/combobox-parts"
 export {
   menuCheckable,
@@ -25,9 +33,21 @@ export type { NavigationMenuInternalOptions } from "./components/navigation-menu
 export type { GaugeOptions } from "./foundation/gauge/gauge"
 export type { ToastRegionInternalOptions } from "./components/toast/toast-api"
 export {
+  selectArrow,
+  selectClear,
+  selectEmpty,
   selectItemIcons,
+  selectItemIndicator,
+  selectItemText,
+  selectSearch,
   selectSelectAll,
+  selectStatus,
 } from "./components/select/select-parts"
+export { tabsIndicator, tabsItemIcons } from "./components/tabs/tabs-parts"
+export {
+  tooltipArrow,
+  tooltipShortcut,
+} from "./components/tooltip/tooltip-parts"
 export { toasterInternals, type Toaster } from "./components/toast/toaster"
 export {
   checkFieldOutside,

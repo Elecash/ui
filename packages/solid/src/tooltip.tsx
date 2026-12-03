@@ -1,5 +1,6 @@
 import {
   tooltip as tooltipPrimitive,
+  type TooltipArrowState,
   type TooltipContentProps,
   type TooltipContentState,
   type TooltipOptions,
@@ -8,6 +9,7 @@ import {
   type TooltipTriggerProps,
   type TooltipTriggerState,
 } from "@ui-sdk/core/tooltip"
+import { tooltipArrow, tooltipShortcut } from "@ui-sdk/core/renderer"
 import type { JSX } from "@solidjs/web"
 import {
   createContext,
@@ -27,7 +29,6 @@ import {
   type PopupContainer,
 } from "./popup"
 import {
-  createParts,
   mayHaveProp,
   providePrimitive,
   renderStatic,
@@ -39,8 +40,6 @@ import {
 } from "./use-primitive"
 
 type TooltipContextValue = PrimitiveHandle<typeof tooltipPrimitive>
-
-const parts = createParts(tooltipPrimitive, { arrow: "div" })
 
 // The tooltip, for the parts that may find it through a controller or render in a popup.
 const TooltipContext = createContext<TooltipContextValue | null>(null)
@@ -181,7 +180,11 @@ function TooltipContent<Payload = unknown>(
  * An arrow on the tooltip's edge that points at its trigger.
  * @stable
  */
-const TooltipArrow = parts.Arrow
+function TooltipArrow(props: PartProps<"div", TooltipArrowState>) {
+  const tooltip = useTooltip()
+  tooltip.instance.use(tooltipArrow)
+  return usePart(tooltip, "arrow", undefined, props, "div")
+}
 
 /**
  * Shows the tooltip's shortcut, like `⌘S`, formatted for the platform.
@@ -205,7 +208,10 @@ function TooltipShortcut(
   })
   return (
     <Show when={tooltip()} keyed>
-      {(tooltip) => usePart(tooltip, "shortcut", shortcut, rest, "span")}
+      {(tooltip) => {
+        tooltip.instance.use(tooltipShortcut)
+        return usePart(tooltip, "shortcut", shortcut, rest, "span")
+      }}
     </Show>
   )
 }

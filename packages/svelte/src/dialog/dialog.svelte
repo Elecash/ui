@@ -19,21 +19,10 @@ A window over the page that asks for the user's attention. Put its trigger, back
 
   let {
     open = $bindable(),
-    defaultOpen,
-    modal,
-    closeOnOutsidePress,
-    presentation,
-    controller,
-    dismissible,
-    persistentElements,
-    pendingAnnouncement,
-    debug,
     container,
     onOpenChange,
-    onOpenChangeComplete,
-    onPayloadChange,
-    onDismissAttempt,
     children,
+    ...options
   }: {
     /** Whether the dialog is open. Bind it with `bind:open` to control the dialog. */
     open?: boolean
@@ -73,19 +62,11 @@ A window over the page that asks for the user's attention. Put its trigger, back
 
   const id = $props.id()
   const handle = usePrimitive(dialogPrimitive, () => ({
+    ...options,
     id,
     get open() {
       return open
     },
-    defaultOpen,
-    modal,
-    closeOnOutsidePress,
-    presentation,
-    controller,
-    dismissible,
-    persistentElements,
-    pendingAnnouncement,
-    debug,
     onOpenChange: (next: boolean, details: DialogOpenChangeDetails) => {
       // The callback runs first, so canceling there also keeps a bound `open` as it was.
       onOpenChange?.(next, details)
@@ -93,9 +74,6 @@ A window over the page that asks for the user's attention. Put its trigger, back
         open = next
       }
     },
-    onOpenChangeComplete,
-    onPayloadChange,
-    onDismissAttempt,
   }))
   const context: DialogContext = {
     handle,
@@ -103,7 +81,7 @@ A window over the page that asks for the user's attention. Put its trigger, back
     sheet: true,
     container: () => container,
   }
-  useControllerEntry(() => controller, context)
+  useControllerEntry(() => options.controller, context)
   setContext(DialogKey, context)
 </script>
 

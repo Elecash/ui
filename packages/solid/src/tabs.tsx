@@ -1,14 +1,33 @@
-import { tabs } from "@ui-sdk/core/tabs"
-import { createParts } from "./use-primitive"
+import {
+  tabs,
+  type TabsIndicatorProps,
+  type TabsIndicatorState,
+  type TabsTabIconProps,
+  type TabsTabIconState,
+} from "@ui-sdk/core/tabs"
+import { tabsIndicator, tabsItemIcons } from "@ui-sdk/core/renderer"
+import { createUniqueId, omit } from "solid-js"
+import {
+  createParts,
+  useNearest,
+  usePart,
+  type PartProps,
+} from "./use-primitive"
 
 const parts = createParts(tabs, {
   root: "div",
   list: "div",
   tab: "button",
-  "tab-icon": "span",
-  indicator: "span",
   panel: "div",
 })
+
+function useTabs() {
+  const owner = useNearest(tabs)
+  if (!owner) {
+    throw new Error("Tabs parts must be used inside <Tabs>.")
+  }
+  return owner
+}
 
 /**
  * Layered sections of content, one shown at a time.
@@ -34,13 +53,38 @@ const TabsTab = parts.Tab
  * `mirror` flips it in right-to-left text.
  * @stable
  */
-const TabsTabIcon = parts.TabIcon
+function TabsTabIcon(
+  props: PartProps<"span", TabsTabIconState> & TabsTabIconProps
+) {
+  const owner = useTabs()
+  owner.instance.use(tabsItemIcons)
+  const id = createUniqueId()
+  return usePart(
+    owner,
+    "tab-icon",
+    () => ({ id, mirror: props.mirror }),
+    omit(props, "mirror"),
+    "span"
+  )
+}
 
 /**
  * Marks the selected tab. Its box comes from the `--active-tab-*` variables, measured from the tab list.
  * @stable
  */
-const TabsIndicator = parts.Indicator
+function TabsIndicator(
+  props: PartProps<"span", TabsIndicatorState> & TabsIndicatorProps
+) {
+  const owner = useTabs()
+  owner.instance.use(tabsIndicator)
+  return usePart(
+    owner,
+    "indicator",
+    () => ({ followHover: props.followHover }),
+    omit(props, "followHover"),
+    "span"
+  )
+}
 
 /**
  * The content of the tab with the same `value`, shown while that tab is selected.

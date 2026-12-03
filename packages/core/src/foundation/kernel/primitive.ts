@@ -203,8 +203,13 @@ function definePrimitive<
       }
       used.add(feature)
       Object.assign(owner.slots, feature.slots)
-      wake()
-      feature.extend?.(api)
+      if (
+        feature.extend ||
+        Object.values(feature.slots).some((slot) => !slot.asleep)
+      ) {
+        wake()
+        feature.extend?.(api)
+      }
     }
 
     const owner: PartOwner = {

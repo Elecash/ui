@@ -5,13 +5,16 @@ Shown while no item matches the search. Its message is announced when it appears
 -->
 <script lang="ts">
   import { select, type SelectEmptyState } from "@ui-sdk/core/select"
+  import { selectEmpty } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let { children, ...rest }: PartProps<"div", SelectEmptyState> = $props()
 
-  const empty = usePart(select, "empty")
+  const owner = useHandle(select)
+  owner.instance.use(selectEmpty)
+  const empty = useHandlePart(owner, "empty")
 </script>
 
 {#snippet whenEmpty(state: SelectEmptyState)}

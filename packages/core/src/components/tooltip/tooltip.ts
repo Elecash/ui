@@ -26,21 +26,18 @@ import {
 import { tooltipPreset } from "../../foundation/popups/popup-hover-presets"
 import {
   bindTrigger,
-  popupArrow,
   popupContent,
   popupTrigger,
 } from "../../foundation/popups/popup-slots"
 import type { ChangeDetails } from "../../foundation/kernel/details"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
-  Named,
   PrimitiveContext,
   PrimitiveOptions,
+  WithFeatures,
 } from "../../foundation/kernel/primitive-types"
-import {
-  adoptPlatform,
-  shortcutSlot,
-} from "../../foundation/shortcuts/shortcut-slot"
+import { adoptPlatform } from "../../foundation/shortcuts/shortcut-slot"
+import type { tooltipArrow, tooltipShortcut } from "./tooltip-parts"
 
 /**
  * Why a tooltip opened or closed.
@@ -569,7 +566,7 @@ const tooltipPrimitive = /* @__PURE__ */ definePrimitive({
             : undefined
           // A disabled button gets no pointer events in some browsers and no
           // focus in any, so its tooltip never shows.
-          if (el.matches(":disabled")) {
+          if (dev && el.matches(":disabled")) {
             warn(
               "The trigger is a disabled button, which keyboard users can't reach, so they never see its tooltip. Use aria-disabled and ignore its presses instead, as the Tooltip docs show under Disabled buttons.",
               { component: "tooltip", id }
@@ -617,12 +614,6 @@ const tooltipPrimitive = /* @__PURE__ */ definePrimitive({
           return content.bind!(el, part)
         },
       }),
-
-      arrow: popupArrow(slot),
-
-      // Without keys of its own, it shows the tooltip's shortcut, which names its
-      // trigger before the tooltip wakes, and so writes its keys asleep too.
-      shortcut: shortcutSlot(slot, (state) => state.shortcut),
     }
   },
   agent: { actions: ["setOpen"] },
@@ -632,7 +623,10 @@ const tooltipPrimitive = /* @__PURE__ */ definePrimitive({
  * The type of `tooltip`.
  * @stable
  */
-interface TooltipPrimitive extends Named<typeof tooltipPrimitive> {}
+interface TooltipPrimitive extends WithFeatures<
+  typeof tooltipPrimitive,
+  typeof tooltipArrow | typeof tooltipShortcut
+> {}
 
 /**
  * The tooltip primitive, with the slots `trigger`, `content`, `arrow`,
@@ -641,7 +635,7 @@ interface TooltipPrimitive extends Named<typeof tooltipPrimitive> {}
  * primitive.
  * @stable
  */
-const tooltip: TooltipPrimitive = tooltipPrimitive
+const tooltip = tooltipPrimitive as TooltipPrimitive
 
 export {
   createTooltipController,

@@ -31,26 +31,10 @@ A list of actions and options, opened from a button or a right-click. Put its tr
 
   let {
     open = $bindable(),
-    defaultOpen,
-    items,
-    itemShortcuts,
-    loop,
-    delay,
-    presentation,
-    modal,
-    controller,
-    dismissible,
-    debug,
     container,
     onOpenChange,
-    onOpenChangeComplete,
-    onPayloadChange,
-    onAction,
-    pendingAnnouncement,
-    onCheckedChange,
-    onValueChange,
-    onDismissAttempt,
     children,
+    ...options
   }: {
     /** Whether the menu is open. Bind it with `bind:open` to control the menu. */
     open?: boolean
@@ -106,20 +90,11 @@ A list of actions and options, opened from a button or a right-click. Put its tr
   // A menu inside this one's content is no item of the menubar.
   setContext<MenubarContext>(MenubarKey, null)
   const menu = usePrimitive(menuPrimitive, () => ({
+    ...options,
     id,
     get open() {
       return open
     },
-    defaultOpen,
-    items,
-    itemShortcuts,
-    loop,
-    delay,
-    presentation,
-    modal,
-    controller,
-    dismissible,
-    debug,
     menubar: menubar ? () => menubar.api : undefined,
     onOpenChange: (next: boolean, details: OpenDetails) => {
       // The callback runs first, so canceling there also keeps a bound `open` as it was.
@@ -128,21 +103,14 @@ A list of actions and options, opened from a button or a right-click. Put its tr
         open = next
       }
     },
-    onOpenChangeComplete,
-    onPayloadChange,
-    onAction,
-    pendingAnnouncement,
-    onCheckedChange,
-    onValueChange,
-    onDismissAttempt,
   }))
-  useControllerEntry(() => controller, menu)
+  useControllerEntry(() => options.controller, menu)
   provideInstance(menuPrimitive, menu)
   // A data menu renders its content, unless a MenuContent is among the children.
   const own = useOwnPart(OwnContentKey)
 </script>
 
 {@render children?.()}
-{#if items && !own()}
-  <MenuContent fromRoot><MenuItems {items} /></MenuContent>
+{#if options.items && !own()}
+  <MenuContent fromRoot><MenuItems items={options.items} /></MenuContent>
 {/if}

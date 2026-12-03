@@ -177,12 +177,19 @@ function usePopupLayer<P extends Primitive, S extends SlotName<P>>(
 function usePopupShortcut<P extends Primitive>(
   scope: Type<PopupRoot<P>>,
   inside: Type<PopupTriggerScope<P>>,
-  shortcut: () => string | undefined
+  shortcut: () => string | undefined,
+  feature?: Feature
 ) {
   const root = inject(scope, { optional: true })
   const trigger = inject(inside, { optional: true })
   const part = useOutsidePart(
-    () => (trigger?.root() ?? root ?? undefined)?.handle,
+    () => {
+      const handle = (trigger?.root() ?? root ?? undefined)?.handle
+      if (handle && feature) {
+        useFeature(handle, feature)
+      }
+      return handle
+    },
     "shortcut" as SlotName<P>,
     () =>
       ({ shortcut: shortcut() ?? trigger?.shortcut() }) as PropsOf<

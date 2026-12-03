@@ -1,12 +1,23 @@
-import { tabs } from "@ui-sdk/core/tabs"
-import { createParts } from "./use-primitive"
+import {
+  tabs,
+  type TabsIndicatorProps,
+  type TabsIndicatorState,
+  type TabsTabIconProps,
+  type TabsTabIconState,
+} from "@ui-sdk/core/tabs"
+import { tabsIndicator, tabsItemIcons } from "@ui-sdk/core/renderer"
+import * as React from "react"
+import {
+  createParts,
+  useHandle,
+  usePart,
+  type PartProps,
+} from "./use-primitive"
 
 const parts = createParts(tabs, {
   root: "div",
   list: "div",
   tab: "button",
-  "tab-icon": "span",
-  indicator: "span",
   panel: "div",
 })
 
@@ -34,13 +45,28 @@ const TabsTab = parts.Tab
  * `mirror` flips it in right-to-left text.
  * @stable
  */
-const TabsTabIcon = parts.TabIcon
+function TabsTabIcon({
+  mirror,
+  ...rest
+}: PartProps<"span", TabsTabIconState> & TabsTabIconProps) {
+  const owner = useHandle(tabs)
+  owner.instance.use(tabsItemIcons)
+  const id = React.useId()
+  return usePart(owner, "tab-icon", { id, mirror }, rest, "span")
+}
 
 /**
  * Marks the selected tab. Its box comes from the `--active-tab-*` variables, measured from the tab list.
  * @stable
  */
-const TabsIndicator = parts.Indicator
+function TabsIndicator({
+  followHover,
+  ...rest
+}: PartProps<"span", TabsIndicatorState> & TabsIndicatorProps) {
+  const owner = useHandle(tabs)
+  owner.instance.use(tabsIndicator)
+  return usePart(owner, "indicator", { followHover }, rest, "span")
+}
 
 /**
  * The content of the tab with the same `value`, shown while that tab is selected.

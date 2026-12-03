@@ -2,7 +2,7 @@
 // data-starting-style for its first frame and data-ending-style while it
 // animates out. Unmounting waits for every running animation, with a timeout
 // from the computed durations so an infinite or stuck animation cannot block it.
-import { measured } from "#dev"
+import { dev, measured } from "#dev"
 import { entering } from "../platform/style"
 
 const pendingResets = new WeakMap<HTMLElement, () => void>()
@@ -146,7 +146,11 @@ function whenFinished(el: HTMLElement, done: () => void) {
     ? setTimeout(finish, Math.max(longest(el), remaining(animations)) + 50)
     : undefined
   if (!animations.length) {
-    measured(finish)
+    if (dev) {
+      measured(finish)
+    } else {
+      finish()
+    }
   } else {
     Promise.allSettled(animations.map((animation) => animation.finished)).then(
       finish

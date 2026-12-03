@@ -10,8 +10,10 @@ state. Without children, it shows the label. Renders no element.
     type ComboboxValueProps,
     type ComboboxValueState,
   } from "@ui-sdk/core/combobox"
+  import { comboboxValue } from "@ui-sdk/core/renderer"
   import type { Snippet } from "svelte"
-  import { usePart } from "../instance"
+  import { useHandle } from "../instance"
+  import { useHandlePart } from "../use-primitive.svelte"
 
   let {
     maxLabels,
@@ -22,7 +24,12 @@ state. Without children, it shows the label. Renders no element.
     children?: Snippet<[ComboboxValueState]>
   } = $props()
 
-  const value = usePart(combobox, "value", () => ({ maxLabels, getMoreLabel }))
+  const owner = useHandle(combobox)
+  owner.instance.use(comboboxValue)
+  const value = useHandlePart(owner, "value", () => ({
+    maxLabels,
+    getMoreLabel,
+  }))
 </script>
 
 {#if children}{@render children(value.state)}{:else}{value.state.label}{/if}

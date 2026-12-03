@@ -9,6 +9,7 @@ text content, it shows the item's label.
     select as selectPrimitive,
     type SelectItemTextState,
   } from "@ui-sdk/core/select"
+  import { selectItemText } from "@ui-sdk/core/renderer"
   import { getContext, untrack } from "svelte"
   import { createAttachmentKey, type Attachment } from "svelte/attachments"
   import Part from "../part.svelte"
@@ -19,6 +20,7 @@ text content, it shows the item's label.
   let { children, ...rest }: PartProps<"span", SelectItemTextState> = $props()
 
   const select = useHandle(selectPrimitive)
+  select.instance.use(selectItemText)
   const item = getContext<ItemContext | undefined>(ItemKey)
   if (!item) {
     throw new Error("<SelectItemText> must be used inside <SelectItem>.")

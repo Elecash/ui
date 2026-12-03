@@ -35,10 +35,19 @@ import {
   rememberIcon,
 } from "../../foundation/lists/item-icon"
 import {
+  announceResults,
   itemTextPart,
   type ListItemTextProps,
 } from "../../foundation/lists/listbox-search"
+import {
+  composingInput,
+  endComposition,
+} from "../../foundation/lists/composition"
+import { activateOption } from "../../foundation/lists/listbox-control"
 import { selectAllFeature } from "../../foundation/lists/listbox-select-all"
+import { elements } from "../../foundation/kernel/elements"
+import { isComposing } from "../../foundation/kernel/events"
+import { selectStep } from "./select-keyboard"
 import { idPart, openAttrs } from "../../foundation/kernel/attrs"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
 import type {
@@ -384,93 +393,6 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
   // adapters render it around the content, which they render only while present.
   viewport: slot({ present: (state) => state.presentation === "sheet" }),
 
-  list: slot<{}, SelectContentState>({
-    role: "listbox",
-    keys: { none: "The content around it handles them." },
-    state: contentState,
-    attrs: (state, { id, api }) => ({
-      id: `${id}-list`,
-      "aria-multiselectable": state.multiple ? "true" : undefined,
-      ...listName(state, id, api),
-      "aria-busy": state.status === "loading" ? "true" : undefined,
-    }),
-    bind: (el, { store }) => flagWhileBound(store, "listed"),
-  }),
-
-  // A search field inside the list: a combobox that filters it while focus
-  // stays in it, as the APG's select-only combobox with a search box asks. The
-  // trigger stays the select's button, holding one value.
-  input: slot<{}, SelectInputState>({
-    role: "combobox",
-    focus: "native",
-    keys: {
-      none: "The content around it handles them as they bubble from the field.",
-    },
-    state: (state) => ({ open: state.open, disabled: isDisabled(state) }),
-    attrs: (state, { id }) => ({
-      id: `${id}-input`,
-      type: "text",
-      value: state.query,
-      autocomplete: "off",
-      autocapitalize: "none",
-      spellcheck: "false",
-      "aria-autocomplete": "list",
-      "aria-expanded": String(state.open),
-      "aria-controls": `${id}-list`,
-      disabled: isDisabled(state) ? "" : undefined,
-    }),
-    live: live((state, { api }) => ({
-      "aria-activedescendant": api.internal.activeDescendant(state),
-    })),
-    on: {
-      input: (event, { api }) => api.internal.typed(event),
-      // Browsers differ on whether an `input` follows the end of a composition.
-      compositionend: (event, { api }) => api.internal.onCompositionEnd(event),
-    },
-    bind(el, { api, id, store }) {
-      // At once, since focus moves in a microtask after the list binds, and it must find the field.
-      store.set({ searchable: true })
-      // The DOM property, since an input's value attribute stops applying once someone types.
-      const input = el as HTMLInputElement
-      // Not until the field's input event is over: an owner's handler can flush a render before
-      // Select reads the typed text, and the old query would replace it. A task, since microtasks
-      // run between a real event's listeners.
-      let typing = false
-      const write = () => {
-        if (!typing && input.value !== store.get().query) {
-          input.value = store.get().query
-        }
-      }
-      const onInput = () => {
-        typing = true
-        setTimeout(() => {
-          typing = false
-        })
-      }
-      input.addEventListener("input", onInput, { capture: true })
-      write()
-      if (dev) {
-        warnIfUnnamed(
-          el,
-          "The search field has no accessible name. Add an aria-label.",
-          {
-            component: "select",
-            id,
-          }
-        )
-      }
-      const unsubscribe = store.subscribe(write)
-      return () => {
-        unsubscribe()
-        input.removeEventListener("input", onInput, { capture: true })
-        queueMicrotask(
-          () =>
-            !api.internal.searchElement() && store.set({ searchable: false })
-        )
-      }
-    },
-  }),
-
   item: slot<ItemProps, SelectItemState>({
     role: "option",
     focus: (state) => (virtual(state) ? "active-descendant" : "roving"),
@@ -520,42 +442,11 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
     },
   }),
 
-  // The item's text, with what the search matched in `<mark>`.
-  "item-text": slot<ListItemTextProps, SelectItemTextState>(
-    itemTextPart<SelectState, SelectApi>()
-  ),
-
-  "item-indicator": slot<IndicatorProps, SelectItemIndicatorState>(
-    itemIndicatorPart<SelectState, SelectApi>()
-  ),
-
   group: slot(optionGroupPart<SelectState, SelectApi>()),
 
   "group-label": slot(groupLabelPart<SelectState, SelectApi>()),
 
   separator: slot(optionSeparatorPart<SelectState, SelectApi>()),
-
-  empty: slot(emptyPart<SelectState, SelectApi>()),
-
-  status: slot(statusPart<SelectState, SelectApi>()),
-
-  clear: slot<SelectClearProps, SelectClearState>({
-    props: { keepMounted: "boolean" },
-    present: (state, { props }) =>
-      !!props.keepMounted || (hasValue(state) && !isLocked(state)),
-    state: (state) => ({ disabled: isLocked(state) }),
-    attrs: (state) => ({
-      type: "button",
-      disabled: isDisabled(state) ? "" : undefined,
-      "data-disabled": isLocked(state) ? "" : undefined,
-    }),
-    press({ api }) {
-      api.internal.focusTrigger({ preventScroll: true })
-      api.clear({ reason: "clear-press" })
-    },
-  }),
-
-  arrow: slot<{}, SelectArrowState>(arrowPart<SelectState, SelectApi>()),
 
   "scroll-up-arrow": slot(scrollArrowPart(-1)),
 
@@ -568,6 +459,268 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
 
 // Parts a select ships only once a page renders them. Each part registers its
 // feature with `use` before it reads a slot.
+const selectSlot: SlotFactory<SelectState, SelectApi> = (definition) =>
+  definition
+
+const selectSearch = /* @__PURE__ */ (() => ({
+  slots: {
+    list: selectSlot<{}, SelectContentState>({
+      role: "listbox",
+      keys: { none: "The content around it handles them." },
+      state: contentState,
+      attrs: (state, { id, api }) => ({
+        id: `${id}-list`,
+        "aria-multiselectable": state.multiple ? "true" : undefined,
+        ...listName(state, id, api),
+        "aria-busy": state.status === "loading" ? "true" : undefined,
+      }),
+      bind: (el, { store }) => flagWhileBound(store, "listed"),
+    }),
+    // A search field inside the list: a combobox that filters it while focus
+    // stays in it, as the APG's select-only combobox with a search box asks. The
+    // trigger stays the select's button, holding one value.
+    input: selectSlot<{}, SelectInputState>({
+      role: "combobox",
+      focus: "native",
+      keys: {
+        none: "The content around it handles them as they bubble from the field.",
+      },
+      state: (state) => ({ open: state.open, disabled: isDisabled(state) }),
+      attrs: (state, { id }) => ({
+        id: `${id}-input`,
+        type: "text",
+        value: state.query,
+        autocomplete: "off",
+        autocapitalize: "none",
+        spellcheck: "false",
+        "aria-autocomplete": "list",
+        "aria-expanded": String(state.open),
+        "aria-controls": `${id}-list`,
+        disabled: isDisabled(state) ? "" : undefined,
+      }),
+      live: live((state, { api }) => ({
+        "aria-activedescendant": api.internal.activeDescendant(state),
+      })),
+      on: {
+        keydown(event, { api, store }) {
+          if (isComposing(event)) {
+            return
+          }
+          const { highlighted, multiple } = store.get()
+          if (event.altKey && event.key === "ArrowUp") {
+            event.preventDefault()
+            if (highlighted !== null && !multiple) {
+              api.internal.choose(highlighted, event)
+            } else {
+              api.internal.hide({ reason: "item-press", event })
+            }
+            return
+          }
+          const step = selectStep(event, { field: true })
+          if (step !== undefined) {
+            event.preventDefault()
+            api.internal.listbox.move(step, event)
+            return
+          }
+          switch (event.key) {
+            case "Tab":
+            case "Escape":
+              return api.internal.popup.keydown(event)
+            case "Enter":
+              event.preventDefault()
+              if (highlighted !== null) {
+                activateOption(
+                  api.internal.listbox,
+                  highlighted,
+                  api.internal.choose,
+                  event
+                )
+              }
+          }
+        },
+        input: (event, { api, store }) =>
+          api.internal.setQuery(
+            (event.target as HTMLInputElement).value,
+            "input-change",
+            event,
+            composingInput(store, event, api.internal.filterQuery)
+          ),
+        // Browsers differ on whether an `input` follows the end of a composition.
+        compositionend: (event, { api, store }) => {
+          const text = (event.target as HTMLInputElement).value
+          if (text === store.get().query) {
+            endComposition(api.internal.context, store, "query", text, event)
+            api.internal.highlightFirst(event)
+          } else {
+            api.internal.setQuery(text, "input-change", event)
+          }
+        },
+      },
+      bind(el, { api, id, store }) {
+        // At once, since focus moves in a microtask after the list binds, and it must find the field.
+        store.set({ searchable: true })
+        // The DOM property, since an input's value attribute stops applying once someone types.
+        const input = el as HTMLInputElement
+        // Not until the field's input event is over: an owner's handler can flush a render before
+        // Select reads the typed text, and the old query would replace it. A task, since microtasks
+        // run between a real event's listeners.
+        let typing = false
+        const write = () => {
+          if (!typing && input.value !== store.get().query) {
+            input.value = store.get().query
+          }
+        }
+        const onInput = () => {
+          typing = true
+          setTimeout(() => {
+            typing = false
+          })
+        }
+        input.addEventListener("input", onInput, { capture: true })
+        write()
+        if (dev) {
+          warnIfUnnamed(
+            el,
+            "The search field has no accessible name. Add an aria-label.",
+            {
+              component: "select",
+              id,
+            }
+          )
+        }
+        const unsubscribe = store.subscribe(write)
+        return () => {
+          unsubscribe()
+          input.removeEventListener("input", onInput, { capture: true })
+          queueMicrotask(
+            () =>
+              !api.internal.searchElement() && store.set({ searchable: false })
+          )
+        }
+      },
+    }),
+  },
+  extend(api: SelectApi) {
+    const {
+      store,
+      listbox,
+      hooks,
+      context,
+      options,
+      filterQuery,
+      highlightFirst,
+    } = api.internal
+    // The highlight the search placed last, until the user moves it. It follows
+    // the list, like results arriving from a server after typing, and so does a
+    // highlight whose item left.
+    let placed: string | null | undefined
+    let settling = false
+    let highlighted = store.get().highlighted
+    let listed = { items: store.get().items, mounts: store.get().mounts }
+    hooks.settling = (active) => {
+      settling = active
+    }
+    hooks.onHighlightFirst = (first) => {
+      placed = first
+    }
+    store.subscribe(() => {
+      const state = store.get()
+      if (
+        !state.open ||
+        (state.highlighted !== highlighted && state.highlighted && !settling)
+      ) {
+        placed = undefined
+      }
+      highlighted = state.highlighted
+      if (state.items === listed.items && state.mounts === listed.mounts) {
+        return
+      }
+      listed = { items: state.items, mounts: state.mounts }
+      queueMicrotask(() => {
+        const { open, searchable, highlighted } = store.get()
+        if (!open || !searchable) {
+          return
+        }
+        const kept =
+          highlighted !== null &&
+          listbox.entries().some((entry) => entry.key === highlighted)
+        if (
+          highlighted === null
+            ? placed !== undefined
+            : !kept || highlighted === placed
+        ) {
+          highlightFirst()
+        }
+      })
+    })
+    announceResults({
+      store,
+      query: filterQuery,
+      count: () => listbox.count(),
+      loading: () => store.get().status === "loading",
+      shown: () => store.get().open && store.get().searchable,
+      silent: () => elements(context, "status").length > 0,
+      empty: () => elements(context, "empty").length > 0,
+      announcement: () => options().announcement,
+    })
+  },
+}))()
+
+const selectItemText = /* @__PURE__ */ (() => ({
+  slots: {
+    "item-text": selectSlot<ListItemTextProps, SelectItemTextState>(
+      itemTextPart<SelectState, SelectApi>()
+    ),
+  },
+}))()
+
+const selectItemIndicator = /* @__PURE__ */ (() => ({
+  slots: {
+    "item-indicator": selectSlot<IndicatorProps, SelectItemIndicatorState>(
+      itemIndicatorPart<SelectState, SelectApi>()
+    ),
+  },
+}))()
+
+const selectEmpty = /* @__PURE__ */ (() => ({
+  slots: {
+    empty: selectSlot(emptyPart<SelectState, SelectApi>()),
+  },
+}))()
+
+const selectStatus = /* @__PURE__ */ (() => ({
+  slots: {
+    status: selectSlot(statusPart<SelectState, SelectApi>()),
+  },
+}))()
+
+const selectClear = /* @__PURE__ */ (() => ({
+  slots: {
+    clear: selectSlot<SelectClearProps, SelectClearState>({
+      props: { keepMounted: "boolean" },
+      present: (state, { props }) =>
+        !!props.keepMounted || (hasValue(state) && !isLocked(state)),
+      state: (state) => ({ disabled: isLocked(state) }),
+      attrs: (state) => ({
+        type: "button",
+        disabled: isDisabled(state) ? "" : undefined,
+        "data-disabled": isLocked(state) ? "" : undefined,
+      }),
+      press({ api }) {
+        api.internal.focusTrigger({ preventScroll: true })
+        api.clear({ reason: "clear-press" })
+      },
+    }),
+  },
+}))()
+
+const selectArrow = /* @__PURE__ */ (() => ({
+  slots: {
+    arrow: selectSlot<{}, SelectArrowState>(
+      arrowPart<SelectState, SelectApi>()
+    ),
+  },
+}))()
 
 /** An option that selects every item that matches, in its group or in the whole list, with `multiple`. */
 const selectSelectAll = /* @__PURE__ */ selectAllFeature<
@@ -586,4 +739,15 @@ const selectItemIcons = /* @__PURE__ */ (() =>
     register: rememberIcon,
   }))()
 
-export { selectItemIcons, selectSelectAll, selectSlots }
+export {
+  selectArrow,
+  selectClear,
+  selectEmpty,
+  selectItemIcons,
+  selectItemIndicator,
+  selectItemText,
+  selectSearch,
+  selectSelectAll,
+  selectSlots,
+  selectStatus,
+}

@@ -22,15 +22,34 @@ import { drawer } from "@ui-sdk/core/drawer"
 import { popover } from "@ui-sdk/core/popover"
 import { select } from "@ui-sdk/core/select"
 import {
+  comboboxArrow,
   comboboxChips,
+  comboboxClear,
   comboboxCreate,
+  comboboxEmpty,
   comboboxItemIcons,
+  comboboxItemIndicator,
+  comboboxItemText,
   comboboxSelectAll,
+  comboboxStatus,
+  comboboxTrigger,
+  comboboxValue,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
+  selectArrow,
+  selectClear,
+  selectEmpty,
   selectItemIcons,
+  selectItemIndicator,
+  selectItemText,
+  selectSearch,
   selectSelectAll,
+  selectStatus,
+  tabsIndicator,
+  tabsItemIcons,
+  tooltipArrow,
+  tooltipShortcut,
 } from "@ui-sdk/core/renderer"
 import {
   attrs as partAttrs,
@@ -366,7 +385,17 @@ const components: Record<
           status: "loading",
         }),
       ].map((instance) =>
-        withFeatures(instance, [selectItemIcons, selectSelectAll])
+        withFeatures(instance, [
+          selectArrow,
+          selectClear,
+          selectEmpty,
+          selectItemIcons,
+          selectItemIndicator,
+          selectItemText,
+          selectSearch,
+          selectSelectAll,
+          selectStatus,
+        ])
       ),
     samples: {
       label: [{}],
@@ -502,10 +531,18 @@ const components: Record<
         combobox({ id: "docs-multiple", multiple: true, defaultValue: ["a"] }),
       ].map((instance) =>
         withFeatures(instance, [
+          comboboxArrow,
           comboboxChips,
+          comboboxClear,
           comboboxCreate,
+          comboboxEmpty,
           comboboxItemIcons,
+          comboboxItemIndicator,
+          comboboxItemText,
           comboboxSelectAll,
+          comboboxStatus,
+          comboboxTrigger,
+          comboboxValue,
         ])
       ),
     samples: {
@@ -806,10 +843,17 @@ const components: Record<
     },
   },
   tabs: {
-    instances: () => [
-      tabs({ id: "docs", defaultValue: "a" }),
-      tabs({ id: "docs-vertical", defaultValue: "a", orientation: "vertical" }),
-    ],
+    instances: () =>
+      [
+        tabs({ id: "docs", defaultValue: "a" }),
+        tabs({
+          id: "docs-vertical",
+          defaultValue: "a",
+          orientation: "vertical",
+        }),
+      ].map((instance) =>
+        withFeatures(instance, [tabsIndicator, tabsItemIcons])
+      ),
     samples: {
       root: [{}],
       list: [{}],
@@ -2751,7 +2795,12 @@ const components: Record<
   },
   tooltip: {
     instances: () =>
-      [false, true].map((open) => tooltip({ id: "docs", defaultOpen: open })),
+      [false, true].map((open) =>
+        withFeatures(tooltip({ id: "docs", defaultOpen: open }), [
+          tooltipArrow,
+          tooltipShortcut,
+        ])
+      ),
     samples: {
       trigger: [{}],
       content: [{}],

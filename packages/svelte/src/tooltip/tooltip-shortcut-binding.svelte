@@ -3,6 +3,7 @@
     TooltipShortcutProps,
     TooltipShortcutState,
   } from "@ui-sdk/core/tooltip"
+  import { tooltipShortcut } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
   import { useHandlePart, type PartProps } from "../use-primitive.svelte"
   import type { TooltipContext } from "./context"
@@ -17,7 +18,10 @@
     TooltipShortcutProps & { owner: TooltipContext } = $props()
 
   const part = useHandlePart(
-    () => owner,
+    () => {
+      owner.instance.use(tooltipShortcut)
+      return owner
+    },
     "shortcut",
     () => ({ shortcut })
   )

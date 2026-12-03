@@ -1,16 +1,23 @@
 import {
   select as selectPrimitive,
   type ListData,
+  type SelectArrowState,
+  type SelectClearProps,
+  type SelectClearState,
   type SelectContentProps,
   type SelectContentState,
   type SelectEmptyState,
+  type SelectInputState,
   type SelectItemIconProps,
   type SelectItemIconState,
+  type SelectItemIndicatorProps,
+  type SelectItemIndicatorState,
   type SelectItemProps,
   type SelectItemState,
   type SelectItemTextState,
   type SelectOptions,
   type SelectSelectAllState,
+  type SelectStatusState,
   type SelectTriggerProps,
   type SelectTriggerState,
   type SelectValueProps,
@@ -18,8 +25,15 @@ import {
 } from "@ui-sdk/core/select"
 import {
   selectAllKey,
+  selectArrow,
+  selectClear,
+  selectEmpty,
   selectItemIcons,
+  selectItemIndicator,
+  selectItemText,
+  selectSearch,
   selectSelectAll,
+  selectStatus,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
 import {
@@ -45,6 +59,7 @@ import {
   createParts,
   HandleScope,
   renderElement,
+  sharesProps,
   useHandle,
   useAround,
   useNearest,
@@ -56,19 +71,14 @@ import { FormInputs } from "./form-inputs"
 import { ListItems, type ListParts } from "./list-items"
 
 const parts = createParts(selectPrimitive, {
-  label: "div",
-  input: "input",
-  status: "div",
   item: "div",
-  "item-indicator": "span",
   group: "div",
   "group-label": "div",
   separator: "div",
-  clear: "button",
-  arrow: "div",
   "scroll-up-arrow": "div",
   "scroll-down-arrow": "div",
 })
+sharesProps(selectPrimitive, "item")
 
 const ContainerContext = React.createContext<PopupContainer>(undefined)
 
@@ -108,7 +118,7 @@ function Select<T = string, Multiple extends boolean | undefined = false>({
     disabled: options.disabled || field?.disabled,
   })
   useControllerEntry(options.controller, select)
-  learnLabels(select.api.internal, children, itemDecorations)
+  learnLabels(select.api.internal, children)
   // A data select renders its list, unless the app placed a SelectContent:
   // in the markup, or inside a component of its own.
   const found = hasChild(children, SelectContent)
@@ -131,7 +141,9 @@ function Select<T = string, Multiple extends boolean | undefined = false>({
  * A visible label for the select. Pressing it focuses the trigger, like a native select's label.
  * @stable
  */
-const SelectLabel = parts.Label
+function SelectLabel(props: PartProps<"div">) {
+  return usePart(selectPrimitive, "label", {}, props)
+}
 
 /**
  * The button that opens the list: a combobox named by the label. Typing on it selects the item that matches.
@@ -323,7 +335,9 @@ function SelectList({
   children = listItems,
   ...props
 }: PartProps<"div", SelectContentState>) {
-  return usePart(selectPrimitive, "list", {}, { ...props, children })
+  const select = useSelect()
+  select.instance.use(selectSearch)
+  return usePart(select, "list", {}, { ...props, children })
 }
 
 // From the part's state, so new items re-render the list. Without items it's empty.
@@ -335,7 +349,11 @@ const listItems = (state: SelectContentState) => (
  * A search field inside `SelectContent` that filters the list while focus stays in it. Put the items in a `SelectList`. Name it with `aria-label`.
  * @stable
  */
-const SelectInput = parts.Input
+function SelectInput(props: PartProps<"input", SelectInputState>) {
+  const select = useSelect()
+  select.instance.use(selectSearch)
+  return usePart(select, "input", {}, props, "input")
+}
 
 /**
  * Shown while no item matches the search. Its message is announced when it appears.
@@ -345,20 +363,26 @@ function SelectEmpty({
   children,
   ...props
 }: PartProps<"div", SelectEmptyState>) {
+  const select = useSelect()
+  select.instance.use(selectEmpty)
   const content = (state: SelectEmptyState) =>
     typeof children === "function"
       ? children(state)
       : state.empty
         ? children
         : null
-  return usePart(selectPrimitive, "empty", {}, { ...props, children: content })
+  return usePart(select, "empty", {}, { ...props, children: content })
 }
 
 /**
  * A polite live region for loading and result counts. Its content is yours, usually a function of its state.
  * @stable
  */
-const SelectStatus = parts.Status
+function SelectStatus(props: PartProps<"div", SelectStatusState>) {
+  const select = useSelect()
+  select.instance.use(selectStatus)
+  return usePart(select, "status", {}, props)
+}
 
 /**
  * An option. Pressing it selects it, or toggles it with `multiple`.
@@ -376,6 +400,8 @@ function SelectItemText({
   children,
   ...props
 }: PartProps<"span", SelectItemTextState>) {
+  const select = useSelect()
+  select.instance.use(selectItemText)
   const item = useAround(selectPrimitive, "item")
   if (!item) {
     throw new Error("<SelectItemText> must be used inside <SelectItem>.")
@@ -387,7 +413,7 @@ function SelectItemText({
       ? children
       : (state: SelectItemTextState) => markSegments(state.segments)
   return usePart(
-    selectPrimitive,
+    select,
     "item-text",
     part,
     { ...props, children: content },
@@ -417,7 +443,27 @@ function SelectSelectAll({
  * The check inside a selected item. Rendered while it's selected, or always with `keepMounted`.
  * @stable
  */
-const SelectItemIndicator = parts.ItemIndicator
+const SelectItemIndicator = /* @__PURE__ */ notLabel(
+  function SelectItemIndicator({
+    keepMounted,
+    ...props
+  }: PartProps<"span", SelectItemIndicatorState> & SelectItemIndicatorProps) {
+    const select = useSelect()
+    select.instance.use(selectItemIndicator)
+    const item = useAround(selectPrimitive, "item")
+    if (!item) {
+      throw new Error("<SelectItemIndicator> must be used inside <SelectItem>.")
+    }
+    const id = React.useId()
+    return usePart(
+      select,
+      "item-indicator",
+      { id, item: item.value as string | undefined, keepMounted },
+      props,
+      "span"
+    )
+  }
+)
 
 /**
  * An icon inside an item. `SelectValueIcon` shows the selected item's in the trigger. Screen
@@ -438,9 +484,6 @@ const SelectItemIcon = /* @__PURE__ */ notLabel(function SelectItemIcon({
   }
   return usePart(select, "item-icon", part, { ...props, render }, "span")
 })
-
-// Parts inside an item that aren't its label.
-const itemDecorations = new Set<unknown>([SelectItemIndicator])
 
 /**
  * The selected item's icon, copied from its `SelectItemIcon`, like before the value in the
@@ -481,13 +524,24 @@ const SelectSeparator = parts.Separator
  * A button that selects nothing. Shown while something is selected, or always with `keepMounted`.
  * @stable
  */
-const SelectClear = parts.Clear
+function SelectClear({
+  keepMounted,
+  ...props
+}: PartProps<"button", SelectClearState> & SelectClearProps) {
+  const select = useSelect()
+  select.instance.use(selectClear)
+  return usePart(select, "clear", { keepMounted }, props, "button")
+}
 
 /**
  * An arrow on the popup's edge that points at the trigger.
  * @stable
  */
-const SelectArrow = parts.Arrow
+function SelectArrow(props: PartProps<"div", SelectArrowState>) {
+  const select = useSelect()
+  select.instance.use(selectArrow)
+  return usePart(select, "arrow", {}, props)
+}
 
 /**
  * Scrolls the list up while the pointer rests on it. Hidden while the list is at its top.

@@ -1,12 +1,19 @@
 import { tabs } from "@ui-sdk/core/tabs"
-import { createParts } from "./create-parts"
+import { tabsIndicator, tabsItemIcons } from "@ui-sdk/core/renderer"
+import { defineComponent } from "vue"
+import { createParts, withElement } from "./create-parts"
+import { defineItemIcon } from "./item-icon"
+import {
+  optionalBoolean,
+  useHandle,
+  usePart,
+  type PartSlots,
+} from "./use-primitive"
 
 const parts = createParts(tabs, {
   root: "div",
   list: "div",
   tab: "button",
-  "tab-icon": "span",
-  indicator: "span",
   panel: "div",
 })
 
@@ -33,13 +40,37 @@ const TabsTab = parts.Tab
  * readers skip it, and `mirror` flips it in right-to-left text.
  * @stable
  */
-const TabsTabIcon = parts.TabIcon
+const TabsTabIcon = /* @__PURE__ */ defineItemIcon(
+  "TabsTabIcon",
+  tabs,
+  "tab-icon",
+  tabsItemIcons
+)
 
 /**
  * Marks the selected tab. Its box comes from the `--active-tab-*` variables, measured from the tab list.
  * @stable
  */
-const TabsIndicator = parts.Indicator
+const TabsIndicator = /* @__PURE__ */ withElement(
+  "span",
+  /* @__PURE__ */ defineComponent({
+    name: "TabsIndicator",
+    inheritAttrs: false,
+    props: { followHover: optionalBoolean },
+    slots: Object as PartSlots<typeof tabs, "indicator">,
+    setup(props) {
+      const owner = useHandle(tabs)
+      owner.instance.use(tabsIndicator)
+      return usePart(
+        owner,
+        "indicator",
+        () => ({ followHover: props.followHover }),
+        undefined,
+        "span"
+      )
+    },
+  })
+)
 
 /**
  * The content of the tab with the same `value`, shown while that tab is selected.

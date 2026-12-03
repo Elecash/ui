@@ -4,7 +4,11 @@ import {
   type DialogTriggerProps,
 } from "@ui-sdk/core/dialog"
 import type { JSX } from "@solidjs/web"
-import { createDialogParts, type TriggerPartProps } from "./dialog-parts"
+import {
+  createDialogParts,
+  createDialogShortcut,
+  type TriggerPartProps,
+} from "./dialog-parts"
 import { sheetViewport } from "./popup"
 
 const dialogParts = createDialogParts(dialogPrimitive, "Dialog", sheetViewport)
@@ -69,7 +73,10 @@ const DialogClose = dialogParts.Close
  * Shows a trigger's shortcut, like `⌘K`, inside the trigger. Hidden from screen readers, which hear `aria-keyshortcuts`.
  * @stable
  */
-const DialogShortcut = dialogParts.Shortcut
+const DialogShortcut = /* @__PURE__ */ createDialogShortcut(
+  dialogPrimitive,
+  "Dialog"
+)
 
 export { createDialogController } from "@ui-sdk/core/dialog"
 export type {

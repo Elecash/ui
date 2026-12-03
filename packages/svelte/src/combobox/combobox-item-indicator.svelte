@@ -9,6 +9,7 @@ The check inside a selected item. Rendered while it's selected, or always with `
     type ComboboxItemIndicatorProps,
     type ComboboxItemIndicatorState,
   } from "@ui-sdk/core/combobox"
+  import { comboboxItemIndicator } from "@ui-sdk/core/renderer"
   import { getContext } from "svelte"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
@@ -22,6 +23,7 @@ The check inside a selected item. Rendered while it's selected, or always with `
     ComboboxItemIndicatorProps = $props()
 
   const combobox = useHandle(comboboxPrimitive)
+  combobox.instance.use(comboboxItemIndicator)
   const item = getContext<ItemContext | undefined>(ItemKey)
   if (!item) {
     throw new Error(

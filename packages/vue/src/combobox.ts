@@ -21,10 +21,18 @@ import {
   type ListHighlightDetails,
 } from "@ui-sdk/core/combobox"
 import {
+  comboboxArrow,
   comboboxChips,
+  comboboxClear,
   comboboxCreate,
+  comboboxEmpty,
   comboboxItemIcons,
+  comboboxItemIndicator,
+  comboboxItemText,
   comboboxSelectAll,
+  comboboxStatus,
+  comboboxTrigger,
+  comboboxValue,
   selectAllKey,
 } from "@ui-sdk/core/renderer"
 import {
@@ -32,6 +40,7 @@ import {
   h,
   inject,
   provide,
+  useId,
   type InjectionKey,
   type PropType,
   type SlotsType,
@@ -62,6 +71,7 @@ import {
 import { ListItems, type ListParts } from "./list-items"
 import {
   createParts,
+  sharesProps,
   type RenderableWith,
   type RootInstanceOf,
   type RootPropsOf,
@@ -93,17 +103,12 @@ type OpenDetails = ChangeDetails<ComboboxOpenChangeReason>
 const useCombobox = () => useHandle(comboboxPrimitive)
 
 const parts = createParts(comboboxPrimitive, {
-  label: "label",
-  trigger: "button",
   item: "div",
-  "item-indicator": "span",
   group: "div",
   "group-label": "div",
   separator: "div",
-  status: "div",
-  clear: "button",
-  arrow: "div",
 })
+sharesProps(comboboxPrimitive, "item")
 
 const anyValue = { type: null as unknown as PropType<unknown> }
 
@@ -245,7 +250,7 @@ const Combobox = /* @__PURE__ */ renderless(
       const placed = usePlacedContent()
       return () => {
         const children = slots.default?.() ?? []
-        learnLabels(combobox.api.internal, children, itemDecorations)
+        learnLabels(combobox.api.internal, children)
         // A data combobox renders its list, unless the app placed a ComboboxContent:
         // in the markup, or inside a component of its own.
         // Only a data one asks, so a composed one never renders again when its content mounts.
@@ -265,7 +270,17 @@ const Combobox = /* @__PURE__ */ renderless(
  * A visible label for the input.
  * @stable
  */
-const ComboboxLabel = parts.Label
+const ComboboxLabel = /* @__PURE__ */ withElement(
+  "label",
+  /* @__PURE__ */ defineComponent({
+    name: "ComboboxLabel",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof comboboxPrimitive, "label">,
+    setup() {
+      return usePart(comboboxPrimitive, "label", undefined, undefined, "label")
+    },
+  })
+)
 
 /**
  * The selected values as chips, around the input.
@@ -336,7 +351,19 @@ const ComboboxInput = withElement(
  * A button that opens and closes the list, out of the tab order.
  * @stable
  */
-const ComboboxTrigger = parts.Trigger
+const ComboboxTrigger = /* @__PURE__ */ withElement(
+  "button",
+  /* @__PURE__ */ defineComponent({
+    name: "ComboboxTrigger",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof comboboxPrimitive, "trigger">,
+    setup() {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxTrigger)
+      return usePart(combobox, "trigger", undefined, undefined, "button")
+    },
+  })
+)
 
 /**
  * The popup that holds the list, positioned against the input.
@@ -426,19 +453,53 @@ const ComboboxItem = parts.Item
  * The check inside a selected item. Rendered while it's selected, or always with `keepMounted`.
  * @stable
  */
-const ComboboxItemIndicator = parts.ItemIndicator
+const ComboboxItemIndicator = /* @__PURE__ */ notLabel(
+  /* @__PURE__ */ withElement(
+    "span",
+    /* @__PURE__ */ defineComponent({
+      name: "ComboboxItemIndicator",
+      inheritAttrs: false,
+      props: { keepMounted: optionalBoolean },
+      slots: Object as PartSlots<typeof comboboxPrimitive, "item-indicator">,
+      setup(props) {
+        const combobox = useCombobox()
+        combobox.instance.use(comboboxItemIndicator)
+        const item = useScope(comboboxPrimitive)?.around.item
+        if (!item) {
+          throw new Error(
+            "<ComboboxItemIndicator> must be used inside <ComboboxItem>."
+          )
+        }
+        const id = useId()
+        return usePart(
+          combobox,
+          "item-indicator",
+          () => ({
+            id,
+            item: item().value as string | undefined,
+            keepMounted: props.keepMounted,
+          }),
+          undefined,
+          "span"
+        )
+      },
+    })
+  )
+)
 
 /**
  * The item's text, with the part the input's text matched in `<mark>`. Without text content, it shows the item's label.
  * @stable
  */
-const ComboboxItemText = withElement(
+const ComboboxItemText = /* @__PURE__ */ withElement(
   "span",
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "ComboboxItemText",
     inheritAttrs: false,
     slots: Object as PartSlots<typeof comboboxPrimitive, "item-text">,
     setup(_, { slots }) {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxItemText)
       const item = useScope(comboboxPrimitive)?.around.item
       if (!item) {
         throw new Error(
@@ -450,7 +511,7 @@ const ComboboxItemText = withElement(
       let own: VNode[] | undefined
       let ownText: string | undefined
       const part = usePart(
-        comboboxPrimitive,
+        combobox,
         "item-text",
         () => ({ id: item().value as string, text }),
         undefined,
@@ -507,9 +568,6 @@ const ComboboxItemIcon = /* @__PURE__ */ notLabel(
     comboboxItemIcons
   )
 )
-
-// Parts inside an item that aren't its label, beside those marked with `notLabel`.
-const itemDecorations = new Set<unknown>([ComboboxItemIndicator])
 
 /**
  * The selected item's icon, copied from its `ComboboxItemIcon`, like next to the input.
@@ -577,14 +635,16 @@ const ComboboxCreate = /* @__PURE__ */ (() =>
  * Shown while no item matches. Its message is announced when it appears.
  * @stable
  */
-const ComboboxEmpty = withElement(
+const ComboboxEmpty = /* @__PURE__ */ withElement(
   "div",
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "ComboboxEmpty",
     inheritAttrs: false,
     slots: Object as PartSlots<typeof comboboxPrimitive, "empty">,
     setup(_, { slots }) {
-      return usePart(comboboxPrimitive, "empty", undefined, undefined, {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxEmpty)
+      return usePart(combobox, "empty", undefined, undefined, {
         tag: "div",
         children: (state) => (state.empty ? slots.default?.({ state }) : null),
       })
@@ -596,13 +656,44 @@ const ComboboxEmpty = withElement(
  * A polite live region for loading and result counts. Its content is yours, from the default slot's state.
  * @stable
  */
-const ComboboxStatus = parts.Status
+const ComboboxStatus = /* @__PURE__ */ withElement(
+  "div",
+  /* @__PURE__ */ defineComponent({
+    name: "ComboboxStatus",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof comboboxPrimitive, "status">,
+    setup() {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxStatus)
+      return usePart(combobox, "status")
+    },
+  })
+)
 
 /**
  * A button that empties the input and selects nothing. Shown while there's something to clear.
  * @stable
  */
-const ComboboxClear = parts.Clear
+const ComboboxClear = /* @__PURE__ */ withElement(
+  "button",
+  /* @__PURE__ */ defineComponent({
+    name: "ComboboxClear",
+    inheritAttrs: false,
+    props: { keepMounted: optionalBoolean },
+    slots: Object as PartSlots<typeof comboboxPrimitive, "clear">,
+    setup(props) {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxClear)
+      return usePart(
+        combobox,
+        "clear",
+        () => ({ keepMounted: props.keepMounted }),
+        undefined,
+        "button"
+      )
+    },
+  })
+)
 
 type ValueState = StateOf<typeof comboboxPrimitive, "value">
 
@@ -611,7 +702,7 @@ type ValueState = StateOf<typeof comboboxPrimitive, "value">
  * @stable
  */
 const ComboboxValue = /* @__PURE__ */ renderless(
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "ComboboxValue",
     props: {
       maxLabels: Number,
@@ -625,8 +716,10 @@ const ComboboxValue = /* @__PURE__ */ renderless(
       }) => VNode[]
     }>,
     setup(props, { slots }) {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxValue)
       // Only its state: the part renders no element.
-      const { state } = usePart(comboboxPrimitive, "value", () => ({
+      const { state } = usePart(combobox, "value", () => ({
         maxLabels: props.maxLabels,
         getMoreLabel: props.getMoreLabel,
       }))
@@ -704,7 +797,19 @@ const ComboboxChipRemove = /* @__PURE__ */ withElement(
  * An arrow on the popup's edge that points at the input.
  * @stable
  */
-const ComboboxArrow = parts.Arrow
+const ComboboxArrow = /* @__PURE__ */ withElement(
+  "div",
+  /* @__PURE__ */ defineComponent({
+    name: "ComboboxArrow",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof comboboxPrimitive, "arrow">,
+    setup() {
+      const combobox = useCombobox()
+      combobox.instance.use(comboboxArrow)
+      return usePart(combobox, "arrow")
+    },
+  })
+)
 
 /**
  * Renders data items. Used by data comboboxes, and available for custom layouts.

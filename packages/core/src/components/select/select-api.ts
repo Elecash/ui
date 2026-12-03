@@ -1,11 +1,6 @@
 // Select's state and API: opening and closing, choosing items, the value and
 // its labels, and what the form asks of it.
-import { afterBind } from "../../foundation/kernel/after-bind"
 import { type AsyncOptionsStatus } from "../../foundation/lists/async-options"
-import {
-  composingInput,
-  endComposition,
-} from "../../foundation/lists/composition"
 import { modalityOf, trackModality } from "../../foundation/kernel/modality"
 import {
   deriveOpen,
@@ -17,26 +12,19 @@ import {
   type PopupState,
 } from "../../foundation/popups/create-popup"
 import { selectPreset } from "../../foundation/popups/popup-presets"
-import { dispatchChange, formInternals } from "../../foundation/forms/form"
+import { revealInList, type ListData } from "../../foundation/lists/listbox"
 import {
-  createFilteredListbox,
-  itemKey,
-  revealInList,
-  type ListData,
-} from "../../foundation/lists/listbox"
+  createListControl,
+  initialListControlState,
+  syncListControlState,
+} from "../../foundation/lists/listbox-control"
 import { isDisabled } from "../../foundation/lists/listbox-parts"
 import {
   keepListing,
-  noListing,
   type Listing,
 } from "../../foundation/lists/listbox-listing"
-import {
-  announceResults,
-  createLoadMore,
-  matchMode,
-  opensIntoList,
-} from "../../foundation/lists/listbox-search"
-import { isSelectAll, optionId } from "../../foundation/lists/listbox-keys"
+import { opensIntoList } from "../../foundation/lists/listbox-search"
+import { isSelectAll } from "../../foundation/lists/listbox-keys"
 import type { PrimitiveContext } from "../../foundation/kernel/primitive-types"
 import type {
   SelectChangeOptions,
@@ -48,9 +36,6 @@ import type {
 } from "./select"
 import { createSelectKeyboard } from "./select-keyboard"
 import { type ItemIcons } from "../../foundation/lists/item-icon"
-import { createValueSelection } from "../../foundation/lists/listbox-value"
-import { createChange } from "../../foundation/kernel/input-source"
-import { elements } from "../../foundation/kernel/elements"
 import { keepsValueOnReset } from "../../foundation/forms/value"
 
 type SelectState = PopupState & {
@@ -119,71 +104,22 @@ const virtual = (state: SelectState) =>
   (state.searchable || state.virtualFocus) && !state.focusInList
 
 function initialSelectState(options: SelectOptions<any, any>): SelectState {
-  const empty = () => (options.multiple ? [] : null)
   return {
-    open: options.defaultOpen ?? false,
-    mounted: options.open ?? options.defaultOpen ?? false,
-    payload: undefined,
-    titled: false,
-    described: false,
-    modal: false,
-    value:
-      options.value !== undefined
-        ? options.value
-        : (options.defaultValue ?? empty()),
-    initial: options.defaultValue ?? empty(),
-    highlighted: null,
-    trigger: null,
-    prepared: false,
-    listed: false,
+    ...initialListControlState(options),
     labeled: null,
-    multiple: !!options.multiple,
-    disabled: !!options.disabled,
-    readOnly: !!options.readOnly,
-    required: !!options.required,
-    name: options.name,
-    form: options.form,
     autoComplete: options.autoComplete,
-    formDisabled: false,
     placeholder: options.placeholder,
-    items: options.items,
-    labels: 0,
-    icons: 0,
-    pageLocale: null,
-    query: options.query ?? options.defaultQuery ?? "",
-    composingFrom: null,
     searchable: false,
-    focusInList: false,
     virtualFocus: !!options.virtualFocus,
-    status: options.status ?? "idle",
-    mounts: 0,
-    settled: false,
-    presentation: "popover",
-    groupLabels: [],
-    listing: noListing,
   }
 }
 
 function syncSelectState(options: SelectOptions<any, any>) {
   return {
-    multiple: !!options.multiple,
-    disabled: !!options.disabled,
-    readOnly: !!options.readOnly,
-    required: !!options.required,
+    ...syncListControlState(options),
     virtualFocus: !!options.virtualFocus,
-    name: options.name,
-    form: options.form,
     autoComplete: options.autoComplete,
     placeholder: options.placeholder,
-    items: options.items,
-    status: options.status ?? "idle",
-    // Like a native select's default, changing it changes what a reset returns to.
-    ...(options.defaultValue === undefined
-      ? {}
-      : { initial: options.defaultValue }),
-    ...(options.open === undefined ? {} : { open: options.open }),
-    ...(options.value === undefined ? {} : { value: options.value }),
-    ...(options.query === undefined ? {} : { query: options.query }),
   }
 }
 
@@ -197,14 +133,11 @@ function selectApiBody(
   deriveOpen(context, ["highlighted", "prepared"], (open) =>
     open ? undefined : { highlighted: null, prepared: true }
   )
-  const change = createChange(context)
   let pendingFocus: InitialHighlight = "selected"
   let alignOffset: number | undefined
   // How the list last opened, for data-modality.
   let openedBy: PopupOpener = "imperative"
-  let mountsQueued = false
 
-  const toKey = (value: unknown) => itemKey(value, options().itemToValue)
   const triggerElement = () => element("trigger")
   const focusTrigger = (options?: FocusOptions) =>
     triggerElement()?.focus(options)
@@ -219,65 +152,25 @@ function selectApiBody(
     return searchable && mounted ? (composingFrom ?? query) : ""
   }
 
-  const loadMore = createLoadMore({
-    count: () => listbox.count(),
-    status: () => store.get().status,
-    onLoadMore: () => options().onLoadMore,
-  })
-
   // Where the pointer last moved over an item.
   let pointerX = NaN
   let pointerY = NaN
-  const listbox = createFilteredListbox({
-    store,
+  const listControl = createListControl<
+    SelectOptions<any, any>,
+    SelectState,
+    SelectValueChangeReason
+  >(context, {
     focus: () => (searching() ? "virtual" : "real"),
-    items: () => store.get().items,
-    emptyItems: () => options().emptyItems,
-    // Typing on the closed trigger searches every item, so they show only while searching.
     showEmpty: () =>
       store.get().searchable &&
       store.get().mounted &&
       !(store.get().composingFrom ?? store.get().query).trim(),
-    toKey,
     filter: () =>
       store.get().searchable ? (options().filter ?? "contains") : undefined,
-    rank: () => typeof options().filter === "function",
     query: filterQuery,
-    loop: () => options().loop ?? true,
-    skipDisabled: true,
-    active: () => store.get().open,
-    onHighlight: (key, index, event) =>
-      options().onHighlight?.(
-        key === null || isSelectAll(key)
-          ? null
-          : (listbox.valueOf(key) ?? null),
-        {
-          index,
-          event,
-        }
-      ),
-    onLastReached: loadMore.reached,
-    container: () => element("list") ?? contentElement(),
-    scrollRoot: contentElement,
-    // Parts that depend on the list, like the empty message and groups, update once per batch of items mounting.
-    onRegister() {
-      if (mountsQueued) {
-        return
-      }
-      mountsQueued = true
-      afterBind(() => {
-        mountsQueued = false
-        store.set({ mounts: store.get().mounts + 1 })
-      })
-    },
+    contentElement,
   })
-  const selection = createValueSelection({
-    store,
-    options,
-    listbox,
-    toKey,
-    onDestroy: context.onDestroy,
-  })
+  const { change, listbox, selection, setValue, hasValueIcon } = listControl
   keepListing(store, listbox, {
     entry: (key, value) => (selection.isSelected(key, value) ? "s" : ""),
     selectedKeys: () =>
@@ -289,6 +182,8 @@ function selectApiBody(
   const hooks: {
     choose?: (key: string, event?: Event) => void
     icons?: ItemIcons
+    onHighlightFirst?: (first: string | null) => void
+    settling?: (active: boolean) => void
   } = {}
 
   const kit = createPopup(context, {
@@ -417,81 +312,15 @@ function selectApiBody(
       return
     }
     const first = listbox.firstEnabled() ?? null
-    settling = true
+    hooks.settling?.(true)
     try {
       if (store.get().highlighted !== first) {
         listbox.highlight(first, { focus: false, event })
       }
     } finally {
-      settling = false
+      hooks.settling?.(false)
     }
-    placed = first
-  }
-
-  // The highlight the search placed last, until the user moves it. It follows
-  // the list, like results arriving from a server after typing, and so does a
-  // highlight whose item left.
-  let placed: string | null | undefined
-  let settling = false
-  let highlighted = store.get().highlighted
-  let listed = { items: store.get().items, mounts: store.get().mounts }
-  store.subscribe(() => {
-    const state = store.get()
-    if (
-      !state.open ||
-      (state.highlighted !== highlighted && state.highlighted && !settling)
-    ) {
-      placed = undefined
-    }
-    highlighted = state.highlighted
-    if (state.items === listed.items && state.mounts === listed.mounts) {
-      return
-    }
-    listed = { items: state.items, mounts: state.mounts }
-    queueMicrotask(() => {
-      const { open, searchable, highlighted } = store.get()
-      if (!open || !searchable) {
-        return
-      }
-      const kept =
-        highlighted !== null &&
-        listbox.entries().some((entry) => entry.key === highlighted)
-      if (
-        highlighted === null
-          ? placed !== undefined
-          : !kept || highlighted === placed
-      ) {
-        highlightFirst()
-      }
-    })
-  })
-
-  // The element that takes part in the form: the custom element, or the hidden input.
-  const formElement = () => {
-    const root = element("root")
-    if (formInternals(root)) {
-      return root
-    }
-    return element("form-input")
-  }
-
-  function setValue(
-    value: unknown,
-    {
-      reason = "imperative",
-      event,
-    }: { reason?: SelectValueChangeReason; event?: Event } = {}
-  ) {
-    const state = store.get()
-    if (reason !== "reset" && (isDisabled(state) || state.readOnly)) {
-      return false
-    }
-    selection.stopRestoring()
-    const done = change("value", value, { reason, event })
-    if (done && reason !== "reset" && reason !== "restore") {
-      dispatchChange(formElement())
-    }
-    return done
+    hooks.onHighlightFirst?.(first)
   }
 
   // Chooses an item: selects it and closes, or toggles it with `multiple`.
@@ -545,17 +374,6 @@ function selectApiBody(
     popupKeyDown: (event) => popup.keydown(event),
   })
 
-  announceResults({
-    store,
-    query: filterQuery,
-    count: () => listbox.count(),
-    loading: () => store.get().status === "loading",
-    shown: () => store.get().open && store.get().searchable,
-    silent: () => elements(context, "status").length > 0,
-    empty: () => elements(context, "empty").length > 0,
-    announcement: () => options().announcement,
-  })
-
   // The anchor that puts the selected item over the trigger, or null when it doesn't fit.
   function alignedAnchor(content: HTMLElement) {
     const trigger = triggerElement()
@@ -589,7 +407,6 @@ function selectApiBody(
     }
   }
 
-  const hasValueIcon = () => context.props("value-icon") !== undefined
   // Whether the closed list must mount hidden for the value: for a label only
   // its item knows, or for a value icon, which copies its item's icon.
   // `items` and `itemToLabel` know every label, but not an icon.
@@ -635,48 +452,27 @@ function selectApiBody(
     focus: () => focusTrigger(),
     // Internal. Used by slots and adapters.
     internal: {
+      ...listControl.internal,
+      context,
       focusTrigger,
-      options,
-      listbox,
-      selection,
       hooks,
-      store,
       // The icons of items, once an item icon part registers them.
       get icons() {
         return hooks.icons!
       },
-      changeValue: setValue,
       popup,
       presentation,
       show,
       hide,
       choose,
-      // Whether a value icon rendered, which copies the selected item's icon.
-      hasValueIcon,
       needsList,
       prepare,
       initialFocus,
-      loadMore,
       searchElement,
       filterQuery,
       matchQuery: filterQuery,
-      matchMode: () => matchMode(options().filter ?? "contains"),
-      typed: (event: Event) =>
-        setQuery(
-          (event.target as HTMLInputElement).value,
-          "input-change",
-          event,
-          composingInput(store, event, filterQuery)
-        ),
-      onCompositionEnd: (event: Event) => {
-        const text = (event.target as HTMLInputElement).value
-        if (text === store.get().query) {
-          endComposition(context, store, "query", text, event)
-          highlightFirst(event)
-        } else {
-          setQuery(text, "input-change", event)
-        }
-      },
+      setQuery,
+      highlightFirst,
       // The pointer highlights what it moves onto, focusing it unless focus stays in the search field.
       hover(key: string, event: PointerEvent) {
         const { open, highlighted } = store.get()
@@ -700,54 +496,25 @@ function selectApiBody(
           listbox.highlight(key, { event })
         }
       },
-      // Whether no item matches. Composed items register once the content binds.
-      isEmpty: (state: SelectState) =>
-        (!!state.items || state.settled) && listbox.count() === 0,
-      itemCount: () => listbox.count(),
-      // The id aria-activedescendant points at while focus stays in the search field or on the trigger.
-      activeDescendant(state: SelectState) {
-        const { highlighted } = state
-        if (!state.open || state.focusInList || highlighted === null) {
-          return undefined
-        }
-        if (!listbox.element(highlighted)?.isConnected) {
-          return undefined
-        }
-        return optionId(id, highlighted)
-      },
       alignedAnchor,
       triggerElement,
       controlElement: triggerElement,
-      formElement,
       onContentKeyDown: keyboard.onContentKeyDown,
       onTriggerKeyDown: keyboard.onTriggerKeyDown,
       pointerPress: keyboard.pointerPress,
       consumePressClick: keyboard.consumePressClick,
-      keyOf: toKey,
-      isSelected: selection.isSelected,
-      labels: selection.labels,
-      queueLabels: selection.queueLabels,
       // Before the items mount, like on the server, the adapter finds the value's labels among its children.
       learnLabels: selection.learn,
-      serialized: selection.keys,
-      arrowElement: () => element("arrow"),
       scrollElement: () => element("list") ?? contentElement(),
       // The props an item last rendered with, read live by its registration.
       itemProps: (key: string) => context.props<SelectItemMeta>("item", key),
       contentProps: (key?: string) =>
         kit.internal.contentProps(key) as SelectContentProps,
-      // Web components read `default-value` as keys when items come later. Once
-      // they arrive, a value that still names them takes their values, with no
-      // change: it's still the default.
-      adoptValue: (value: unknown) => store.set({ value }),
       reset() {
         if (keepsValueOnReset(options().value, options().defaultValue)) {
           return
         }
         setValue(store.get().initial, { reason: "reset" })
-      },
-      setFormDisabled(formDisabled: boolean) {
-        store.set({ formDisabled })
       },
       // Picks the item a browser's autofill wrote, by its value or its label.
       autofill(text: string) {
@@ -762,12 +529,6 @@ function selectApiBody(
         if (entry && !store.get().multiple) {
           setValue(entry.value, { reason: "item-press" })
         }
-      },
-      // The browser restores a disabled or read-only control too, as a native one.
-      restore(saved: string) {
-        selection.restore(saved, (value) =>
-          change("value", value, { reason: "restore" })
-        )
       },
     },
   }

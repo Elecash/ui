@@ -9,6 +9,7 @@ Without children, it renders the select's `items` that match.
     select as selectPrimitive,
     type SelectContentState,
   } from "@ui-sdk/core/select"
+  import { selectSearch } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import { useHandlePart, type PartProps } from "../use-primitive.svelte"
@@ -17,6 +18,7 @@ Without children, it renders the select's `items` that match.
   let { children, ...rest }: PartProps<"div", SelectContentState> = $props()
 
   const select = useHandle(selectPrimitive)
+  select.instance.use(selectSearch)
   const list = useHandlePart(select, "list")
 </script>
 

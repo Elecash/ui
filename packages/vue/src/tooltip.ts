@@ -5,6 +5,7 @@ import {
   type TooltipOpenChangeReason,
   type TooltipPayloadChangeReason,
 } from "@ui-sdk/core/tooltip"
+import { tooltipArrow, tooltipShortcut } from "@ui-sdk/core/renderer"
 import {
   defineComponent,
   h,
@@ -28,7 +29,7 @@ import {
   usePopupContainer,
   withPayload,
 } from "./popup"
-import { createParts, withElement } from "./create-parts"
+import { withElement } from "./create-parts"
 import {
   copyProps,
   optionalBoolean,
@@ -55,14 +56,12 @@ const ContainerKey: InjectionKey<() => PopupContainer> =
 const TriggerKey: InjectionKey<() => TooltipContext | undefined> =
   Symbol("tooltip-trigger")
 
-const parts = createParts(tooltipPrimitive, { arrow: "div" })
-
 /**
  * A short label or hint that appears when the pointer rests on its trigger or keyboard focus reaches it.
  * @stable
  */
 const Tooltip = /* @__PURE__ */ renderless(
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "Tooltip",
     props: {
       open: optionalBoolean,
@@ -118,9 +117,9 @@ const Tooltip = /* @__PURE__ */ renderless(
  * The element the tooltip names or describes, usually a button.
  * @stable
  */
-const TooltipTrigger = withElement(
+const TooltipTrigger = /* @__PURE__ */ withElement(
   "button",
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "TooltipTrigger",
     inheritAttrs: false,
     props: {
@@ -162,10 +161,10 @@ const TooltipTrigger = withElement(
  * The tooltip itself, positioned against its trigger.
  * @stable
  */
-const TooltipContent = withPayload(
-  withElement(
+const TooltipContent = /* @__PURE__ */ withPayload(
+  /* @__PURE__ */ withElement(
     "div",
-    defineComponent({
+    /* @__PURE__ */ defineComponent({
       name: "TooltipContent",
       inheritAttrs: false,
       props: {
@@ -199,11 +198,23 @@ const TooltipContent = withPayload(
  * An arrow on the tooltip's edge that points at its trigger.
  * @stable
  */
-const TooltipArrow = parts.Arrow
+const TooltipArrow = /* @__PURE__ */ withElement(
+  "div",
+  /* @__PURE__ */ defineComponent({
+    name: "TooltipArrow",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof tooltipPrimitive, "arrow">,
+    setup() {
+      const tooltip = useHandle(tooltipPrimitive)
+      tooltip.instance.use(tooltipArrow)
+      return usePart(tooltip, "arrow")
+    },
+  })
+)
 
 // The bound part of a shortcut, once its tooltip is known. It binds once, so it's
 // keyed by the tooltip's instance and binds again when a trigger switches tooltips.
-const ShortcutBinding = defineComponent({
+const ShortcutBinding = /* @__PURE__ */ defineComponent({
   name: "TooltipShortcutBinding",
   inheritAttrs: false,
   props: {
@@ -211,6 +222,7 @@ const ShortcutBinding = defineComponent({
     shortcut: String,
   },
   setup(props, { slots }) {
+    props.tooltip.instance.use(tooltipShortcut)
     return usePart(
       props.tooltip,
       "shortcut",
@@ -229,9 +241,9 @@ const ShortcutBinding = defineComponent({
  * Shows the tooltip's shortcut, like `⌘S`, formatted for the platform.
  * @stable
  */
-const TooltipShortcut = withElement(
+const TooltipShortcut = /* @__PURE__ */ withElement(
   "span",
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "TooltipShortcut",
     inheritAttrs: false,
     props: {

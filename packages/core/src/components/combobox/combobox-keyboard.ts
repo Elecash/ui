@@ -9,6 +9,7 @@ import type {
 import type { ComboboxState } from "./combobox-api"
 import { isRTL } from "../../foundation/platform/env"
 import { isApple } from "../../foundation/platform/platform"
+import { activateOption } from "../../foundation/lists/listbox-control"
 import { listKeyDown, listStep } from "../../foundation/lists/listbox-keyboard"
 import { type ListEntry, type Listbox } from "../../foundation/lists/listbox"
 import { type PopupOpener } from "../../foundation/popups/popup"
@@ -135,12 +136,7 @@ function createComboboxKeyboard({
     event.preventDefault()
     // In a list kept closed, `autoHighlight` highlights an item nobody saw.
     if (open && highlighted !== null) {
-      const el = listbox.element(highlighted)
-      // Links follow themselves, so routers and modifier keys work.
-      if (el?.matches("a[href]")) {
-        return el.click()
-      }
-      return choose(highlighted, event)
+      return activateOption(listbox, highlighted, choose, event)
     }
     const text = query.trim()
     const exact = text ? itemLabelled(text, listbox.entries()) : undefined
@@ -186,59 +182,7 @@ function createComboboxKeyboard({
     last.focus()
   }
 
-  // Arrows move between chips and back to the input. Backspace and Delete
-  // remove a chip and move to its neighbour, and Escape returns to the input.
-  function onChipKeyDown(
-    event: KeyboardEvent,
-    el: HTMLElement,
-    value: unknown
-  ) {
-    const list = chips()
-    const index = list.indexOf(el)
-    const input = inputElement()
-    switch (event.key) {
-      case "ArrowLeft":
-      case "ArrowRight": {
-        event.preventDefault()
-        const previous = (event.key === "ArrowLeft") !== isRTL(el)
-        const next = list[index + (previous ? -1 : 1)]
-        if (next) {
-          next.focus()
-        } else if (!previous) {
-          input?.focus()
-        }
-        return
-      }
-      case "Backspace":
-      case "Delete": {
-        event.preventDefault()
-        const neighbour = list[index - 1] ?? list[index + 1]
-        remove(value, event)
-        ;(neighbour ?? input)?.focus()
-        return
-      }
-      case "Escape":
-        event.preventDefault()
-        input?.focus()
-        return
-    }
-  }
-
-  // Like a select's button, ArrowDown and ArrowUp on the trigger open the list
-  // at its first or last item. Enter and Space press it.
-  function onTriggerKeyDown(event: KeyboardEvent) {
-    if (
-      store.get().open ||
-      (event.key !== "ArrowDown" && event.key !== "ArrowUp")
-    ) {
-      return
-    }
-    event.preventDefault()
-    highlightOnOpen(event.key === "ArrowUp" ? "last" : "first")
-    show({ event, by: "keyboard" })
-  }
-
-  return { onInputKeyDown, onListKeyDown, onChipKeyDown, onTriggerKeyDown }
+  return { onInputKeyDown, onListKeyDown }
 }
 
 export { createComboboxKeyboard }

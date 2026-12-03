@@ -1,6 +1,5 @@
 // Combobox's state and API: opening and closing, the text and how it filters,
 // choosing and removing items, the create option, and what the form asks of it.
-import { afterBind } from "../../foundation/kernel/after-bind"
 import { type AsyncOptionsStatus } from "../../foundation/lists/async-options"
 import type {
   ComboboxChangeOptions,
@@ -25,9 +24,7 @@ import {
 } from "../../foundation/popups/create-popup"
 import { comboboxPreset } from "../../foundation/popups/popup-presets"
 import { normalize } from "../../foundation/text/typeahead"
-import { dispatchChange, formInternals } from "../../foundation/forms/form"
 import {
-  createFilteredListbox,
   flattenData,
   highlightedValue,
   highlightFromCode,
@@ -36,32 +33,27 @@ import {
   type ListEntry,
 } from "../../foundation/lists/listbox"
 import {
+  createListControl,
+  initialListControlState,
+  syncListControlState,
+} from "../../foundation/lists/listbox-control"
+import {
   keepListing,
-  noListing,
   type Listing,
 } from "../../foundation/lists/listbox-listing"
 import { isDisabled } from "../../foundation/lists/listbox-parts"
 import {
   announceResults,
-  createLoadMore,
   describeList,
   type ListAnnouncement,
-  matchMode,
   opensIntoList,
 } from "../../foundation/lists/listbox-search"
 import { announce } from "../../foundation/platform/announce"
-import { isSelectAll, optionId } from "../../foundation/lists/listbox-keys"
-import { announcePending, isPromise } from "../../foundation/kernel/action"
+import { isSelectAll } from "../../foundation/lists/listbox-keys"
 import type { PrimitiveContext } from "../../foundation/kernel/primitive-types"
 import { type ItemIcons } from "../../foundation/lists/item-icon"
-import {
-  createValueSelection,
-  listOf,
-} from "../../foundation/lists/listbox-value"
-import {
-  changeSource,
-  createChange,
-} from "../../foundation/kernel/input-source"
+import { listOf } from "../../foundation/lists/listbox-value"
+import { changeSource } from "../../foundation/kernel/input-source"
 import { createDetails } from "../../foundation/kernel/details"
 import { log } from "../../foundation/kernel/change"
 import {
@@ -157,73 +149,28 @@ function initialQuery(
 function initialComboboxState(
   options: ComboboxOptions<any, any>
 ): ComboboxState {
-  const empty = () => (options.multiple ? [] : null)
-  const value =
-    options.value !== undefined
-      ? options.value
-      : (options.defaultValue ?? empty())
+  const base = initialListControlState(options)
   return {
-    open: options.defaultOpen ?? false,
-    mounted: options.open ?? options.defaultOpen ?? false,
-    value,
-    initial: options.defaultValue ?? empty(),
-    highlighted: null,
-    trigger: null,
+    ...base,
     query:
-      options.query ?? options.defaultQuery ?? initialQuery(options, value),
+      options.query ??
+      options.defaultQuery ??
+      initialQuery(options, base.value),
     dirty: false,
-    composingFrom: null,
-    status: options.status ?? "idle",
-    listed: false,
     labeled: false,
     fieldName: null,
     inlineInput: false,
-    multiple: !!options.multiple,
     maxSelected: options.maxSelected,
-    disabled: !!options.disabled,
-    readOnly: !!options.readOnly,
-    required: !!options.required,
-    name: options.name,
-    form: options.form,
-    formDisabled: false,
-    items: options.items,
     pending: false,
     error: undefined,
-    labels: 0,
-    icons: 0,
-    pageLocale: null,
-    mounts: 0,
-    settled: false,
-    presentation: "popover",
-    prepared: false,
-    focusInList: false,
-    groupLabels: [],
     visibleChips: null,
-    listing: noListing,
-    payload: undefined,
-    titled: false,
-    described: false,
-    modal: false,
   }
 }
 
 function syncComboboxState(options: ComboboxOptions<any, any>) {
   return {
-    multiple: !!options.multiple,
+    ...syncListControlState(options),
     maxSelected: options.maxSelected,
-    disabled: !!options.disabled,
-    readOnly: !!options.readOnly,
-    required: !!options.required,
-    name: options.name,
-    form: options.form,
-    status: options.status ?? "idle",
-    items: options.items,
-    ...(options.defaultValue === undefined
-      ? {}
-      : { initial: options.defaultValue }),
-    ...(options.open === undefined ? {} : { open: options.open }),
-    ...(options.value === undefined ? {} : { value: options.value }),
-    ...(options.query === undefined ? {} : { query: options.query }),
   }
 }
 
@@ -243,7 +190,6 @@ function comboboxApiBody(
   context: PrimitiveContext<ComboboxOptions<any, any>, ComboboxState, string>
 ) {
   const { id, store, options, element } = context
-  announcePending(context, () => store.get().pending)
   // A controlled close clears the highlight in the same pass.
   deriveOpen(context, ["highlighted", "focusInList"], (open) =>
     open ? undefined : { highlighted: null, focusInList: false }
@@ -281,8 +227,6 @@ function comboboxApiBody(
     }
     return { query: initialQuery(next, first) }
   })
-  const change = createChange(context)
-  let mountsQueued = false
   let openedBy: PopupOpener = "imperative"
   // A choice is setting the value, and sets the text itself with its own reason.
   let committing = false
@@ -298,22 +242,12 @@ function comboboxApiBody(
   // The value deleting the text emptied while the list is open, which Escape brings back.
   let clearedValue: { value: unknown } | null = null
 
-  const toKey = (value: unknown) => itemKey(value, options().itemToValue)
   const inputElement = () => element("input")
   const anchorElement = () => element("chips") ?? element("input")
   const contentElement = () => popup.element() ?? element("content")
   const editable = () => {
     const state = store.get()
     return !isDisabled(state) && !state.readOnly
-  }
-
-  const maxReached = () => {
-    const { multiple, maxSelected } = store.get()
-    return (
-      multiple &&
-      maxSelected !== undefined &&
-      selection.values().length >= maxSelected
-    )
   }
 
   // Whether the list showed `emptyItems` when a composition began. Composing
@@ -327,66 +261,42 @@ function comboboxApiBody(
     return composingFrom ?? (multiple || dirty ? query : "")
   }
 
-  const loadMore = createLoadMore({
-    count: () => listbox.count(),
-    status: () => store.get().status,
-    onLoadMore: () => options().onLoadMore,
-  })
-
-  const listbox = createFilteredListbox({
-    store,
+  const listControl = createListControl<
+    ComboboxOptions<any, any>,
+    ComboboxState,
+    ComboboxValueChangeReason
+  >(context, {
     focus: () => (store.get().focusInList ? "real" : "virtual"),
-    items: () => store.get().items,
-    emptyItems: () => options().emptyItems,
     // While the input is empty, not while it shows the value's label.
     showEmpty: () =>
       store.get().composingFrom === null
         ? !store.get().query.trim()
         : emptyBeforeComposition,
-    toKey,
     filter: () => options().filter ?? "contains",
-    rank: () => typeof options().filter === "function",
     query: filterQuery,
-    loop: () => options().loop ?? true,
-    skipDisabled: true,
-    active: () => store.get().open,
-    blocked: (entry) =>
-      !entry.pinned &&
-      maxReached() &&
-      !selection.isSelected(entry.key, entry.value),
-    onHighlight: (key, index, event) =>
-      options().onHighlight?.(
-        key === null || key.startsWith("\u0000")
-          ? null
-          : (listbox.valueOf(key) ?? null),
-        {
-          index,
-          event,
-        }
-      ),
-    onLastReached: loadMore.reached,
-    container: () => element("list") ?? contentElement(),
-    scrollRoot: contentElement,
-    // Parts that depend on the list, like the empty message, groups and
-    // aria-activedescendant, update once per batch of items mounting.
-    onRegister() {
-      if (mountsQueued) {
-        return
-      }
-      mountsQueued = true
-      afterBind(() => {
-        mountsQueued = false
-        store.set({ mounts: store.get().mounts + 1 })
-      })
+    contentElement,
+    blocked: (entry, selection) => {
+      const { multiple, maxSelected } = store.get()
+      return (
+        !entry.pinned &&
+        multiple &&
+        maxSelected !== undefined &&
+        selection.values().length >= maxSelected &&
+        !selection.isSelected(entry.key, entry.value)
+      )
     },
+    skip: (key) => key.startsWith("\u0000"),
   })
-  const selection = createValueSelection({
-    store,
-    options,
-    listbox,
-    toKey,
-    onDestroy: context.onDestroy,
-  })
+  const { change, toKey, listbox, selection, setValue } = listControl
+
+  const maxReached = () => {
+    const { multiple, maxSelected } = store.get()
+    return (
+      multiple &&
+      maxSelected !== undefined &&
+      selection.values().length >= maxSelected
+    )
+  }
   keepListing(store, listbox, {
     entry: (key, value) =>
       selection.isSelected(key, value) ? "s" : maxReached() ? "f" : "",
@@ -404,6 +314,8 @@ function comboboxApiBody(
   // Item icons are one: their part creates the icons when it first renders.
   const hooks: {
     choose?: (key: string, event?: Event) => void
+    create?: (event?: Event) => void
+    createShown?: (state: ComboboxState, props?: ComboboxCreateProps) => boolean
     icons?: ItemIcons
   } = {}
 
@@ -577,34 +489,6 @@ function comboboxApiBody(
     setQuery(selectedLabel(), { reason })
   }
 
-  // The element that takes part in the form: the custom element, or the hidden input.
-  const formElement = () => {
-    const root = element("root")
-    if (formInternals(root)) {
-      return root
-    }
-    return element("form-input")
-  }
-
-  function setValue(
-    value: unknown,
-    {
-      reason = "imperative",
-      event,
-    }: { reason?: ComboboxValueChangeReason; event?: Event } = {}
-  ) {
-    const state = store.get()
-    if (reason !== "reset" && (isDisabled(state) || state.readOnly)) {
-      return false
-    }
-    selection.stopRestoring()
-    const done = change("value", value, { reason, event })
-    if (done && reason !== "reset" && reason !== "restore") {
-      dispatchChange(formElement())
-    }
-    return done
-  }
-
   // What `autoHighlight` highlights: the first match while there's text, an
   // item over a create option, and without text the selected item, or with
   // "always" the first. Undefined when it highlights nothing of its own.
@@ -656,7 +540,7 @@ function comboboxApiBody(
 
   function choose(key: string, event?: Event) {
     if (key === CREATE) {
-      return create(event)
+      return hooks.create?.(event)
     }
     if (isSelectAll(key)) {
       if (editable()) {
@@ -718,64 +602,6 @@ function comboboxApiBody(
     )
   }
 
-  function createProps() {
-    return (
-      elements<ComboboxCreateProps>(context, "create")[0]?.props ??
-      context.props<ComboboxCreateProps>("create") ??
-      {}
-    )
-  }
-
-  // Whether the create option shows: there's text enough, the user typed it,
-  // and no item's label is exactly it, among all data items or the composed ones that match.
-  function createShown(state: ComboboxState, props: ComboboxCreateProps) {
-    const query = state.query.trim()
-    if (isDisabled(state) || state.readOnly) {
-      return false
-    }
-    if (query.length < Math.max(1, props.minLength ?? 1)) {
-      return false
-    }
-    if (!state.multiple && !state.dirty) {
-      return false
-    }
-    return !itemLabelled(query, listbox.dataItems() ?? listbox.entries())
-  }
-
-  function create(event?: Event) {
-    const state = store.get()
-    if (state.pending) {
-      return
-    }
-    const props = createProps()
-    if (!createShown(state, props)) {
-      return
-    }
-    const started = session
-    const result = props.onCreate?.(state.query.trim())
-    const done = () => {
-      if (!store.get().multiple) {
-        if (started === session) {
-          hide({ reason: "item-press", event })
-        }
-      } else if (!options().keepQuery && store.get().query === state.query) {
-        setQuery("", { reason: "item-press", event })
-      }
-    }
-    if (!isPromise(result)) {
-      store.set({ error: undefined })
-      return done()
-    }
-    store.set({ pending: true, error: undefined })
-    result.then(
-      () => {
-        store.set({ pending: false })
-        done()
-      },
-      (error) => store.set({ pending: false, error })
-    )
-  }
-
   // The user typed: the text filters, the list opens, and an emptied single combobox selects nothing.
   // Text typed before the script ran, in an input that already lost focus,
   // settles as a blur would instead of opening the list.
@@ -830,7 +656,7 @@ function comboboxApiBody(
     show,
     hide,
     choose,
-    create,
+    create: (event) => hooks.create?.(event),
     remove,
     itemLabelled,
     commitCustom,
@@ -908,22 +734,17 @@ function comboboxApiBody(
     focus: () => inputElement()?.focus(),
     // Internal. Used by slots and adapters.
     internal: {
-      options,
+      ...listControl.internal,
+      context,
       // Read by the agent bridge, which takes text that isn't an item only with it.
       allowCustomValue: () => !!options().allowCustomValue,
-      listbox,
-      selection,
       hooks,
-      store,
       // The icons of items, once an item icon part registers them.
       get icons() {
         return hooks.icons!
       },
-      changeValue: setValue,
       presentation,
       contentElement,
-      // Whether a value icon rendered, which copies the selected item's icon.
-      hasValueIcon: () => context.props("value-icon") !== undefined,
       // Renders the items hidden once, so a value learns its label and icon from its item.
       prepare: () => store.get().prepared || store.set({ prepared: true }),
       popup,
@@ -931,11 +752,14 @@ function comboboxApiBody(
       hide,
       choose,
       remove,
-      create,
-      createShown: (
-        state: ComboboxState,
-        props: ComboboxCreateProps = createProps()
-      ) => createShown(state, props),
+      setQuery,
+      itemLabelled,
+      session: () => session,
+      highlightOnOpen: (target: "first" | "last") =>
+        (pendingHighlight = target),
+      create: (event?: Event) => hooks.create?.(event),
+      createShown: (state: ComboboxState, props?: ComboboxCreateProps) =>
+        hooks.createShown?.(state, props) ?? false,
       maxReached,
       typed,
       onInput: (event: Event) =>
@@ -951,12 +775,8 @@ function comboboxApiBody(
       },
       onInputKeyDown: keyboard.onInputKeyDown,
       onListKeyDown: keyboard.onListKeyDown,
-      onChipKeyDown: keyboard.onChipKeyDown,
-      onTriggerKeyDown: keyboard.onTriggerKeyDown,
-      loadMore,
       limit: () => (store.get().multiple ? store.get().maxSelected : undefined),
       matchQuery: filterQuery,
-      matchMode: () => matchMode(options().filter ?? "contains"),
       // The pointer highlights what it moves onto. Touch never does, since a finger scrolling past isn't choosing.
       hover(key: string, event: PointerEvent) {
         if (
@@ -973,6 +793,8 @@ function comboboxApiBody(
       chipsElement: () => element("chips"),
       // The chips in the page, in order.
       chipElements: () => elements(context, "chip").map(({ el }) => el),
+      visibleChips: () =>
+        elements(context, "chip").flatMap(({ el }) => (el.hidden ? [] : [el])),
       setVisibleChips: (visibleChips: number | null) =>
         store.get().visibleChips !== visibleChips &&
         store.set({ visibleChips }),
@@ -980,13 +802,8 @@ function comboboxApiBody(
       inputElement,
       controlElement: inputElement,
       anchorElement,
-      arrowElement: () => element("arrow"),
       filterQuery,
-      keyOf: toKey,
-      isSelected: selection.isSelected,
       labelOf: selection.labelOf,
-      labels: selection.labels,
-      queueLabels: selection.queueLabels,
       // Before the items mount, like on the server, the adapter finds the
       // value's labels among its children, and the input shows the label.
       learnLabels(find: Parameters<typeof selection.learn>[0]) {
@@ -994,7 +811,6 @@ function comboboxApiBody(
           showArrivedLabel()
         }
       },
-      serialized: selection.keys,
       // Where focus goes once the list opens: it stays in the input, unless a
       // screen reader's tap moved it into the list, to the selected item or the first.
       initialFocus() {
@@ -1034,30 +850,9 @@ function comboboxApiBody(
         listbox.highlight(item.key, { focus: false })
         return listbox.element(item.key) ?? contentElement()
       },
-      // Whether no item matches. Composed items register once the content binds, so until then it's not known.
-      isEmpty: (state: ComboboxState) =>
-        (!!state.items || state.settled) && listbox.count() === 0,
-      // How many items match, leaving out the create and select-all options.
-      itemCount: () => listbox.count(),
       itemProps: (key: string) => context.props<ComboboxItemMeta>("item", key),
       contentProps: (key?: string) =>
         kit.internal.contentProps(key) as ComboboxContentProps,
-      // The id aria-activedescendant points at, once that element is in the page.
-      // None while real focus is in the list.
-      activeDescendant(state: ComboboxState) {
-        const { highlighted } = state
-        if (!state.open || state.focusInList || highlighted === null) {
-          return undefined
-        }
-        if (!listbox.element(highlighted)?.isConnected) {
-          return undefined
-        }
-        return optionId(id, highlighted)
-      },
-      // Web components read `default-value` as keys when items come later. Once
-      // they arrive, a value that still names them takes their values, with no
-      // change: it's still the default.
-      adoptValue: (value: unknown) => store.set({ value }),
       reset() {
         if (keepsValueOnReset(options().value, options().defaultValue)) {
           return
@@ -1072,15 +867,6 @@ function comboboxApiBody(
           {
             reason: "reset",
           }
-        )
-      },
-      setFormDisabled(formDisabled: boolean) {
-        store.set({ formDisabled })
-      },
-      // The browser restores a disabled or read-only control too, as a native one.
-      restore(saved: string) {
-        selection.restore(saved, (value) =>
-          change("value", value, { reason: "restore" })
         )
       },
     },

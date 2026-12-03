@@ -752,6 +752,25 @@ function menuApiBody(
     return own ?? groupProps?.defaultValue ?? null
   }
 
+  function notifyCheckable<Value, Reason extends string>(
+    value: Value,
+    reason: Reason,
+    event: Event | undefined,
+    own: ((value: Value, details: ChangeDetails<Reason>) => void) | undefined,
+    extra: Record<string, string>,
+    shared: ((value: Value, details: any) => void) | undefined
+  ) {
+    const source = changeSource(reason, event)
+    const ownDetails = createDetails({ reason, event }, source)
+    own?.(value, ownDetails)
+    if (ownDetails.canceled) {
+      return false
+    }
+    const sharedDetails = createDetails({ reason, event, ...extra }, source)
+    shared?.(value, sharedDetails)
+    return !sharedDetails.canceled
+  }
+
   // Toggles a checkbox item. Its own callback hears first, then the root menu's,
   // and either can cancel.
   function setCheckbox(
@@ -760,20 +779,16 @@ function menuApiBody(
     reason: MenuCheckedChangeReason = "item-press"
   ) {
     const next = !checkboxValue(itemProps)
-    const details = createDetails(
-      { reason, event },
-      changeSource(reason, event)
-    )
-    itemProps.onCheckedChange?.(next, details)
-    if (details.canceled) {
-      return false
-    }
-    const shared = createDetails(
-      { reason, event, value: itemProps.value },
-      changeSource(reason, event)
-    )
-    root().options().onCheckedChange?.(next, shared)
-    if (shared.canceled) {
+    if (
+      !notifyCheckable(
+        next,
+        reason,
+        event,
+        itemProps.onCheckedChange,
+        { value: itemProps.value },
+        root().options().onCheckedChange
+      )
+    ) {
       return false
     }
     if (itemProps.checked === undefined) {
@@ -794,20 +809,16 @@ function menuApiBody(
     if (radioValue(group) === value) {
       return false
     }
-    const details = createDetails(
-      { reason, event },
-      changeSource(reason, event)
-    )
-    groupProps?.onValueChange?.(value, details)
-    if (details.canceled) {
-      return false
-    }
-    const shared = createDetails(
-      { reason, event, group },
-      changeSource(reason, event)
-    )
-    root().options().onValueChange?.(value, shared)
-    if (shared.canceled) {
+    if (
+      !notifyCheckable(
+        value,
+        reason,
+        event,
+        groupProps?.onValueChange,
+        { group },
+        root().options().onValueChange
+      )
+    ) {
       return false
     }
     if (groupProps?.value === undefined) {

@@ -22,21 +22,10 @@ A short label or hint that appears when the pointer rests on its trigger or keyb
 
   let {
     open = $bindable(),
-    defaultOpen,
-    delay,
-    closeDelay,
-    disabled,
-    toggleable,
-    closeOnPress,
-    type,
-    shortcut,
-    controller,
-    debug,
     container,
     onOpenChange,
-    onOpenChangeComplete,
-    onPayloadChange,
     children,
+    ...options
   }: {
     /** Whether the tooltip is open. Bind it with `bind:open` to control the tooltip. */
     open?: boolean
@@ -74,20 +63,11 @@ A short label or hint that appears when the pointer rests on its trigger or keyb
   const id = $props.id()
   setContext(ContainerKey, () => container)
   const tooltip = usePrimitive(tooltipPrimitive, () => ({
+    ...options,
     id,
     get open() {
       return open
     },
-    defaultOpen,
-    delay,
-    closeDelay,
-    disabled,
-    toggleable,
-    closeOnPress,
-    type,
-    shortcut,
-    controller,
-    debug,
     onOpenChange: (next: boolean, details: OpenDetails) => {
       // The callback runs first, so canceling there also keeps a bound `open` as it was.
       onOpenChange?.(next, details)
@@ -95,10 +75,8 @@ A short label or hint that appears when the pointer rests on its trigger or keyb
         open = next
       }
     },
-    onOpenChangeComplete,
-    onPayloadChange,
   }))
-  useControllerEntry(() => controller, tooltip)
+  useControllerEntry(() => options.controller, tooltip)
   provideInstance(tooltipPrimitive, tooltip)
 </script>
 
