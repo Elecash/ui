@@ -53,7 +53,7 @@ export {
   preparePosition,
 } from "./position"
 export { pressedScrollbar } from "./scrollbar"
-export { physicalSide, type PhysicalSide, type Side } from "./sides"
+export { isLogical, physicalSide, type PhysicalSide, type Side } from "./sides"
 export {
   afterPaint,
   ahead,

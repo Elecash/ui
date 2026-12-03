@@ -84,6 +84,20 @@ describe("placement", () => {
     expect(result.x).toBe(580 - 200)
   })
 
+  test("inline-start and inline-end are start and end", () => {
+    const anchor = { x: 500, y: 100, width: 80, height: 30 }
+    const place = (
+      side: "start" | "end" | "inline-start" | "inline-end",
+      rtl: boolean
+    ) => computePlacement(anchor, size, viewport, { ...options, side, rtl })
+    for (const rtl of [false, true]) {
+      expect(place("inline-start", rtl)).toEqual(place("start", rtl))
+      expect(place("inline-end", rtl)).toEqual(place("end", rtl))
+    }
+    expect(place("inline-start", false).side).toBe("left")
+    expect(place("inline-start", true).side).toBe("right")
+  })
+
   test("reports the space left below for sizing", () => {
     const result = computePlacement(
       { x: 100, y: 100, width: 80, height: 30 },

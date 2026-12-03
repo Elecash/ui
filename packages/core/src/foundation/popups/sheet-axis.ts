@@ -2,7 +2,12 @@
 // to. The machine only knows extents and a finger position that grows toward
 // that edge; these helpers translate between it and the page for each side.
 import { isRTL } from "../platform/env"
-import { physicalSide, type PhysicalSide, type Side } from "../platform/sides"
+import {
+  isLogical,
+  physicalSide,
+  type PhysicalSide,
+  type Side,
+} from "../platform/sides"
 
 /**
  * The edge a sheet comes from. `start` and `end` follow the writing direction, like a popup's `side`.
@@ -11,10 +16,7 @@ import { physicalSide, type PhysicalSide, type Side } from "../platform/sides"
 type SheetSide = Side
 
 function resolveSide(side: SheetSide, el: Element) {
-  return physicalSide(
-    side,
-    side === "start" || side === "end" ? isRTL(el) : false
-  )
+  return physicalSide(side, isLogical(side) ? isRTL(el) : false)
 }
 
 const isVertical = (side: PhysicalSide) => side === "bottom" || side === "top"
