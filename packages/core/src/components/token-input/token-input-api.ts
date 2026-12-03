@@ -331,8 +331,10 @@ function tokenInputApiBody(
     if (!commit(next, { reason, event, selection: caretAt(end) })) {
       return false
     }
-    if (token) {
-      say(`Inserted ${describe(token)} ${token.label}`)
+    for (const item of inserted) {
+      if (isToken(item)) {
+        say(`Inserted ${describe(item)} ${item.label}`)
+      }
     }
     if (!token || !pending) {
       return true
