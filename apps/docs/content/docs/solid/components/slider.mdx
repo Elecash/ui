@@ -159,6 +159,15 @@ Set `minStepsBetweenThumbs` to keep neighbouring thumbs that many steps apart. A
   caption="Move either end of Opening hours. The thumbs stay at least four hours apart."
 />
 
+## Thumb Alignment
+
+A thumb is centered on its value, so at the ends half of it hangs past the track. Set `thumbAlignment="edge"` to keep it inside: at the minimum its start edge meets the start of the track, at the maximum its end edge meets the end, and its center moves evenly between. It's worked out in CSS with nothing measured, so the server's markup is already right. A press still puts the thumb's center under the pointer.
+
+<ComponentExample
+  name="slider/edge"
+  caption="Drag Brightness to either end. The thumb stops flush with the track."
+/>
+
 ## Format and Locale
 
 `format` takes `Intl.NumberFormat` options, like `{ style: "currency", currency: "USD" }` or `{ style: "percent" }`, or a function of the value. It sets what `SliderValue` shows and what screen readers announce for each thumb, while the value stays a plain number. `locale` sets separators, digits and symbol placement. Without it, the slider uses the page's `lang`, or the browser's language, once the page is interactive. Server markup uses English until then, so it never disagrees with the client.

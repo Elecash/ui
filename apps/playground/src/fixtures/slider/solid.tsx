@@ -38,6 +38,7 @@ function Fixture() {
     orientation: options.orientation,
     disabled: options.disabled,
     largeStep: options.largeStep,
+    thumbAlignment: options.thumbAlignment,
     locale: options.locale,
   }
 

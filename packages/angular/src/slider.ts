@@ -81,6 +81,9 @@ class Slider {
   })
   /** The slider's axis. Vertical sliders grow upward. */
   readonly orientation: InputSignal<SliderOptions["orientation"]> = input()
+  /** Where a thumb sits on its value: centered on it, or kept inside the track at both ends with `edge`. */
+  readonly thumbAlignment: InputSignal<SliderOptions["thumbAlignment"]> =
+    input()
   /** Disables it like a native control: thumbs can't be focused or moved, and nothing is submitted. */
   readonly disabled = input(undefined, { transform: optionalBoolean })
   /** Keeps it focusable and submitted, but stops drags, keys and screen reader adjustments from changing it. */
@@ -111,6 +114,7 @@ class Slider {
     largeStep: this.largeStep(),
     minStepsBetweenThumbs: this.minStepsBetweenThumbs(),
     orientation: this.orientation(),
+    thumbAlignment: this.thumbAlignment(),
     disabled: this.disabled() || this.#field?.disabled(),
     readOnly: this.readOnly(),
     required: this.required(),

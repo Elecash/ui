@@ -199,6 +199,7 @@ const cases: Case[] = [
       form: ["one", "two"],
       locale: ["en-US", "de-DE"],
       thumbInputId: ["volume", "level"],
+      thumbAlignment: ["center", "edge"],
     },
     skip: {
       format:

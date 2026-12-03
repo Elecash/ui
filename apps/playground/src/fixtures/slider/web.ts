@@ -75,6 +75,9 @@ async function mount(root: HTMLElement) {
     if (options.locale) {
       slider.setAttribute("locale", options.locale)
     }
+    if (options.thumbAlignment) {
+      slider.setAttribute("thumb-alignment", options.thumbAlignment)
+    }
   }
   root.replaceChildren(template.content)
   // Rich options are properties, set before the elements upgrade.

@@ -1,5 +1,6 @@
 import { bindValueInput, bindInternals } from "../../foundation/forms/form"
 import { css } from "../../foundation/kernel/inline-style"
+import { writeStyle } from "../../foundation/platform/style"
 import { bindPageLocale } from "../../foundation/text/locale"
 import { type NumberFormat } from "../../foundation/number/format"
 import { parseRange } from "../../foundation/number/parse"
@@ -26,6 +27,7 @@ import {
   valuesOf,
   type State,
 } from "./slider-api"
+import { edgeRule } from "./slider-edge"
 import type { SliderGeneric } from "./slider-generic"
 import { boundsBetween, percentOf } from "./slider-values"
 import { selects } from "../../foundation/kernel/selects"
@@ -140,6 +142,13 @@ type SliderOptions<Value extends number | number[] = number | number[]> = {
    * @defaultValue "horizontal"
    */
   orientation?: "horizontal" | "vertical"
+  /**
+   * Where a thumb sits on its value. `center` centers it there, so at the ends half of it hangs past
+   * the track. `edge` keeps it inside: at `min` its start edge meets the track's start, at `max` its
+   * end edge meets the track's end, and its center moves evenly between.
+   * @defaultValue "center"
+   */
+  thumbAlignment?: "center" | "edge"
   /** Disables it like a native control: thumbs can't be focused or moved, and nothing is submitted. */
   disabled?: boolean
   /** Keeps it focusable and submitted, but stops drags, keys and screen reader adjustments from changing it. */
@@ -259,6 +268,38 @@ function dataAttrs(state: State) {
   }
 }
 
+// At its value, moved back by that share of its own size, so it meets each end
+// of the track without being measured. `translate` has no logical form, so
+// `addEdgeRule` flips its sign right to left.
+const edgeStyle = (percent: number) => ({
+  "inset-inline-start": `${percent}%`,
+  top: "50%",
+  translate: `calc(${percent}% * var(--slider-thumb-sign, -1)) -50%`,
+})
+
+function addEdgeRule(doc: Document) {
+  writeStyle(doc, "ui-sdk-slider", edgeRule)
+}
+
+// Written once a slider uses edge alignment, so other pages never restyle for it.
+function bindEdgeRule(
+  doc: Document,
+  store: { get: () => State; subscribe: (listener: () => void) => () => void }
+) {
+  const write = () => {
+    if (store.get().thumbAlignment !== "edge") {
+      return false
+    }
+    addEdgeRule(doc)
+    return true
+  }
+  if (write()) {
+    return () => {}
+  }
+  const stop = store.subscribe(() => write() && stop())
+  return stop
+}
+
 // Centered on its value in either direction, with no need to know which:
 // the insets make a box as wide as the track, centered on the value, and the
 // thumb centers in it. `justify-self` centers a thumb of any width; browsers
@@ -268,17 +309,24 @@ function thumbStyle(state: State, index: number, percent: number) {
   // the browser drops would have left it.
   percent ||= 0
   const vertical = state.orientation === "vertical"
+  const edge = state.thumbAlignment === "edge"
   return css({
     position: "absolute",
     ...(vertical
-      ? { bottom: `${percent}%`, left: "50%", translate: "-50% 50%" }
-      : {
-          "inset-inline": `calc(${percent}% - 50%) calc(50% - ${percent}%)`,
-          "margin-inline": "auto",
-          "justify-self": "center",
-          top: "50%",
-          translate: "0 -50%",
-        }),
+      ? {
+          bottom: `${percent}%`,
+          left: "50%",
+          translate: `-50% ${edge ? percent : 50}%`,
+        }
+      : edge
+        ? edgeStyle(percent)
+        : {
+            "inset-inline": `calc(${percent}% - 50%) calc(50% - ${percent}%)`,
+            "margin-inline": "auto",
+            "justify-self": "center",
+            top: "50%",
+            translate: "0 -50%",
+          }),
     "z-index":
       state.active === index ? 2 : state.last === index ? 1 : undefined,
     "--slider-thumb-position": `${percent}%`,
@@ -337,6 +385,7 @@ const sliderPrimitive = /* @__PURE__ */ definePrimitive({
     largeStep: "number",
     minStepsBetweenThumbs: "number",
     orientation: "string",
+    thumbAlignment: "string",
     disabled: "boolean",
     readOnly: "boolean",
     required: "boolean",
@@ -393,7 +442,8 @@ const sliderPrimitive = /* @__PURE__ */ definePrimitive({
       }),
       bind: (el, { api, store }) => {
         bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
-        return bindInternals(el, {
+        const stopEdge = bindEdgeRule(el.ownerDocument, store)
+        const stopInternals = bindInternals(el, {
           value: api.internal.submitted,
           state: () => submitted(store.get()),
           restore: api.internal.restore,
@@ -407,6 +457,10 @@ const sliderPrimitive = /* @__PURE__ */ definePrimitive({
           disabled: api.internal.setFormDisabled,
           subscribe: store.subscribe,
         })
+        return () => {
+          stopEdge()
+          stopInternals()
+        }
       },
     }),
 

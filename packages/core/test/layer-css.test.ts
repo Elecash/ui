@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
+import { edgeRule } from "../src/components/slider/slider-edge"
 import { mirrorRule } from "../src/foundation/lists/item-icon"
 import { hiddenRule } from "../src/foundation/platform/style"
 
@@ -26,7 +27,7 @@ test("layer.css holds the rules ui-sdk adds before markup hydrates", () => {
   const css = compact(
     readFileSync(new URL("../src/layer.css", import.meta.url), "utf8")
   )
-  for (const rule of [hiddenRule, mirrorRule]) {
+  for (const rule of [hiddenRule, mirrorRule, edgeRule]) {
     expect(css).toContain(inner(rule))
   }
 })

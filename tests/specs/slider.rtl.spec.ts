@@ -47,6 +47,15 @@ test(
   }
 )
 
+test("edge alignment keeps thumbs inside the track", async ({ page, open }) => {
+  await open("slider", { dir: "rtl", edge: "", price: "0,100" })
+  const box = (await track(page, 1).boundingBox())!
+  const low = (await thumbBox(page, minimum(page)).boundingBox())!
+  const high = (await thumbBox(page, maximum(page)).boundingBox())!
+  expect(Math.abs(low.x + low.width - (box.x + box.width))).toBeLessThan(1)
+  expect(Math.abs(high.x - box.x)).toBeLessThan(1)
+})
+
 test("dragging left increases it", async ({ page, open }) => {
   await open("slider", { dir: "rtl" })
   const from = await center(thumbBox(page, volume(page)))

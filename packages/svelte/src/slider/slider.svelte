@@ -34,6 +34,7 @@ The root: a group around the thumbs, and the hidden input the form submits.
     largeStep,
     minStepsBetweenThumbs,
     orientation,
+    thumbAlignment,
     disabled,
     readOnly,
     required,
@@ -63,6 +64,8 @@ The root: a group around the thumbs, and the hidden input the form submits.
     minStepsBetweenThumbs?: number
     /** The slider's axis. Vertical sliders grow upward. */
     orientation?: "horizontal" | "vertical"
+    /** Where a thumb sits on its value: centered on it, or kept inside the track at both ends with `edge`. */
+    thumbAlignment?: "center" | "edge"
     /** Disables it like a native control: thumbs can't be focused or moved, and nothing is submitted. */
     disabled?: boolean
     /** Keeps it focusable and submitted, but stops drags, keys and screen reader adjustments from changing it. */
@@ -106,6 +109,7 @@ The root: a group around the thumbs, and the hidden input the form submits.
     largeStep,
     minStepsBetweenThumbs,
     orientation,
+    thumbAlignment,
     disabled: disabled || field?.disabled(),
     readOnly,
     required,

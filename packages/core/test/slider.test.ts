@@ -103,6 +103,24 @@ describe("slider", () => {
     expect(attrs(instance.part("indicator")).style).toContain("width:60%")
   })
 
+  test("edge alignment keeps the thumb inside the track at both ends", () => {
+    const style = (value: number, orientation?: "vertical") =>
+      attrs(
+        slider({
+          id: "s",
+          defaultValue: value,
+          thumbAlignment: "edge",
+          orientation,
+        }).part("thumb", { id: "0", index: 0 })
+      ).style
+    expect(style(0)).toContain("inset-inline-start:0%")
+    expect(style(100)).toContain(
+      "translate:calc(100% * var(--slider-thumb-sign, -1)) -50%"
+    )
+    expect(style(30, "vertical")).toContain("translate:-50% 30%")
+    expect(style(30)).toContain("--slider-thumb-position:30%")
+  })
+
   test("formats the value text in the locale", () => {
     const instance = slider({
       id: "s",

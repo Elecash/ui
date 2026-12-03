@@ -307,6 +307,34 @@ test.describe("vertical", () => {
   })
 })
 
+test.describe("edge alignment", () => {
+  test("thumbs meet the ends of the track at min and max", async ({
+    page,
+    open,
+  }) => {
+    await open("slider", { edge: "", volume: "0", price: "0,100" })
+    const box = (await track(page, 1).boundingBox())!
+    const low = (await thumbBox(page, minimum(page)).boundingBox())!
+    const high = (await thumbBox(page, maximum(page)).boundingBox())!
+    expect(Math.abs(low.x - box.x)).toBeLessThan(1)
+    expect(Math.abs(high.x + high.width - (box.x + box.width))).toBeLessThan(1)
+  })
+
+  test("a press lands the thumb's center under the pointer", async ({
+    page,
+    open,
+  }) => {
+    await open("slider", { edge: "" })
+    const box = (await track(page, 0).boundingBox())!
+    const size = (await thumbBox(page, volume(page)).boundingBox())!.width
+    const x = box.x + size / 2 + (box.width - size) * 0.25
+    await page.mouse.click(x, box.y + box.height / 2)
+    await expect(volume(page)).toHaveValue("25")
+    const thumb = await center(thumbBox(page, volume(page)))
+    expect(Math.abs(thumb.x - x)).toBeLessThan(1.5)
+  })
+})
+
 test.describe("value and state", () => {
   test("the value part shows the value, and a range joined with a dash", async ({
     page,
