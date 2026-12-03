@@ -9,7 +9,11 @@ list are its parts.
   lang="ts"
   generics="T = string, Multiple extends boolean | undefined = false"
 >
-  import type { ChangeDetails, DismissAttemptDetails } from "@ui-sdk/core"
+  import type {
+    ChangeDetails,
+    DismissAttemptDetails,
+    TextChangeDetails,
+  } from "@ui-sdk/core"
   import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
   import {
     combobox as comboboxPrimitive,
@@ -35,7 +39,7 @@ list are its parts.
   import ComboboxContent from "./combobox-content.svelte"
 
   type ValueDetails = ChangeDetails<ComboboxValueChangeReason>
-  type QueryDetails = ChangeDetails<ComboboxQueryChangeReason>
+  type QueryDetails = TextChangeDetails<ComboboxQueryChangeReason>
   // The value's shape follows `multiple`. The multiple side comes first, so a
   // list in a variable infers `T` as its items.
   type ComboboxValueProps<T, Multiple> =

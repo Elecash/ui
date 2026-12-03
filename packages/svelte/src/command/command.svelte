@@ -4,7 +4,7 @@ A search field over an always-open list of commands. Renders a `div` around them
 @stable
 -->
 <script lang="ts">
-  import type { ChangeDetails } from "@ui-sdk/core"
+  import type { ChangeDetails, TextChangeDetails } from "@ui-sdk/core"
   import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
   import {
     command as commandPrimitive,
@@ -30,7 +30,7 @@ A search field over an always-open list of commands. Renders a `div` around them
   import { OwnListKey } from "./context"
   import CommandList from "./command-list.svelte"
 
-  type QueryDetails = ChangeDetails<CommandQueryChangeReason>
+  type QueryDetails = TextChangeDetails<CommandQueryChangeReason>
   type PagesDetails = ChangeDetails<CommandPagesChangeReason>
 
   let {

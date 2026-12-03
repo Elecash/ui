@@ -32,6 +32,7 @@ export type {
   ComboboxPrimitive,
   ComboboxQueryChangeReason,
   ComboboxSelectAllState,
+  ComboboxSharedOptions,
   ComboboxStatusState,
   ComboboxTriggerState,
   ComboboxValue,

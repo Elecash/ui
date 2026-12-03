@@ -7,7 +7,11 @@ Picks one value, or several with `multiple`, from a list in a popup.
   lang="ts"
   generics="T = string, Multiple extends boolean | undefined = false"
 >
-  import type { ChangeDetails, DismissAttemptDetails } from "@ui-sdk/core"
+  import type {
+    ChangeDetails,
+    DismissAttemptDetails,
+    TextChangeDetails,
+  } from "@ui-sdk/core"
   import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
   import {
     select as selectPrimitive,
@@ -33,7 +37,7 @@ Picks one value, or several with `multiple`, from a list in a popup.
 
   type ValueDetails = ChangeDetails<SelectValueChangeReason>
   type OpenDetails = ChangeDetails<SelectOpenChangeReason>
-  type QueryDetails = ChangeDetails<SelectQueryChangeReason>
+  type QueryDetails = TextChangeDetails<SelectQueryChangeReason>
   // The value's shape follows `multiple`. The multiple side comes first, so a
   // list in a variable infers `T` as its items.
   type SelectValueProps<T, Multiple> =
