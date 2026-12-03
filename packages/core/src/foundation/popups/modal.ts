@@ -170,7 +170,9 @@ function insideScroller(el: Element, view: Window) {
   for (
     let node: Element | null = el;
     node && node !== body && node !== documentElement;
-    node = node.parentElement
+    node =
+      node.parentElement ??
+      (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null)
   ) {
     if (canScroll(node, view)) {
       return true
@@ -231,7 +233,8 @@ function guardTouch(modal: HTMLElement) {
     doc,
     "touchstart",
     (event) => {
-      const target = event.target instanceof Element ? event.target : null
+      const [first] = event.composedPath()
+      const target = first instanceof Element ? first : null
       const touch = event.touches[0]
       start = { x: touch?.clientX ?? 0, y: touch?.clientY ?? 0 }
       stopped = false
@@ -271,7 +274,7 @@ function guardTouch(modal: HTMLElement) {
     doc,
     "touchend",
     (event) => {
-      const target = event.target
+      const [target] = event.composedPath()
       if (
         event.defaultPrevented ||
         !stopped ||
