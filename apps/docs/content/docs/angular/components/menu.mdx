@@ -603,20 +603,20 @@ Every write method takes an optional `{ reason, event }`, passed to `(beforeOpen
 
 A `before` output emits `{ value, reason, event, cancel() }` before the change, and its plain output follows with the value alone. A bound `open`, `checked` or `value` only updates when its change isn't canceled.
 
-| Binding                 | On                   | Receives                                                                                        |
-| ----------------------- | -------------------- | ----------------------------------------------------------------------------------------------- |
-| `[(open)]`              | `uiMenu`             | Whether the menu is open                                                                        |
-| `(beforeOpenChange)`    | `uiMenu`             | `{ value, reason, cancel() }`: the new state, and the [reason](#reasons)                        |
-| `(openChangeComplete)`  | `uiMenu`             | `$event`, whether it's open, after the animation                                                |
-| `(beforePayloadChange)` | `uiMenu`             | `{ value, reason, cancel() }`: the content's new payload, and the [reason](#reasons)            |
-| `(action)`              | `uiMenu`             | `{ value, event, waitUntil() }` for every plain item, including items in submenus               |
-| `(checkedChange)`       | `uiMenu`             | `{ value, checked, reason, cancel() }` for any checkbox item. For data menus                    |
-| `(valueChange)`         | `uiMenu`             | `{ group, value, reason, cancel() }` for any radio group. For data menus                        |
-| `(dismissAttempt)`      | `uiMenu`             | `{ reason, event }`, when a dismissal was refused                                               |
-| `[(open)]`              | `uiMenuSub`          | Whether the submenu is open                                                                     |
-| `(select)`              | `uiMenuItem`         | `{ event, waitUntil() }`, before the menu closes. `$event.event.preventDefault()` keeps it open |
-| `[(checked)]`           | `uiMenuCheckboxItem` | Whether the item is checked. `(beforeCheckedChange)` has the details                            |
-| `[(value)]`             | `uiMenuRadioGroup`   | The selected value. `(beforeValueChange)` has the details                                       |
+| Binding                 | On                   | Receives                                                                                                                                   |
+| ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `[(open)]`              | `uiMenu`             | Whether the menu is open                                                                                                                   |
+| `(beforeOpenChange)`    | `uiMenu`             | `{ value, reason, cancel() }`: the new state, and the [reason](#reasons)                                                                   |
+| `(openChangeComplete)`  | `uiMenu`             | `$event`, whether it's open, after the animation                                                                                           |
+| `(beforePayloadChange)` | `uiMenu`             | `{ value, reason, cancel() }`: the content's new payload, and the [reason](#reasons)                                                       |
+| `(action)`              | `uiMenu`             | `{ value, event, source, waitUntil() }` for every plain item, including items in submenus. `source` says how it was chosen, like `"agent"` |
+| `(checkedChange)`       | `uiMenu`             | `{ value, checked, reason, cancel() }` for any checkbox item. For data menus                                                               |
+| `(valueChange)`         | `uiMenu`             | `{ group, value, reason, cancel() }` for any radio group. For data menus                                                                   |
+| `(dismissAttempt)`      | `uiMenu`             | `{ reason, event }`, when a dismissal was refused                                                                                          |
+| `[(open)]`              | `uiMenuSub`          | Whether the submenu is open                                                                                                                |
+| `(select)`              | `uiMenuItem`         | `{ event, source, waitUntil() }`, before the menu closes. `$event.event.preventDefault()` keeps it open                                    |
+| `[(checked)]`           | `uiMenuCheckboxItem` | Whether the item is checked. `(beforeCheckedChange)` has the details                                                                       |
+| `[(value)]`             | `uiMenuRadioGroup`   | The selected value. `(beforeValueChange)` has the details                                                                                  |
 
 ## Accessibility
 

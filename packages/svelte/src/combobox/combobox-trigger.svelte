@@ -5,13 +5,16 @@ A button that opens and closes the list, out of the tab order.
 -->
 <script lang="ts">
   import { combobox, type ComboboxTriggerState } from "@ui-sdk/core/combobox"
+  import { comboboxTrigger } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let props: PartProps<"button", ComboboxTriggerState> = $props()
 
-  const trigger = usePart(combobox, "trigger")
+  const owner = useHandle(combobox)
+  owner.instance.use(comboboxTrigger)
+  const trigger = useHandlePart(owner, "trigger")
 </script>
 
 <Part tag="button" part={trigger} {props} />

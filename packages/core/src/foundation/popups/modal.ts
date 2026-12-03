@@ -170,7 +170,9 @@ function insideScroller(el: Element, view: Window) {
   for (
     let node: Element | null = el;
     node && node !== body && node !== documentElement;
-    node = node.parentElement
+    node =
+      node.parentElement ??
+      (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null)
   ) {
     if (canScroll(node, view)) {
       return true
@@ -231,7 +233,8 @@ function guardTouch(modal: HTMLElement) {
     doc,
     "touchstart",
     (event) => {
-      const target = event.target instanceof Element ? event.target : null
+      const [first] = event.composedPath()
+      const target = first instanceof Element ? first : null
       const touch = event.touches[0]
       start = { x: touch?.clientX ?? 0, y: touch?.clientY ?? 0 }
       stopped = false
@@ -271,7 +274,7 @@ function guardTouch(modal: HTMLElement) {
     doc,
     "touchend",
     (event) => {
-      const target = event.target
+      const [target] = event.composedPath()
       if (
         event.defaultPrevented ||
         !stopped ||
@@ -309,9 +312,17 @@ function guardTouch(modal: HTMLElement) {
   }
 }
 
-// A carousel's slides are live, but they are page content, so they go inert with the page.
-const liveRegions =
-  '[aria-live]:not([aria-live="off"]):not([data-slot="carousel-content"]),[role="status"],[role="alert"],[role="log"],output'
+// A carousel's slides and a calendar's heading are live, but they are page
+// content, so they go inert with the page. So does a region that is set to off.
+const liveRegions = [
+  '[aria-live]:not([data-slot="carousel-content"]):not([data-slot="calendar-heading"])',
+  '[role="status"]',
+  '[role="alert"]',
+  '[role="log"]',
+  "output",
+]
+  .map((selector) => `${selector}:not([aria-live="off"])`)
+  .join(",")
 
 function parentOf(node: Node) {
   const parent = node.parentNode

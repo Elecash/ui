@@ -19,6 +19,7 @@ export {
   escapeLayer,
   findLayer,
   inPersistentLayer,
+  keepOnTop,
   lastClosed,
   lastEscape,
   type Layer,
@@ -42,6 +43,7 @@ export {
   matchedShortcut,
   matchesShortcut,
   prefersReducedMotion,
+  rendersInside,
   supportsTopLayer,
 } from "./platform"
 export {

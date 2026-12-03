@@ -1,4 +1,5 @@
 import { tooltip } from "@ui-sdk/core/tooltip"
+import { tooltipArrow, tooltipShortcut } from "@ui-sdk/core/renderer"
 import { createParts } from "./define-element"
 import { popupApi, popupKinds, popupPortal, popupState } from "./popup"
 
@@ -38,9 +39,13 @@ function defineTooltipElements() {
         (el.firstElementChild as HTMLElement),
     },
     content: { tag: "ui-tooltip-content", kinds: popupKinds },
-    arrow: { tag: "ui-tooltip-arrow", display: "block" },
+    arrow: {
+      tag: "ui-tooltip-arrow",
+      display: "block",
+      feature: tooltipArrow,
+    },
     // Shows the tooltip's shortcut, or its own `shortcut`, when it has no text of its own.
-    shortcut: "ui-tooltip-shortcut",
+    shortcut: { tag: "ui-tooltip-shortcut", feature: tooltipShortcut },
   })
 }
 

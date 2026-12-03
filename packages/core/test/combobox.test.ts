@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { combobox } from "../src/components/combobox/combobox"
+import { comboboxCreate } from "../src/components/combobox/combobox-parts"
 
 const frameworks = [
   { value: "next", label: "Next.js" },
@@ -155,6 +156,7 @@ describe("a create option whose onCreate returns a Promise", () => {
   test("resolving after the list closed and reopened leaves it open", async () => {
     const save = deferred()
     const instance = combobox({ id: "c", items: frameworks })
+    instance.use(comboboxCreate)
     instance.part("create", { onCreate: () => save.promise })
     instance.api.internal.typed("Kiwi")
     instance.api.internal.create()
@@ -169,6 +171,7 @@ describe("a create option whose onCreate returns a Promise", () => {
   test("with multiple, text typed while it was pending stays", async () => {
     const save = deferred()
     const instance = combobox({ id: "c", items: frameworks, multiple: true })
+    instance.use(comboboxCreate)
     instance.part("create", { onCreate: () => save.promise })
     instance.api.internal.typed("Kiwi")
     instance.api.internal.create()

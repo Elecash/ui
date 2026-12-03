@@ -64,10 +64,13 @@ function triggerKeydown(event: KeyboardEvent, el: HTMLElement | undefined) {
   el.click()
 }
 
-// Safari doesn't focus buttons on click, so the next Tab would start from the page.
+// Safari doesn't focus buttons on click, so the next Tab would start from the
+// page. A key press lands on a focused trigger, so this is a pointer's, and
+// Safari would show a focus ring for focus from script.
+const pointerFocus = { preventScroll: true, focusVisible: false }
 function focusPressedTrigger(el: HTMLElement | undefined) {
   if (el && typeof document !== "undefined" && document.activeElement !== el) {
-    el.focus({ preventScroll: true })
+    el.focus(pointerFocus)
   }
 }
 

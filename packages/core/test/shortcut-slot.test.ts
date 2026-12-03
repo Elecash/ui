@@ -7,6 +7,7 @@ import { definePrimitive } from "../src/foundation/kernel/primitive"
 import type { PrimitiveInstance } from "../src/foundation/kernel/primitive-types"
 import { shortcutSlot } from "../src/foundation/shortcuts/shortcut-slot"
 import { tooltip } from "../src/components/tooltip/tooltip"
+import { tooltipShortcut } from "../src/components/tooltip/tooltip-parts"
 import { attrs, bind, partState } from "../src/foundation/kernel/part"
 
 // A primitive with only a Shortcut part, whose keys default to `shortcut` in its options.
@@ -89,6 +90,9 @@ describe("a popup with no trigger", () => {
   for (const [name, primitive] of Object.entries(popups)) {
     test(`a ${name}'s Shortcut part switches to the client's platform`, async () => {
       const instance: PrimitiveInstance = primitive({ id: name })
+      if (name === "tooltip") {
+        instance.use(tooltipShortcut)
+      }
       setPlatform("apple")
       bind(instance.part("shortcut", { shortcut: "mod+s" }), element())
       await microtask()

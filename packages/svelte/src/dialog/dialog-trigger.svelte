@@ -14,14 +14,17 @@ The button that opens the dialog. A trigger outside the dialog, like one per tab
   import { getContext, setContext } from "svelte"
   import Part from "../part.svelte"
   import { useControllerTarget } from "../popup.svelte"
-  import { plainPart, type PartProps } from "../use-primitive.svelte"
+  import {
+    plainPart,
+    useConnectedPart,
+    type PartProps,
+  } from "../use-primitive.svelte"
   import {
     DialogKey,
     TriggerKey,
     type DialogContext,
     type TriggerContext,
   } from "./context"
-  import TriggerBinding from "./dialog-trigger-binding.svelte"
 
   let {
     disabled,
@@ -36,6 +39,7 @@ The button that opens the dialog. A trigger outside the dialog, like one per tab
       controller?: DialogController<any, any> | AlertDialogController<any, any>
     } = $props()
 
+  const id = $props.id()
   const connected = useControllerTarget(
     () => controller,
     getContext<DialogContext | undefined>(DialogKey)
@@ -45,29 +49,20 @@ The button that opens the dialog. A trigger outside the dialog, like one per tab
     shortcut: () => shortcut,
     dialog: () => dialog,
   })
+  const trigger = useConnectedPart(
+    () => dialog?.handle,
+    "trigger",
+    () => ({ id, disabled, focusableWhenDisabled, payload, shortcut }),
+    () =>
+      plainPart(
+        { open: false, disabled: !!disabled },
+        {
+          type: "button",
+          disabled: disabled && !focusableWhenDisabled,
+          "aria-disabled": (disabled && focusableWhenDisabled) || undefined,
+        }
+      )
+  )
 </script>
 
-{#if dialog}
-  <TriggerBinding
-    owner={dialog}
-    {disabled}
-    {focusableWhenDisabled}
-    {payload}
-    {shortcut}
-    {...rest}
-  />
-{:else}
-  <!-- Until the dialog it names mounts, a trigger outside the dialog is a plain button. -->
-  <Part
-    tag="button"
-    part={plainPart(
-      { open: false, disabled: !!disabled },
-      {
-        type: "button",
-        disabled: disabled && !focusableWhenDisabled,
-        "aria-disabled": (disabled && focusableWhenDisabled) || undefined,
-      }
-    )}
-    props={rest}
-  />
-{/if}
+<Part tag="button" part={trigger} props={rest} />

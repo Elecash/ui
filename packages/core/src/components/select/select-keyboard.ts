@@ -9,9 +9,10 @@ import {
   isApple,
 } from "../../foundation/platform/platform"
 import { type Listbox } from "../../foundation/lists/listbox"
+import { activateOption } from "../../foundation/lists/listbox-control"
 import { listStep } from "../../foundation/lists/listbox-keyboard"
 import { isDisabled } from "../../foundation/lists/listbox-parts"
-import { isComposing, on } from "../../foundation/kernel/events"
+import { on } from "../../foundation/kernel/events"
 import type { Store } from "../../foundation/kernel/store"
 import type { SelectOpenChangeReason, SelectValueChangeReason } from "./select"
 import type { SelectState, Show } from "./select-api"
@@ -114,10 +115,10 @@ function createSelectKeyboard({
     }
   }
 
-  // Keys in the open list. The search field takes its own.
+  // Keys in the open list. The search field handles its own on its input slot.
   function onContentKeyDown(event: KeyboardEvent) {
     if (event.target === searchElement()) {
-      return onSearchKeyDown(event)
+      return
     }
     onListKeyDown(event)
   }
@@ -150,37 +151,6 @@ function createSelectKeyboard({
     }
     if (isTypeaheadKey(event)) {
       highlightTyped(event, highlighted)
-    }
-  }
-
-  // Keys in the search field, which keeps focus while arrows move the
-  // highlight. Typing filters instead of searching by first letters, and Home,
-  // End and Space stay the field's, as the APG's combobox asks.
-  function onSearchKeyDown(event: KeyboardEvent) {
-    if (isComposing(event)) {
-      return
-    }
-    const { highlighted } = store.get()
-    if (event.altKey && event.key === "ArrowUp") {
-      return chooseAndClose(event)
-    }
-    const step = selectStep(event, { field: true })
-    if (step !== undefined) {
-      return moveHighlight(event, step)
-    }
-    switch (event.key) {
-      case "Tab":
-      case "Escape":
-        return popupKeyDown(event)
-      case "Enter":
-        event.preventDefault()
-        if (highlighted === null) {
-          return
-        }
-        if (listbox.element(highlighted)?.matches("a[href]")) {
-          return listbox.element(highlighted)?.click()
-        }
-        return choose(highlighted, event)
     }
   }
 
@@ -217,12 +187,7 @@ function createSelectKeyboard({
     if (highlighted === null) {
       return
     }
-    const el = listbox.element(highlighted)
-    // Links follow themselves, so routers and modifier keys work.
-    if (el?.matches("a[href]")) {
-      return el.click()
-    }
-    choose(highlighted, event)
+    activateOption(listbox, highlighted, choose, event)
   }
 
   // Highlights the next item that starts with what the user typed. Returns whether one did.
@@ -316,4 +281,4 @@ function initialHighlightFor(key: string) {
   }
 }
 
-export { createSelectKeyboard }
+export { createSelectKeyboard, selectStep }

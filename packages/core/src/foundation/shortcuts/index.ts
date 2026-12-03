@@ -3,6 +3,7 @@
 // don't pay for it.
 export {
   createShortcuts,
+  runsShortcut,
   type ShortcutHandler,
   type ShortcutInfo,
   type ShortcutKeys,

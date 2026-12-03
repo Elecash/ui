@@ -68,6 +68,7 @@ const realm = ((globalThis as Record<symbol, unknown>)[
   listening: Map<Document, { layers: number; stop: () => void }>
   pushed?: number
   persistent?: Set<Element>
+  onTop?: Set<Element>
   escapeAt?: number
   closed?: HTMLElement
 }
@@ -90,10 +91,39 @@ function bindPersistentLayer(el: Element) {
     layer.keep && el instanceof HTMLElement ? [layer.keep(el)] : []
   )
   const stopRaising = raiseAbovePopups(el.ownerDocument)
+  if (
+    el instanceof HTMLElement &&
+    "showPopover" in el &&
+    el.matches(":popover-open")
+  ) {
+    raiseOnTop(el)
+  }
   return () => {
     persistent().delete(el)
     releases.forEach((release) => release())
     stopRaising()
+  }
+}
+
+function onTop() {
+  return (realm.onTop ??= new Set())
+}
+
+// Toasts stay above the other persistent layers, like a floating window an
+// app binds after the toast region.
+function keepOnTop(el: Element) {
+  onTop().add(el)
+  return () => onTop().delete(el)
+}
+
+function raiseOnTop(shown: Element) {
+  if (onTop().has(shown)) {
+    return
+  }
+  for (const el of onTop()) {
+    if (el instanceof HTMLElement && persistent().has(el)) {
+      showAgain(el)
+    }
   }
 }
 
@@ -133,10 +163,17 @@ function raiseAbovePopups(doc: Document) {
       ) {
         return
       }
+      if (persistent().has(opened)) {
+        return raiseOnTop(opened)
+      }
       if (inPersistentLayer(opened) || !ownedByLayer(opened)) {
         return
       }
-      for (const el of persistentLayers()) {
+      const layers = persistentLayers()
+      for (const el of [
+        ...layers.filter((el) => !onTop().has(el)),
+        ...layers.filter((el) => onTop().has(el)),
+      ]) {
         if (el instanceof HTMLElement) {
           showAgain(el)
         }
@@ -527,6 +564,7 @@ export {
   escapeLayer,
   findLayer,
   inPersistentLayer,
+  keepOnTop,
   lastClosed,
   lastEscape,
   type Layer,

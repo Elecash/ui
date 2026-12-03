@@ -13,6 +13,7 @@ An item that checks and unchecks an option.
   } from "@ui-sdk/core/menu"
   import { menuCheckable } from "@ui-sdk/core/renderer"
   import { setContext } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import { useHandlePart, type PartProps } from "../use-primitive.svelte"
@@ -47,9 +48,10 @@ An item that checks and unchecks an option.
     defaultChecked,
     closeOnSelect,
     onCheckedChange: (next: boolean, details: CheckedDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `checked` as it was.
+      // The callback runs first, so a cancel there keeps `checked`, and a value the parent sets there wins.
+      const before = checked
       onCheckedChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(checked, before)) {
         checked = next
       }
     },

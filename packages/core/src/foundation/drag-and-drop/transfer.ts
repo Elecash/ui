@@ -8,7 +8,7 @@ import type { PrimitiveContext } from "../kernel/primitive-types"
 import { announce } from "../platform/announce"
 import { createAutoScroll, type AutoScrollOptions } from "./auto-scroll"
 import { bindDragPreview, type DragPreview } from "./drag-preview"
-import { createDraftMove } from "./draft-move"
+import { createDraftMove, keepingFocus } from "./draft-move"
 import { isRTL } from "../platform/env"
 import { createDragSession, dragThreshold } from "./pointer"
 import { labelOf } from "../text/typeahead"
@@ -511,13 +511,23 @@ function createTransfer<State extends object>(
       if (sameLists(next, value())) {
         return false
       }
-      if (
-        !options.set(next, { reason: "imperative", key, from, to: list, index })
-      ) {
-        return false
+      const details = {
+        reason: "imperative" as const,
+        key,
+        from,
+        to: list,
+        index,
       }
-      say("drop", key, next)
-      return true
+      return keepingFocus(
+        () => items.get(key),
+        () => {
+          if (!options.set(next, details)) {
+            return false
+          }
+          say("drop", key, next)
+          return true
+        }
+      )
     },
   }
   return transfer

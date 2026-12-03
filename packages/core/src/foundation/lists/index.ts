@@ -99,6 +99,12 @@ export {
 } from "./listbox-search"
 export { type ListSelectAllState, selectAllFeature } from "./listbox-select-all"
 export {
+  activateOption,
+  createListControl,
+  initialListControlState,
+  syncListControlState,
+} from "./listbox-control"
+export {
   createValueSelection,
   formatLabels,
   type ItemsOf,

@@ -28,7 +28,11 @@ import {
   type PositionProps,
 } from "../../foundation/platform/position"
 import { sheetModal } from "../../foundation/popups/presentation"
-import { announcePending, isPromise } from "../../foundation/kernel/action"
+import {
+  type ActionDetails,
+  announcePending,
+  isPromise,
+} from "../../foundation/kernel/action"
 import { createOrder } from "../../foundation/kernel/order"
 import { createSafeArea } from "../../foundation/popups/safe-area"
 import { sourceOf } from "../../foundation/kernel/modality"
@@ -36,6 +40,7 @@ import { createTypeahead } from "../../foundation/text/typeahead"
 import {
   createDetails,
   type ChangeDetails,
+  type ChangeSource,
   withSource,
 } from "../../foundation/kernel/details"
 import { on } from "../../foundation/kernel/events"
@@ -96,8 +101,9 @@ type ItemProps = {
    * Runs when the item is selected, by pointer or keyboard, with the event that selected it, or a
    * new `select` Event when no DOM event did. Call `event.preventDefault()` to keep the menu open
    * and skip `onAction`. Return a Promise to mark the item pending until it settles, like `onAction`.
+   * `details.source` says how it was chosen, like `"agent"`.
    */
-  onSelect?: (event: Event) => unknown
+  onSelect?: (event: Event, details: ActionDetails) => unknown
 }
 
 type TriggerProps = {
@@ -287,7 +293,7 @@ function wait(
 function bindItemShortcuts(
   store: Store<MenuState>,
   layer: HTMLElement,
-  run: (value: string, event?: Event) => unknown
+  run: (value: string, source: ChangeSource) => unknown
 ) {
   let bound: MenuData | undefined
   let offs: (() => void)[] | undefined
@@ -305,8 +311,8 @@ function bindItemShortcuts(
       return
     }
     // Pending and failing like a press on the item. `onAction` hears no event,
-    // since the key press happened outside the menu.
-    const runShortcut = (value: string) => {
+    // since the key press happened outside the menu, but hears its source.
+    const runShortcut = (value: string, event: KeyboardEvent) => {
       const key = `shortcut:${value}`
       if (store.get().pending.includes(key)) {
         return
@@ -314,7 +320,7 @@ function bindItemShortcuts(
       if (store.get().error?.key === key) {
         store.set({ error: null })
       }
-      const result = run(value)
+      const result = run(value, changeSource("action", event))
       if (isPromise(result)) {
         wait(store, key, result, () => {})
       }
@@ -322,7 +328,11 @@ function bindItemShortcuts(
     const registered: (() => void)[] = []
     eachShortcut(shortcutItems, (value, shortcut) =>
       registered.push(
-        shortcutManager.register(shortcut, () => runShortcut(value), { layer })
+        shortcutManager.register(
+          shortcut,
+          (event) => runShortcut(value, event),
+          { layer }
+        )
       )
     )
     if (registered.length) {
@@ -379,7 +389,7 @@ type MenuNode = {
   getPayload: () => unknown
   show: (options?: Show) => Promise<PopupResult<MenuOpenChangeReason>>
   hide: (options?: Close) => boolean
-  runAction: (value: string, event?: Event) => unknown
+  runAction: (value: string, event?: Event, source?: ChangeSource) => unknown
   focusTrigger: () => void
   triggerElement: () => HTMLElement | undefined
   modalSetting: () => boolean | "pointer"
@@ -752,6 +762,25 @@ function menuApiBody(
     return own ?? groupProps?.defaultValue ?? null
   }
 
+  function notifyCheckable<Value, Reason extends string>(
+    value: Value,
+    reason: Reason,
+    event: Event | undefined,
+    own: ((value: Value, details: ChangeDetails<Reason>) => void) | undefined,
+    extra: Record<string, string>,
+    shared: ((value: Value, details: any) => void) | undefined
+  ) {
+    const source = changeSource(reason, event)
+    const ownDetails = createDetails({ reason, event }, source)
+    own?.(value, ownDetails)
+    if (ownDetails.canceled) {
+      return false
+    }
+    const sharedDetails = createDetails({ reason, event, ...extra }, source)
+    shared?.(value, sharedDetails)
+    return !sharedDetails.canceled
+  }
+
   // Toggles a checkbox item. Its own callback hears first, then the root menu's,
   // and either can cancel.
   function setCheckbox(
@@ -760,20 +789,16 @@ function menuApiBody(
     reason: MenuCheckedChangeReason = "item-press"
   ) {
     const next = !checkboxValue(itemProps)
-    const details = createDetails(
-      { reason, event },
-      changeSource(reason, event)
-    )
-    itemProps.onCheckedChange?.(next, details)
-    if (details.canceled) {
-      return false
-    }
-    const shared = createDetails(
-      { reason, event, value: itemProps.value },
-      changeSource(reason, event)
-    )
-    root().options().onCheckedChange?.(next, shared)
-    if (shared.canceled) {
+    if (
+      !notifyCheckable(
+        next,
+        reason,
+        event,
+        itemProps.onCheckedChange,
+        { value: itemProps.value },
+        root().options().onCheckedChange
+      )
+    ) {
       return false
     }
     if (itemProps.checked === undefined) {
@@ -794,20 +819,16 @@ function menuApiBody(
     if (radioValue(group) === value) {
       return false
     }
-    const details = createDetails(
-      { reason, event },
-      changeSource(reason, event)
-    )
-    groupProps?.onValueChange?.(value, details)
-    if (details.canceled) {
-      return false
-    }
-    const shared = createDetails(
-      { reason, event, group },
-      changeSource(reason, event)
-    )
-    root().options().onValueChange?.(value, shared)
-    if (shared.canceled) {
+    if (
+      !notifyCheckable(
+        value,
+        reason,
+        event,
+        groupProps?.onValueChange,
+        { group },
+        root().options().onValueChange
+      )
+    ) {
       return false
     }
     if (groupProps?.value === undefined) {
@@ -866,8 +887,11 @@ function menuApiBody(
       }
       top.hide({ reason: "item-press", event, focus: "unless-moved" })
     },
-    runAction: (value: string, event?: Event) =>
-      options().onAction?.(value, { event }),
+    runAction: (
+      value: string,
+      event?: Event,
+      source = changeSource("action", event)
+    ) => options().onAction?.(value, { event, source }),
     wait(key: string, pending: PromiseLike<unknown>, done: () => void) {
       const started = session
       wait(store, key, pending, () => started === session && done())

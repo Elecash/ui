@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest"
-import { select } from "../src/components/select/select"
+import { select as bareSelect } from "../src/components/select/select"
+import { selectSearch } from "../src/components/select/select-parts"
 import { mount } from "../src/testing/mount"
+
+// The list part ships with the search feature.
+const select = Object.assign(
+  (options: Parameters<typeof bareSelect>[0]) => {
+    const instance = bareSelect(options)
+    instance.use(selectSearch)
+    return instance
+  },
+  bareSelect,
+  { slots: { ...bareSelect.slots, list: {} } }
+) as typeof bareSelect
 
 const mounts: { unmount: () => void }[] = []
 afterEach(() => {

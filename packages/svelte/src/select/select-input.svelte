@@ -6,13 +6,16 @@ stays in it. Put the items in a `SelectList`. Name it with `aria-label`.
 -->
 <script lang="ts">
   import { select, type SelectInputState } from "@ui-sdk/core/select"
+  import { selectSearch } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let props: PartProps<"input", SelectInputState> = $props()
 
-  const input = usePart(select, "input")
+  const owner = useHandle(select)
+  owner.instance.use(selectSearch)
+  const input = useHandlePart(owner, "input")
 </script>
 
 <Part tag="input" part={input} props={{ ...props, children: undefined }} />

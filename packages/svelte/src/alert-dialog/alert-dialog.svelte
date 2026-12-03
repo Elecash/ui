@@ -19,6 +19,7 @@ is always modal and never a sheet.
   // From its own module, so an app with only alert dialogs doesn't carry Dialog's presentation.
   import { alertDialog as alertDialogPrimitive } from "@ui-sdk/core/alert-dialog"
   import { setContext, type Snippet } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import { DialogKey, type DialogContext } from "../dialog/context"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
   import { usePrimitive } from "../use-primitive.svelte"
@@ -87,9 +88,10 @@ is always modal and never a sheet.
       pendingAnnouncement,
       debug,
       onOpenChange: (next: boolean, details: DialogOpenChangeDetails) => {
-        // The callback runs first, so canceling there also keeps a bound `open` as it was.
+        // The callback runs first, so a cancel there keeps `open`, and a value the parent sets there wins.
+        const before = open
         onOpenChange?.(next, details as OpenDetails)
-        if (!details.canceled) {
+        if (!details.canceled && sameShape(open, before)) {
           open = next
         }
       },

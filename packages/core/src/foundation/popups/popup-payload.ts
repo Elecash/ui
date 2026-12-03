@@ -29,7 +29,13 @@ function createPopupPayload<Reason extends string>(
         store.set({ trigger })
       }
       change(payload, details)
-      return () => store.set(previous)
+      // The app heard the canceled payload, so it hears the one put back too.
+      return () => {
+        store.set({ trigger: previous.trigger })
+        if (!change(previous.payload, details)) {
+          store.set({ payload: previous.payload })
+        }
+      }
     },
     // Another trigger takes the open popup over, with its own payload.
     handOver(trigger: string, payload: unknown, details: Details) {

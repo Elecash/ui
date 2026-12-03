@@ -875,29 +875,60 @@ test.describe("nested dialogs", () => {
   })
 })
 
-test("a nested dialog mounted open with its parent opens above it, nested", async ({
-  open,
-  page,
-}) => {
-  await open("dialog", { open: "", "nested-open": "" })
-  await expect(nestedDialog(page)).toBeVisible()
-  await expect(dialog(page)).toHaveAttribute("data-nested-open", "")
-  await expect(nestedDialog(page)).toHaveAttribute("data-nested", "")
-  await expect(page.getByRole("button", { name: "Done" })).toBeFocused()
-  const box = (await nestedDialog(page).boundingBox())!
-  const onTop = await page.evaluate(
-    ([x, y]: number[]) =>
-      !!document
-        .elementFromPoint(x, y)
-        ?.closest('[role="dialog"][aria-labelledby]')
-        ?.textContent?.includes("Advanced settings"),
-    [box.x + box.width / 2, box.y + box.height / 2]
-  )
-  expect(onTop).toBe(true)
-  await page.keyboard.press("Escape")
-  await expect(nestedDialog(page)).toBeHidden()
-  await expect(dialog(page)).toBeVisible()
-})
+// Without a trigger, only where the nested dialog renders in the app ties it
+// to its parent, so each case renders one or both into a container.
+for (const [name, options] of [
+  ["", {}],
+  [", without a trigger", { "nested-untriggered": "" }],
+  [
+    ", without a trigger, in a container",
+    { "nested-untriggered": "", "nested-container": "" },
+  ],
+  [
+    ", without a trigger, inside a parent in a container",
+    { "nested-untriggered": "", container: "portal-root" },
+  ],
+  [
+    ", without a trigger, both in a container",
+    {
+      "nested-untriggered": "",
+      "nested-container": "",
+      container: "portal-root",
+    },
+  ],
+] as const) {
+  test(`a nested dialog mounted open with its parent opens above it${name}`, async ({
+    framework,
+    open,
+    page,
+  }) => {
+    test.skip(
+      framework.endsWith("-ssr") &&
+        ("container" in options || "nested-container" in options),
+      "The server renders without a container."
+    )
+    await open("dialog", { open: "", "nested-open": "", ...options })
+    await expect(nestedDialog(page)).toBeVisible()
+    if (!("nested-untriggered" in options)) {
+      await expect(dialog(page)).toHaveAttribute("data-nested-open", "")
+      await expect(nestedDialog(page)).toHaveAttribute("data-nested", "")
+    }
+    await expect(page.getByRole("button", { name: "Done" })).toBeFocused()
+    const box = (await nestedDialog(page).boundingBox())!
+    const onTop = await page.evaluate(
+      ([x, y]: number[]) =>
+        !!document
+          .elementFromPoint(x, y)
+          ?.closest('[role="dialog"][aria-labelledby]')
+          ?.textContent?.includes("Advanced settings"),
+      [box.x + box.width / 2, box.y + box.height / 2]
+    )
+    expect(onTop).toBe(true)
+    await page.keyboard.press("Escape")
+    await expect(nestedDialog(page)).toBeHidden()
+    await expect(dialog(page)).toBeVisible()
+  })
+}
 
 test.describe("alert dialog", () => {
   test("opens with focus on the least destructive action", async ({ page }) => {

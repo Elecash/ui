@@ -304,6 +304,7 @@ import type { UiActionDetail } from "./action"
 import type { ToastContent } from "./toast"
 import type {
   ChangeDetails,
+  ChangeSource,
   CommitDetails,
   DismissAttemptDetails,
   DismissAttemptReason,
@@ -622,6 +623,7 @@ type MenuEvents<Payload = unknown> = OpenEvents<MenuOpenChangeReason> & {
   action: CustomEvent<{
     value: string
     event?: Event
+    source: ChangeSource
     waitUntil: (promise: Promise<unknown>) => void
   }>
   checkedchange: UiDetailedChangeEvent<boolean, MenuCheckedChangeDetails>
@@ -1751,6 +1753,8 @@ type CommandEvents = {
   /** A command ran, with its value. Pass a Promise to `waitUntil()` to keep it pending until it settles. */
   action: CustomEvent<{
     value: string
+    event?: Event
+    source: ChangeSource
     waitUntil: (promise: Promise<unknown>) => void
   }>
 }
@@ -1895,6 +1899,7 @@ type TreeEvents = {
   action: CustomEvent<{
     value: string
     event?: Event
+    source: ChangeSource
     waitUntil: (promise: Promise<unknown>) => void
   }>
 }

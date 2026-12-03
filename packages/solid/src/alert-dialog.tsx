@@ -6,7 +6,11 @@ import type {
 // From its own module, so an app with only alert dialogs doesn't carry Dialog's presentation.
 import { alertDialog as alertDialogPrimitive } from "@ui-sdk/core/alert-dialog"
 import type { JSX } from "@solidjs/web"
-import { createDialogParts, type TriggerPartProps } from "./dialog-parts"
+import {
+  createDialogParts,
+  createDialogShortcut,
+  type TriggerPartProps,
+} from "./dialog-parts"
 
 // The alert dialog's slots and state are the dialog's. Only its options are narrower.
 const alertParts = createDialogParts(
@@ -77,7 +81,10 @@ const AlertDialogClose = alertParts.Close
  * Shows a trigger's shortcut inside the trigger.
  * @stable
  */
-const AlertDialogShortcut = alertParts.Shortcut
+const AlertDialogShortcut = /* @__PURE__ */ createDialogShortcut(
+  alertDialogPrimitive as unknown as typeof dialogPrimitive,
+  "AlertDialog"
+)
 
 export {
   confirm,

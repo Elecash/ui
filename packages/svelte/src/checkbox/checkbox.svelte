@@ -13,6 +13,7 @@ The control and the hidden native input that takes part in the form.
     type CheckedState,
   } from "@ui-sdk/core/checkbox"
   import { getContext, setContext } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import { useField, useFieldControl } from "../field/context"
   import Part from "../part.svelte"
   import type { ToggleProps } from "../toggle-props"
@@ -80,9 +81,10 @@ The control and the hidden native input that takes part in the form.
     controller,
     debug,
     onCheckedChange: (next: CheckedState, details: Details) => {
-      // The callback runs first, so canceling there also keeps a bound `checked` as it was.
+      // The callback runs first, so a cancel there keeps `checked`, and a value the parent sets there wins.
+      const before = checked
       onCheckedChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(checked, before)) {
         checked = next
       }
     },

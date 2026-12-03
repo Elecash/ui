@@ -29,7 +29,9 @@ import {
   type ListAnnouncement,
   type ListItemTextState,
 } from "../../foundation/lists/listbox-search"
+import type { ActionDetails } from "../../foundation/kernel/action"
 import { createController } from "../../foundation/kernel/controller"
+import type { ChangeSource } from "../../foundation/kernel/details"
 import type {
   ChangeDetails,
   TextChangeDetails,
@@ -91,6 +93,8 @@ type CommandValueChangeDetails = ChangeDetails<CommandValueChangeReason> & {
 type CommandActionDetails = {
   /** The click or key press that ran it. Undefined for a controller's `run()`. */
   event?: Event
+  /** How it was chosen, like `"mouse"`, `"keyboard"` or `"agent"`. */
+  source: ChangeSource
 }
 
 /**
@@ -292,9 +296,9 @@ type CommandItemProps = {
    * Runs when the command runs, before `onAction`, with the click or key press that ran it, or a
    * new `select` Event for a shortcut or a controller's `run()`. Call `event.preventDefault()` to
    * skip `onAction` and the page. Return a Promise to mark the command pending until it settles,
-   * like `onAction`.
+   * like `onAction`. `details.source` says how it was chosen, like `"agent"`.
    */
-  onSelect?: (event: Event) => unknown
+  onSelect?: (event: Event, details: ActionDetails) => unknown
 }
 
 /**

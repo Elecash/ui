@@ -456,6 +456,7 @@ function labelOf(parts: Bound[], entry?: Entry) {
   const popup = parts.find((part) => part.slot === "content")?.el
   const header = parts.find((part) => part.slot === "header")?.el
   const trigger = parts.some((part) => part.slot === "trigger")
+  const opens = trigger || parts.some((part) => part.slot === "context-trigger")
   const field =
     input &&
     (!popup?.contains(input) || (!trigger && header?.contains(input))) &&
@@ -499,7 +500,7 @@ function labelOf(parts: Bound[], entry?: Entry) {
   for (const part of [
     ...parts.filter((part) => !part.key),
     // A popup's content names it while hidden too, as React's keyless one does.
-    ...parts.filter((part) => trigger && part.key && part.el === popup),
+    ...parts.filter((part) => opens && part.key && part.el === popup),
     ...sole,
     ...keyed,
   ]) {

@@ -23,6 +23,27 @@ function portalTarget(container?: Element | DocumentFragment | null) {
   return null
 }
 
+const places = new WeakMap<Node, () => Node | null | undefined>()
+
+/**
+ * Notes where a node a popup moved into its container sits in the app: a
+ * node left in its place, or one in the popup around it.
+ */
+function renderedAt(node: Node, place: () => Node | null | undefined) {
+  places.set(node, place)
+}
+
+// Whether a node renders inside `outer` in the app, though a popup took it
+// into a container: its own place, or one of a popup around it, is inside.
+function rendersInside(outer: Node, node: Node | null | undefined) {
+  let at = node
+  while (at && !outer.contains(at)) {
+    const place = places.get(at)?.()
+    at = place?.isConnected ? place : (at.parentNode ?? (at as ShadowRoot).host)
+  }
+  return !!at
+}
+
 // The focused element, inside shadow roots too.
 function activeElement(doc = document) {
   let active = doc.activeElement
@@ -330,6 +351,8 @@ export {
   matchesShortcut,
   portalTarget,
   prefersReducedMotion,
+  renderedAt,
+  rendersInside,
   setPlatform,
   supportsTopLayer,
 }

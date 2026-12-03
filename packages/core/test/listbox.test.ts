@@ -4,6 +4,7 @@ import {
   combobox,
   type ComboboxValueChangeReason,
 } from "../src/components/combobox/combobox"
+import { comboboxCreate } from "../src/components/combobox/combobox-parts"
 import {
   createFilteredListbox,
   filterData,
@@ -564,6 +565,7 @@ describe("select and combobox headless", () => {
 
   test("the create option hides on an exact match and respects minLength", () => {
     const instance = combobox({ id: "c", items: fruits })
+    instance.use(comboboxCreate)
     const api = instance.api
     const state = () =>
       instance.get() as Parameters<typeof api.internal.createShown>[0]

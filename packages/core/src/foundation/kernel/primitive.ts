@@ -43,7 +43,14 @@ import type {
   SlotFactory,
   SlotProps,
 } from "./primitive-types"
-import { createStore, heldState, renders, sameValue, standFor } from "./store"
+import {
+  createStore,
+  heldState,
+  renders,
+  sameSlotState,
+  sameValue,
+  standFor,
+} from "./store"
 import { watchWhileKept } from "./watchers"
 
 /**
@@ -203,8 +210,13 @@ function definePrimitive<
       }
       used.add(feature)
       Object.assign(owner.slots, feature.slots)
-      wake()
-      feature.extend?.(api)
+      if (
+        feature.extend ||
+        Object.values(feature.slots).some((slot) => !slot.asleep)
+      ) {
+        wake()
+        feature.extend?.(api)
+      }
     }
 
     const owner: PartOwner = {
@@ -430,6 +442,7 @@ function definePrimitive<
         }
         let source: ChangeSource | undefined
         handing = true
+        handingOver++
         try {
           if (optionsListeners) {
             for (const listener of optionsListeners) {
@@ -448,6 +461,7 @@ function definePrimitive<
           }
         } finally {
           handing = false
+          handingOver--
         }
       },
       // The state a new instance with `next` would start at. The web adapter
@@ -480,8 +494,10 @@ function definePrimitive<
           }
           const options = current()
           if (last?.options !== options || last.state !== state) {
+            const next = syncFrom({ ...options, id }, state)
+            synced =
+              last?.options === options ? keepLanded(state, synced, next) : next
             last = { options, state }
-            synced = syncFrom({ ...options, id }, state)
           }
           return synced
         }
@@ -578,6 +594,12 @@ function schemaOf(primitive: Primitive) {
   return schema
 }
 
+let handingOver = 0
+
+// Whether any instance's `setOptions` is running, so a change it sets off
+// can wait for the parts' props the same render delivers after it.
+const isHandingOver = () => handingOver > 0
+
 /**
  * A number that changes with every change to an instance's state that can
  * change what renders, which a change to live keys alone never is, so a
@@ -585,4 +607,31 @@ function schemaOf(primitive: Primitive) {
  */
 const renderVersion = (instance: PrimitiveInstance) => renders(instance)
 
-export { definePrimitive, renderVersion, schemaOf }
+// A `sync` that copies an object makes a new one on every read, which a
+// listener that reads it and writes would hear as a change, again and again.
+// A copy of what the last read delivered and state took keeps state's.
+function keepLanded<State>(
+  state: State,
+  delivered: Partial<State> | undefined,
+  next: Partial<State> | undefined
+) {
+  if (!delivered || !next) {
+    return next
+  }
+  let result = next
+  for (const key in next) {
+    if (
+      state[key] !== next[key] &&
+      state[key] === delivered[key] &&
+      sameSlotState(state[key], next[key])
+    ) {
+      if (result === next) {
+        result = { ...next }
+      }
+      result[key] = state[key]
+    }
+  }
+  return result
+}
+
+export { definePrimitive, isHandingOver, renderVersion, schemaOf }

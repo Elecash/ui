@@ -65,7 +65,8 @@ class ToolbarButton {
       groupDisabled: this.#group?.disabled(),
     }),
     {},
-    1
+    1,
+    true
   ).state
 }
 
@@ -112,7 +113,8 @@ class ToolbarInput {
       groupDisabled: this.#group?.disabled(),
     }),
     {},
-    1
+    1,
+    true
   ).state
 }
 

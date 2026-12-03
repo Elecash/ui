@@ -9,6 +9,7 @@ Without text content, it shows the item's label.
     combobox as comboboxPrimitive,
     type ComboboxItemTextState,
   } from "@ui-sdk/core/combobox"
+  import { comboboxItemText } from "@ui-sdk/core/renderer"
   import { getContext, untrack } from "svelte"
   import { createAttachmentKey, type Attachment } from "svelte/attachments"
   import Part from "../part.svelte"
@@ -19,6 +20,7 @@ Without text content, it shows the item's label.
   let { children, ...rest }: PartProps<"span", ComboboxItemTextState> = $props()
 
   const combobox = useHandle(comboboxPrimitive)
+  combobox.instance.use(comboboxItemText)
   const item = getContext<ItemContext | undefined>(ItemKey)
   if (!item) {
     throw new Error("<ComboboxItemText> must be used inside <ComboboxItem>.")

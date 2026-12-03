@@ -455,17 +455,17 @@ Create one with `createCommandController()` and pass it as `controller`.
 
 Callbacks get the new state first, then the details. A bound `value`, `query` or `pages` only updates when its callback wasn't canceled.
 
-| Prop            | On            | Receives                                                                                    |
-| --------------- | ------------- | ------------------------------------------------------------------------------------------- |
-| `bind:value`    | `Command`     | The highlighted command                                                                     |
-| `bind:query`    | `Command`     | The search text                                                                             |
-| `bind:pages`    | `Command`     | The stack of pages                                                                          |
-| `onValueChange` | `Command`     | `(value, details)`: the highlighted command, the [reason](#reasons) and its `index`         |
-| `onQueryChange` | `Command`     | `(query, details)`: the new text, the [reason](#reasons) and whether it's still `composing` |
-| `onPagesChange` | `Command`     | `(pages, details)`: the new stack, and the [reason](#reasons)                               |
-| `onAction`      | `Command`     | `(value, { event })`: the command that ran. Return a Promise to mark it pending             |
-| `onLoadMore`    | `Command`     | `()`, when the last command is reached                                                      |
-| `onSelect`      | `CommandItem` | `(event)`: before `onAction`. `preventDefault()` skips it. A Promise marks it pending       |
+| Prop            | On            | Receives                                                                                                                       |
+| --------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `bind:value`    | `Command`     | The highlighted command                                                                                                        |
+| `bind:query`    | `Command`     | The search text                                                                                                                |
+| `bind:pages`    | `Command`     | The stack of pages                                                                                                             |
+| `onValueChange` | `Command`     | `(value, details)`: the highlighted command, the [reason](#reasons) and its `index`                                            |
+| `onQueryChange` | `Command`     | `(query, details)`: the new text, the [reason](#reasons) and whether it's still `composing`                                    |
+| `onPagesChange` | `Command`     | `(pages, details)`: the new stack, and the [reason](#reasons)                                                                  |
+| `onAction`      | `Command`     | `(value, { event, source })`: the command that ran, and how it was chosen, like `"agent"`. Return a Promise to mark it pending |
+| `onLoadMore`    | `Command`     | `()`, when the last command is reached                                                                                         |
+| `onSelect`      | `CommandItem` | `(event, { source })`: before `onAction`. `preventDefault()` skips it. A Promise marks it pending                              |
 
 ## Accessibility
 

@@ -1,6 +1,7 @@
 import {
   computed,
   Directive,
+  ElementRef,
   inject,
   input,
   output,
@@ -232,6 +233,7 @@ class NumberInputScrubArea {
 
 /**
  * Stands in for the mouse cursor while a scrub locks the pointer. `*uiNumberInputScrubAreaCursor` renders it only while it's shown.
+ * Rendered in the body, so transformed ancestors can't move it.
  * @experimental
  */
 @Directive({
@@ -239,9 +241,15 @@ class NumberInputScrubArea {
   exportAs: "uiNumberInputScrubAreaCursor",
 })
 class NumberInputScrubAreaCursor {
+  readonly #anchor: Node = inject(ElementRef).nativeElement
+
   /** The part's state, as a signal. */
-  readonly state = usePart(inject(NumberInput).handle, "scrub-area-cursor")
-    .state
+  readonly state = usePart(
+    inject(NumberInput).handle,
+    "scrub-area-cursor",
+    undefined,
+    { portal: () => this.#anchor.ownerDocument?.body }
+  ).state
 
   static ngTemplateContextGuard(
     _directive: NumberInputScrubAreaCursor,

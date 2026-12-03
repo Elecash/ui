@@ -15,7 +15,7 @@ description: Resize boxes from their edges and corners, and drag them to a new p
 You keep each box in state as `{ x, y, width, height }`. `createResize` changes those boxes for you:
 
 - **Handles.** Each edge and corner can be a handle, named by compass point: `n`, `e`, `s`, `w`, `ne`, `nw`, `se`, and `sw`. Dragging the box itself is the `move` handle.
-- **Keyboard.** Arrow keys on a focused handle move its edges one step. Add Shift for a larger step.
+- **Keyboard.** Arrow keys on a focused handle move its edges one step. Add Shift for a larger step. On an edge handle, Home and End reach the smallest and largest size, as on a slider, and Page Up and Page Down take a large step.
 - **One change per resize.** The box follows the pointer without rendering your component, and your callback hears about the new box once, on drop. Escape puts it back.
 - **Announcements.** Screen readers hear the new size.
 - **Rules.** Smallest and largest sizes, an aspect ratio, a grid, edges to line up with, and an area to stay inside are each one option.
@@ -259,7 +259,7 @@ Drawing needs a pointer, so offer another way to add a box, like the button here
 | Reason       | When                                       |
 | ------------ | ------------------------------------------ |
 | `drag`       | A pointer let go of a handle or the box.   |
-| `resize-key` | An arrow key moved a handle.               |
+| `resize-key` | A key on a handle changed the box.         |
 | `imperative` | Your code called `resizeTo` or `resizeBy`. |
 
 Return `false` from `set` to refuse the change, and the box goes back to where it was.
@@ -308,14 +308,16 @@ One box over a page, with a size label that follows the drag. The label reads `r
 
 ## Keyboard
 
-| Key                    | What It Does                                |
-| ---------------------- | ------------------------------------------- |
-| Arrow keys             | Move the focused handle's edges one `step`. |
-| Shift + Arrow          | Move them one `largeStep`.                  |
-| Escape, while dragging | Ends the drag and puts the box back.        |
-| Shift, while drawing   | Keeps a new box square.                     |
+| Key                    | What It Does                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Arrow keys             | Move the focused handle's edges one `step`.                                                                      |
+| Shift + Arrow          | Move them one `largeStep`.                                                                                       |
+| Home, End              | Take an edge handle's box to its smallest and largest size.                                                      |
+| Page Up, Page Down     | Move an edge handle one `largeStep`: up and down for `n` and `s`, growing and shrinking the box for `e` and `w`. |
+| Escape, while dragging | Ends the drag and puts the box back.                                                                             |
+| Shift, while drawing   | Keeps a new box square.                                                                                          |
 
-An edge handle answers the arrows along its own axis: left and right for `e` and `w`, up and down for `n` and `s`. To move a box from the keyboard, call `resize.keydown(event, key, "move")` from the box's own `keydown`.
+An edge handle answers the arrows along its own axis: left and right for `e` and `w`, up and down for `n` and `s`. Home and End use `min`, `max` and `bounds`, and End does nothing when there's no largest size. To move a box from the keyboard, call `resize.keydown(event, key, "move")` from the box's own `keydown`.
 
 ## API Reference
 
@@ -349,15 +351,15 @@ An edge handle answers the arrows along its own axis: left and right for `e` and
 
 `createResize` returns these methods. Keep them on your `api` so slots can reach them.
 
-| Method                                        | What It Does                                                                     |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| `pointerdown(event, key, handle, el)`         | Starts a drag of a handle, or of the box with `move`.                            |
-| `keydown(event, key, handle)`                 | Moves a handle's edges with the arrow keys. Returns whether it handled the key.  |
-| `boxStyle(state, key)`                        | Places the box from state, as a `style` value for the box slot's `attrs`.        |
-| `style(state, key)`                           | The box being dragged, as a `style` value for a `live` binding, or `undefined`.  |
-| `handleAttrs(handle)`                         | A handle's cursor, touch behavior, and `data-resize-handle`.                     |
-| `box(state, key)`                             | The box as it shows now, including during a drag.                                |
-| `dragging(state, key)`                        | The handle being dragged on a box, or `undefined`.                               |
-| `resizeTo(key, box)`                          | Sets a box in one change. Returns whether it changed.                            |
-| `resizeBy(key, handle, dx, dy)`               | Pulls a handle by an offset, within the limits. Returns whether the box changed. |
-| `surfacePointerdown(event, key, at, surface)` | Draws a new box under `key` from a press at `at` on empty space.                 |
+| Method                                        | What It Does                                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pointerdown(event, key, handle, el)`         | Starts a drag of a handle, or of the box with `move`.                                                             |
+| `keydown(event, key, handle)`                 | Moves a handle's edges with the arrow keys, Home, End, Page Up and Page Down. Returns whether it handled the key. |
+| `boxStyle(state, key)`                        | Places the box from state, as a `style` value for the box slot's `attrs`.                                         |
+| `style(state, key)`                           | The box being dragged, as a `style` value for a `live` binding, or `undefined`.                                   |
+| `handleAttrs(handle)`                         | A handle's cursor, touch behavior, and `data-resize-handle`.                                                      |
+| `box(state, key)`                             | The box as it shows now, including during a drag.                                                                 |
+| `dragging(state, key)`                        | The handle being dragged on a box, or `undefined`.                                                                |
+| `resizeTo(key, box)`                          | Sets a box in one change. Returns whether it changed.                                                             |
+| `resizeBy(key, handle, dx, dy)`               | Pulls a handle by an offset, within the limits. Returns whether the box changed.                                  |
+| `surfacePointerdown(event, key, at, surface)` | Draws a new box under `key` from a press at `at` on empty space.                                                  |

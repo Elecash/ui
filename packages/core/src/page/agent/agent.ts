@@ -134,11 +134,10 @@ const synonyms: Record<string, string[]> = {
   toggle: ["setOpen", "setChecked", "setPressed"],
   select: ["setValue"],
 }
-// Actions that move a component from where it is. One whose method answers
-// false moved nothing, like an increment at the max, where a clear of an
-// empty field leaves it as the step asked.
-const moves =
-  /^(increment|decrement|next|previous|toggle|insert|remove)([A-Z]|$)/
+// Actions that put a component in a state, like an open or a pause, did as
+// asked when it already is in it, so a false from one isn't a refusal.
+const reaches =
+  /^(open|close|show|hide|play|pause|first|last|select|expand|collapse|clear|reset)([A-Z]|$)/
 const openAfter: Record<string, boolean> = {
   open: true,
   show: true,
@@ -719,6 +718,11 @@ const sameValue = (now: unknown, asked: unknown) => {
   )
 }
 
+const toDecimalsOf = (value: unknown, other: unknown) =>
+  typeof value === "number" && typeof other === "number"
+    ? Number(value.toFixed(String(other).split(".")[1]?.length ?? 0))
+    : value
+
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error)
 
@@ -1257,7 +1261,10 @@ function createAgent(
         return kind === needle || kind.endsWith(`-${needle}`)
       }),
     ]
-    for (const near of tiers) {
+    for (const matched of tiers) {
+      // A tooltip, open or closed, doesn't make its trigger's label ambiguous.
+      const kept = matched.filter((found) => !tooltipOnTrigger(found, matched))
+      const near = kept.length ? kept : matched
       if (near.length === 1) {
         return near[0]
       }
@@ -3125,7 +3132,17 @@ function createAgent(
             ? { key: "open", value: openAfter[action] }
             : undefined
     const setKey = goal?.key
-    const was = setKey ? before[setKey] : undefined
+    const getter =
+      setKey && !(setKey in before)
+        ? (instance.api as Record<string, unknown>)[`get${action.slice(3)}`]
+        : undefined
+    // A set of what state holds in another form, like a cropper's zoom, reads
+    // it with its getter, to the decimals asked: whole pixels make 1.5 1.498.
+    const read =
+      typeof getter === "function"
+        ? () => toDecimalsOf(getter(), goal!.value)
+        : undefined
+    const was = setKey ? (read ? read() : before[setKey]) : undefined
     let result: unknown
     canceled.clear()
     try {
@@ -3273,13 +3290,24 @@ function createAgent(
                 : null
               : undefined
       const stuck = expanded !== undefined && expanded !== (action === "expand")
+      // A set already at its goal, like a clear of an empty field, did as asked.
+      // Any other method that answers false, like an increment at the max or
+      // an app's own action, moved nothing.
+      const reading = read ? read() : now
+      const already =
+        result === false &&
+        !!setKey &&
+        (!!read || setKey in before) &&
+        !differs(was, reading) &&
+        sameValue(reading, goal!.value)
+      const unmoved =
+        result === false &&
+        !already &&
+        !(setKey && setKey in before) &&
+        !reaches.test(action) &&
+        expanded === undefined
       // A private component says nothing of what it holds, not even that it stayed.
-      if (
-        !secret &&
-        (turnedDown !== undefined ||
-          (result === false && moves.test(action)) ||
-          stuck)
-      ) {
+      if (!secret && (turnedDown !== undefined || unmoved || stuck)) {
         // A page can turn a move down and make it itself a moment later, like
         // a router that owns the page number, so it gets the same second.
         const still = () => {
@@ -3307,6 +3335,18 @@ function createAgent(
           throw new Error(
             `${action} on ${entry.label ?? entry.component} (${entry.ref}) changed nothing${key ? `: it is still ${JSON.stringify(redact(entry, before[key], key) ?? null)}` : ""}.`
           )
+        }
+      }
+      if (already && !secret) {
+        const held =
+          setKey === "open"
+            ? now
+              ? "open"
+              : "closed"
+            : `${setKey === "value" ? "" : `${setKey} `}${JSON.stringify(redact(entry, reading, setKey) ?? null)}`
+        return {
+          ref: entry.ref,
+          result: `${entry.label ?? entry.component} (${entry.ref}) is already ${held}, so nothing changed.`,
         }
       }
       return { ref: entry.ref, result: result ?? null }
@@ -3685,16 +3725,13 @@ function createAgent(
     return capped(apart(found), left.size)
   }
 
-  // A closed tooltip on a listed component says what that component's label
-  // or description already says, so the snapshot leaves it out.
-  const echoesTrigger = (
+  // A tooltip on a listed component says what that component's label or
+  // description already says.
+  const tooltipOnTrigger = (
     item: ReturnType<typeof scan>[number],
     found: ReturnType<typeof scan>
   ) => {
-    if (
-      item.entry.component !== "tooltip" ||
-      (item.instance.get() as { open?: boolean }).open
-    ) {
+    if (item.entry.component !== "tooltip") {
       return false
     }
     const trigger = item.parts.find((part) => part.slot === "trigger")?.el
@@ -3709,6 +3746,14 @@ function createAgent(
       )
     )
   }
+
+  // Closed, the snapshot leaves it out.
+  const echoesTrigger = (
+    item: ReturnType<typeof scan>[number],
+    found: ReturnType<typeof scan>
+  ) =>
+    !(item.instance.get() as { open?: boolean }).open &&
+    tooltipOnTrigger(item, found)
 
   // One `act` or `query` at a time, in the order they were called. While a
   // step waits on `allow`, like a confirm the person must answer, another
@@ -3770,7 +3815,8 @@ function createAgent(
      * component: "closed", closed, note }`, their names.
      */
     snapshot: () => {
-      const found = scan()
+      scanned = undefined
+      const found = live()
       const shown = found
         .filter((item) => !echoesTrigger(item, found))
         .map(({ entry, instance, parts }) => describe(entry, instance, parts))

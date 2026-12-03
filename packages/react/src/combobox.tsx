@@ -1,8 +1,10 @@
 import {
   combobox as comboboxPrimitive,
+  type ComboboxArrowState,
   type ComboboxChipProps,
   type ComboboxChipState,
   type ComboboxChipsOverflowState,
+  type ComboboxClearProps,
   type ComboboxClearState,
   type ComboboxContentProps,
   type ComboboxContentState,
@@ -12,20 +14,32 @@ import {
   type ComboboxInputState,
   type ComboboxItemIconProps,
   type ComboboxItemIconState,
+  type ComboboxItemIndicatorProps,
+  type ComboboxItemIndicatorState,
   type ComboboxItemProps,
   type ComboboxItemState,
   type ComboboxItemTextState,
   type ComboboxOptions,
   type ComboboxSelectAllState,
+  type ComboboxStatusState,
+  type ComboboxTriggerState,
   type ComboboxValueProps,
   type ComboboxValueState,
   type ListData,
 } from "@ui-sdk/core/combobox"
 import {
+  comboboxArrow,
   comboboxChips,
+  comboboxClear,
   comboboxCreate,
+  comboboxEmpty,
   comboboxItemIcons,
+  comboboxItemIndicator,
+  comboboxItemText,
   comboboxSelectAll,
+  comboboxStatus,
+  comboboxTrigger,
+  comboboxValue,
   selectAllKey,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
@@ -53,6 +67,7 @@ import {
 import {
   createParts,
   HandleScope,
+  sharesProps,
   useAround,
   useHandle,
   useNearest,
@@ -64,17 +79,12 @@ import { FormInputs } from "./form-inputs"
 import { ListItems, type ListParts } from "./list-items"
 
 const parts = createParts(comboboxPrimitive, {
-  label: "label",
-  trigger: "button",
   item: "div",
-  "item-indicator": "span",
   group: "div",
   "group-label": "div",
   separator: "div",
-  status: "div",
-  clear: "button",
-  arrow: "div",
 })
+sharesProps(comboboxPrimitive, "item")
 
 const ContainerContext = React.createContext<PopupContainer>(undefined)
 const ChipContext = React.createContext<{ value: unknown } | null>(null)
@@ -114,7 +124,7 @@ function Combobox<T = string, Multiple extends boolean | undefined = false>({
     disabled: options.disabled || field?.disabled,
   })
   useControllerEntry(options.controller, combobox)
-  learnLabels(combobox.api.internal, children, itemDecorations)
+  learnLabels(combobox.api.internal, children)
   const header = React.useState<HTMLElement | null>(null)
   // A data combobox renders its list, unless the app placed a ComboboxContent:
   // in the markup, or inside a component of its own.
@@ -140,7 +150,9 @@ function Combobox<T = string, Multiple extends boolean | undefined = false>({
  * A visible label for the input.
  * @stable
  */
-const ComboboxLabel = parts.Label
+function ComboboxLabel(props: PartProps<"label">) {
+  return usePart(comboboxPrimitive, "label", {}, props, "label")
+}
 
 /**
  * The text input that filters the list and holds the chosen item's label.
@@ -167,7 +179,11 @@ function ComboboxInput({
  * A button that opens and closes the list, out of the tab order.
  * @stable
  */
-const ComboboxTrigger = parts.Trigger
+function ComboboxTrigger(props: PartProps<"button", ComboboxTriggerState>) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxTrigger)
+  return usePart(combobox, "trigger", {}, props, "button")
+}
 
 /**
  * The popup that holds the list, positioned against the input.
@@ -253,6 +269,8 @@ function ComboboxItemText({
   children,
   ...props
 }: PartProps<"span", ComboboxItemTextState>) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxItemText)
   const item = useAround(comboboxPrimitive, "item")
   if (!item) {
     throw new Error("<ComboboxItemText> must be used inside <ComboboxItem>.")
@@ -264,7 +282,7 @@ function ComboboxItemText({
       ? children
       : (state: ComboboxItemTextState) => markSegments(state.segments)
   return usePart(
-    comboboxPrimitive,
+    combobox,
     "item-text",
     part,
     { ...props, children: content },
@@ -294,10 +312,30 @@ function ComboboxSelectAll({
  * The check inside a selected item. Rendered while it's selected, or always with `keepMounted`.
  * @stable
  */
-const ComboboxItemIndicator = parts.ItemIndicator
-
-// Parts inside an item that aren't its label.
-const itemDecorations = new Set<unknown>([ComboboxItemIndicator])
+const ComboboxItemIndicator = /* @__PURE__ */ notLabel(
+  function ComboboxItemIndicator({
+    keepMounted,
+    ...props
+  }: PartProps<"span", ComboboxItemIndicatorState> &
+    ComboboxItemIndicatorProps) {
+    const combobox = useCombobox()
+    combobox.instance.use(comboboxItemIndicator)
+    const item = useAround(comboboxPrimitive, "item")
+    if (!item) {
+      throw new Error(
+        "<ComboboxItemIndicator> must be used inside <ComboboxItem>."
+      )
+    }
+    const id = React.useId()
+    return usePart(
+      combobox,
+      "item-indicator",
+      { id, item: item.value as string | undefined, keepMounted },
+      props,
+      "span"
+    )
+  }
+)
 
 /**
  * An icon inside an item. `ComboboxValueIcon` shows the selected item's next to the input. Screen
@@ -386,31 +424,39 @@ function ComboboxEmpty({
   children,
   ...props
 }: PartProps<"div", ComboboxEmptyState>) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxEmpty)
   const content = (state: ComboboxEmptyState) =>
     typeof children === "function"
       ? children(state)
       : state.empty
         ? children
         : null
-  return usePart(
-    comboboxPrimitive,
-    "empty",
-    {},
-    { ...props, children: content }
-  )
+  return usePart(combobox, "empty", {}, { ...props, children: content })
 }
 
 /**
  * A polite live region for loading and result counts. Its content is yours, usually a function of its state.
  * @stable
  */
-const ComboboxStatus = parts.Status
+function ComboboxStatus(props: PartProps<"div", ComboboxStatusState>) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxStatus)
+  return usePart(combobox, "status", {}, props)
+}
 
 /**
  * A button that empties the input and selects nothing. Shown while there's something to clear.
  * @stable
  */
-const ComboboxClear = parts.Clear
+function ComboboxClear({
+  keepMounted,
+  ...props
+}: PartProps<"button", ComboboxClearState> & ComboboxClearProps) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxClear)
+  return usePart(combobox, "clear", { keepMounted }, props, "button")
+}
 
 /**
  * The selected value, as a function of its state, like one chip per value. Without children, the labels joined with commas, or "France, Chile and 2 more" with `maxLabels`. Renders no element of its own.
@@ -423,6 +469,8 @@ function ComboboxValue({
 }: ComboboxValueProps & {
   children?: React.ReactNode | ((state: ComboboxValueState) => React.ReactNode)
 }) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxValue)
   // Its state, without an element.
   const value = (_props: unknown, state: ComboboxValueState) => (
     <>
@@ -432,7 +480,7 @@ function ComboboxValue({
     </>
   )
   return usePart(
-    comboboxPrimitive,
+    combobox,
     "value",
     { maxLabels, getMoreLabel },
     { render: value }
@@ -511,7 +559,11 @@ function ComboboxChipRemove({
  * An arrow on the popup's edge that points at the input.
  * @stable
  */
-const ComboboxArrow = parts.Arrow
+function ComboboxArrow(props: PartProps<"div", ComboboxArrowState>) {
+  const combobox = useCombobox()
+  combobox.instance.use(comboboxArrow)
+  return usePart(combobox, "arrow", {}, props)
+}
 
 /**
  * Renders data items. Used by data comboboxes, and available for custom layouts.

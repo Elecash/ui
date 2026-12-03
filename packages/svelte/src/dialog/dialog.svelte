@@ -13,27 +13,17 @@ A window over the page that asks for the user's attention. Put its trigger, back
     type DialogPayloadChangeReason,
   } from "@ui-sdk/core/dialog"
   import { setContext, type Snippet } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
   import { usePrimitive } from "../use-primitive.svelte"
   import { DialogKey, type DialogContext } from "./context"
 
   let {
     open = $bindable(),
-    defaultOpen,
-    modal,
-    closeOnOutsidePress,
-    presentation,
-    controller,
-    dismissible,
-    persistentElements,
-    pendingAnnouncement,
-    debug,
     container,
     onOpenChange,
-    onOpenChangeComplete,
-    onPayloadChange,
-    onDismissAttempt,
     children,
+    ...options
   }: {
     /** Whether the dialog is open. Bind it with `bind:open` to control the dialog. */
     open?: boolean
@@ -73,29 +63,19 @@ A window over the page that asks for the user's attention. Put its trigger, back
 
   const id = $props.id()
   const handle = usePrimitive(dialogPrimitive, () => ({
+    ...options,
     id,
     get open() {
       return open
     },
-    defaultOpen,
-    modal,
-    closeOnOutsidePress,
-    presentation,
-    controller,
-    dismissible,
-    persistentElements,
-    pendingAnnouncement,
-    debug,
     onOpenChange: (next: boolean, details: DialogOpenChangeDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `open` as it was.
+      // The callback runs first, so a cancel there keeps `open`, and a value the parent sets there wins.
+      const before = open
       onOpenChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(open, before)) {
         open = next
       }
     },
-    onOpenChangeComplete,
-    onPayloadChange,
-    onDismissAttempt,
   }))
   const context: DialogContext = {
     handle,
@@ -103,7 +83,7 @@ A window over the page that asks for the user's attention. Put its trigger, back
     sheet: true,
     container: () => container,
   }
-  useControllerEntry(() => controller, context)
+  useControllerEntry(() => options.controller, context)
   setContext(DialogKey, context)
 </script>
 

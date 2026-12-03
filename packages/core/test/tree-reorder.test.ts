@@ -234,6 +234,27 @@ archive
     expect(instance.get().moving).toBeNull()
   })
 
+  test("keys a picked-up row swallows don't reach the page", () => {
+    const { els, press } = render({ defaultRows: notes })
+    const heard: string[] = []
+    const listen = (event: KeyboardEvent) => heard.push(event.key)
+    document.addEventListener("keydown", listen)
+    cleanups.push(() => document.removeEventListener("keydown", listen))
+    els.get("site")!.focus()
+    press(" ")
+    heard.length = 0
+    els.get("site")!.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+    press("x")
+    expect(heard).toEqual([])
+  })
+
   test("Left and Right take an item out a level and in one, as far as the rows around it allow", () => {
     const { els, press, shown } = render({ defaultRows: notes })
     els.get("app")!.focus()
@@ -331,6 +352,32 @@ archive
     press("Escape")
     expect(instance.api.tree.move("site", "archive", 2)).toBe(true)
     expect(shown()).toContain("  app\n  site\n    copy\narchive")
+  })
+
+  test("a block as deep as maxDepth allows skips a slot where it would adopt the row below", () => {
+    const deep = rows(`
+plans
+  budget
+    notes
+  schedule
+next
+  hiring
+    roles
+`)
+    const onRowsChange = vi.fn()
+    const { els, instance, press, shown } = render({
+      defaultRows: deep,
+      maxDepth: 2,
+      onRowsChange,
+    })
+    expect(instance.api.tree.move("next", "schedule", 0)).toBe(false)
+    expect(onRowsChange).not.toHaveBeenCalled()
+    els.get("next")!.focus()
+    press(" ")
+    press("ArrowUp")
+    expect(shown()).toBe(
+      "next\n  hiring\n    roles\nplans\n  budget\n    notes\n  schedule"
+    )
   })
 
   test("move() commits at once and reports the new parent", () => {
@@ -439,6 +486,67 @@ todo
 `)
       )
     )
+  })
+
+  test("a held row stays under its parent when the owner moves that parent", () => {
+    const outline = rows(`
+intro
+  welcome
+plans
+  budget
+  schedule
+next
+`)
+    const onRowsChange = vi.fn()
+    const { instance, els, press, shown } = render({
+      rows: outline,
+      defaultRows: outline,
+      onRowsChange,
+    })
+    els.get("budget")!.focus()
+    press(" ")
+    press("ArrowDown")
+    expect(shown()).toContain("plans\n  schedule\n  budget")
+    const next = rows(`
+plans
+  budget
+  schedule
+intro
+  welcome
+next
+`)
+    instance.setOptions({ rows: next, defaultRows: outline, onRowsChange })
+    expect(shown()).toContain("plans\n  schedule\n  budget\nintro")
+    press(" ")
+    expect(onRowsChange.mock.calls[0][1]).toMatchObject({
+      key: "budget",
+      parent: "plans",
+    })
+  })
+
+  test("a held row keeps its place when the owner deletes the sibling before it", () => {
+    const outline = rows(`
+a
+b
+c
+d
+`)
+    const { instance, els, press, shown } = render({
+      rows: outline,
+      defaultRows: outline,
+    })
+    els.get("d")!.focus()
+    press(" ")
+    press("ArrowUp")
+    instance.setOptions({
+      rows: rows(`
+a
+c
+d
+`),
+      defaultRows: outline,
+    })
+    expect(shown()).toContain("a\nd\nc")
   })
 
   test("a row the owner deletes ends the move", () => {

@@ -1,4 +1,10 @@
-import { computed, OutputEmitterRef, signal } from "@angular/core"
+import {
+  computed,
+  ElementRef,
+  inject,
+  OutputEmitterRef,
+  signal,
+} from "@angular/core"
 import type { ActionDetails, ChangeDetails } from "@ui-sdk/core"
 
 // What a `(before<Key>Change)` output emits: the value about to be set, why,
@@ -84,18 +90,45 @@ function emitWaiting<Emitted extends object>(
   return waiting.length ? Promise.all(waiting) : undefined
 }
 
+// Angular binds an `(action)` listener to every part on the element that
+// declares the output. A part that yields, like a button under a dialog's
+// Close, leaves the action to the other, as React's `render` does.
+const actions = new WeakMap<object, ActionEmitter[]>()
+
 // An `(action)` output. A part with a listener runs it before what the press
 // does next, and one without keeps its plain press.
 class ActionEmitter extends ListenedEmitter<Action> {
+  readonly #host: object = inject(ElementRef).nativeElement
+  readonly #yields: boolean
   readonly #run = (event: Event | undefined, details: ActionDetails) =>
     emitWaiting(this, { ...details, event })
   /** The part's `action` prop. */
-  readonly handler = computed(() => (this.listened() ? this.#run : undefined))
+  readonly handler = computed(() =>
+    this.listened() && !this.#yielded() ? this.#run : undefined
+  )
+
+  constructor({ yields = false } = {}) {
+    super()
+    this.#yields = yields
+    actions.set(this.#host, [...(actions.get(this.#host) ?? []), this])
+  }
+
+  #yielded() {
+    return (
+      this.#yields &&
+      actions
+        .get(this.#host)!
+        .some((other) => !other.#yields && other.listened())
+    )
+  }
 }
 
 // An action only its event describes, like a menu item's `(select)`.
-class EventActionEmitter extends ListenedEmitter<Waiting & { event: Event }> {
-  readonly #run = (event: Event) => emitWaiting(this, { event })
+class EventActionEmitter extends ListenedEmitter<
+  ActionDetails & Waiting & { event: Event }
+> {
+  readonly #run = (event: Event, details: ActionDetails) =>
+    emitWaiting(this, { ...details, event })
   /** The part's callback prop. */
   readonly handler = computed(() => (this.listened() ? this.#run : undefined))
 }

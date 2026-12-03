@@ -82,6 +82,19 @@ describe("checkbox group", () => {
     document.body.replaceChildren()
   })
 
+  test("a parent's restored state leaves the group's value alone", () => {
+    const group = checkboxGroup({
+      id: "g",
+      allValues: ["a", "b"],
+      defaultValue: ["a"],
+    })
+    const parent = checkbox({ id: "p", parent: true, group: () => group.api })
+    parent.api.internal.restore("indeterminate")
+    expect(group.api.getValue()).toEqual(["a"])
+    parent.api.internal.restore("false")
+    expect(group.api.getValue()).toEqual(["a"])
+  })
+
   test("a checkbox whose value changes counts under its new value", async () => {
     const group = checkboxGroup({
       id: "g",

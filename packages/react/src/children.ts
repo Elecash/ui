@@ -95,7 +95,7 @@ function learnLabels(
     ) => void
   },
   children: React.ReactNode,
-  skip: ReadonlySet<unknown>
+  skip?: ReadonlySet<unknown>
 ) {
   internal.learnLabels((keys) => {
     const found: { value: unknown; label: string }[] = []
@@ -106,7 +106,7 @@ function learnLabels(
         : Array.isArray(node)
           ? node.map(text).join("")
           : React.isValidElement<Record<string, unknown>>(node) &&
-              !skip.has(node.type) &&
+              !skip?.has(node.type) &&
               !(node.type as unknown as Record<symbol, boolean>)[notLabelKey] &&
               !node.props["aria-hidden"]
             ? text(node.props.children as React.ReactNode)

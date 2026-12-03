@@ -122,7 +122,7 @@ function Example() {
 
 Pass `paths` for a file explorer. Folders become branches and sort before files; a path ending in `/` represents an empty folder. `treeFromPaths()` returns the same data when you want to render the rows yourself.
 
-Selection and activation are separate. This example uses `activation="automatic"` so arrow keys select a file, then `onAction` opens it. Return a promise from the action callback to show a pending state while it opens.
+Selection and activation are separate. This example uses `activation="automatic"` so arrow keys select a file, then `onAction` opens it. Return a promise from the action callback to show a pending state while it opens. Its second argument's `source` says how the item was chosen, like `"keyboard"`.
 
 <ComponentExample
   name="tree/paths"

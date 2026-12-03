@@ -37,6 +37,7 @@ import {
   providePrimitive,
   renderStatic,
   rootScope,
+  useNearest,
   usePart,
   usePrimitive,
   type PartProps,
@@ -218,9 +219,21 @@ function createDialogParts(
     )
   }
 
-  function Shortcut(props: ShortcutPartProps) {
+  return {
+    Root,
+    Trigger,
+    Backdrop,
+    Content,
+    Title: parts.Title,
+    Description: parts.Description,
+    Close: parts.Close,
+  }
+}
+
+function createDialogShortcut(primitive: typeof dialogPrimitive, name: string) {
+  return function Shortcut(props: ShortcutPartProps) {
     const trigger = useContext(TriggerContext)
-    const context = useContext(Context)
+    const context = useNearest(primitive)
     if (!context && !trigger) {
       throw new Error(`${name} parts must be used inside <${name}>.`)
     }
@@ -240,17 +253,6 @@ function createDialogParts(
       </Show>
     )
   }
-
-  return {
-    Root,
-    Trigger,
-    Backdrop,
-    Content,
-    Title: parts.Title,
-    Description: parts.Description,
-    Close: parts.Close,
-    Shortcut,
-  }
 }
 
-export { createDialogParts, type TriggerPartProps }
+export { createDialogParts, createDialogShortcut, type TriggerPartProps }

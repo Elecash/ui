@@ -18,6 +18,7 @@ There's nothing to keep in state. You tell `createAutoScroll` where the pointer 
 - **Speed.** The closer the pointer gets to the edge, the faster the content moves.
 - **Holding still.** It keeps scrolling while the pointer rests near an edge, and stops when the pointer moves away or the content runs out.
 - **The right scroller.** It scrolls what's under the pointer: the innermost scroller first, then the ones around it, then the page. Up and down and side to side each find their own.
+- **Past the edge.** A drag held past a scroller's edge, like above a list, keeps scrolling it at full speed.
 - **Built in.** The drags in `@ui-sdk/core` already use it, so a board, a calendar, or a sortable list that drags a copy scrolls by itself.
 
 ## Use It
@@ -135,6 +136,33 @@ const scroll = createAutoScroll({ onScroll: findChapter })
 
 Keep the last pointer position in a variable, as the drag above does, and read it from both `onMove` and `onScroll`.
 
+## Keep the Item Under the Pointer
+
+`onScroll` also hears `scrolled`: how far each scroller it moved has gone since the drag began, in pixels. When the dragged item lives inside the scroller, add that distance to the item's offset, and it stays under the pointer while the content moves:
+
+```ts
+const scroll = createAutoScroll({
+  onScroll: ({ scrolled }) => {
+    const moved = scrolled.find((entry) => entry.scroller === list)
+    item.style.translate = `0 ${pointer.y - start.y + (moved?.y ?? 0)}px`
+  },
+})
+```
+
+Here `list` is the scroller, `item` is the dragged row, and `start` is where the pointer went down. The page shows up as `document.scrollingElement`.
+
+## Leave Room for Sticky Headers
+
+A sticky header covers the top of its scroller, so the edge there sits under the header. `inset` says how much of a scroller other content covers, in pixels, and the edge starts just past it:
+
+```ts
+const scroll = createAutoScroll({
+  inset: (scroller) => (scroller === board ? { top: 40 } : 0),
+})
+```
+
+It's called with each scroller in turn, and with `document.scrollingElement` for the page. Return one number for every side, or an object with `top`, `right`, `bottom` and `left`.
+
 ## Skip the Dragged Element
 
 The search for something to scroll starts at the element under the pointer. During a drag that's often the dragged element itself, which finds its own scrollers and misses the ones beneath it. Return it from `ignore`, and the search starts with what lies under it:
@@ -154,7 +182,7 @@ You don't pass the scroller. `createAutoScroll` finds it from the pointer, on ev
 - **Two directions.** Up and down and side to side are found separately. A board can scroll sideways while one of its columns scrolls down.
 - **The page last.** When no element scrolls up or down, the page does, near the top or bottom of the window. The page never scrolls sideways.
 
-The pointer has to be over a scroller to scroll it. Past the scroller's edge, the next scroller out or the page takes over.
+Once the pointer has been over a scroller, that scroller keeps going at full speed while the pointer is past its edge, in line with it, over the space around it or outside the window. Moving onto something else, like another list or a drop target, hands the scrolling back to what's under the pointer.
 
 ## Scroll the Built-In Drags
 
@@ -168,7 +196,7 @@ The drags in `@ui-sdk/core` create their own auto scroll. Each one stops it when
 | [`createSpans`](./create-spans)              | Always.               |
 | [`createCellRange`](./create-cell-range)     | Always.               |
 
-The first four take a `createAutoScroll` option with `edge` and `speed`:
+The first four take a `createAutoScroll` option with `edge`, `speed` and `inset`:
 
 ```ts
 preview: true,
@@ -231,6 +259,7 @@ Waiting a frame lets the new order render first. `scroll-padding` on the scrolle
     speed: "Set the Edge and the Speed",
     onScroll: "Find the Target Again",
     ignore: "Skip the Dragged Element",
+    inset: "Leave Room for Sticky Headers",
   }}
 />
 

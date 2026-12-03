@@ -158,6 +158,10 @@ function checkboxApiBody(
       write(owner, checked, details) {
         // The group decides. Its value then decides this checkbox.
         const { reason, event } = details
+        // Each checkbox restores its own state, so a parent's would undo theirs.
+        if (reason === "restore" && isParent()) {
+          return false
+        }
         const forGroup = {
           reason: reason === "press" ? ("item-press" as const) : reason,
           event,

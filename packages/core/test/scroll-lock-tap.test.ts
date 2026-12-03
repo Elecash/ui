@@ -26,7 +26,7 @@ afterEach(() => {
 function touch(type: string, y: number, target: Element = button) {
   const point = { clientX: 10, clientY: y }
   const event = Object.assign(
-    new Event(type, { bubbles: true, cancelable: true }),
+    new Event(type, { bubbles: true, cancelable: true, composed: true }),
     type === "touchend"
       ? { touches: [], changedTouches: [point] }
       : { touches: [point], changedTouches: [point] }
@@ -71,5 +71,29 @@ test("on iOS, a wobbling tap on an icon in a modal's button still clicks", () =>
   touch("touchstart", 10, icon)
   touch("touchmove", 12, icon)
   expect(touch("touchend", 12, icon)).toBe(true)
+  expect(clicks).toBe(1)
+})
+
+test("on iOS, a modal in a shadow root scrolls by touch and its wobbling taps click", () => {
+  release()
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = host.attachShadow({ mode: "open" })
+  const dialog = root.appendChild(document.createElement("dialog"))
+  const scroller = dialog.appendChild(document.createElement("div"))
+  scroller.style.overflowY = "auto"
+  Object.defineProperties(scroller, {
+    scrollHeight: { value: 500 },
+    clientHeight: { value: 100 },
+  })
+  const text = scroller.appendChild(document.createElement("p"))
+  const close = dialog.appendChild(document.createElement("button"))
+  close.addEventListener("click", () => clicks++)
+  release = lockScroll(document, dialog)
+  touch("touchstart", 10, text)
+  expect(touch("touchmove", 40, text)).toBe(false)
+  touch("touchend", 40, text)
+  touch("touchstart", 10, close)
+  touch("touchmove", 12, close)
+  expect(touch("touchend", 12, close)).toBe(true)
   expect(clicks).toBe(1)
 })

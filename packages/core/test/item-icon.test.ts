@@ -12,6 +12,7 @@ import { navigationMenu } from "../src/components/navigation-menu/navigation-men
 import { select } from "../src/components/select/select"
 import { selectItemIcons } from "../src/components/select/select-parts"
 import { tabs } from "../src/components/tabs/tabs"
+import { tabsItemIcons } from "../src/components/tabs/tabs-parts"
 import { toggle } from "../src/components/toggle/toggle"
 import { triggerMenu } from "../src/components/trigger-menu/trigger-menu"
 import { attrs, partState, present } from "../src/foundation/kernel/part"
@@ -53,7 +54,11 @@ describe("item icons", () => {
       slot: "item-icon",
       name: "trigger-menu-item-icon",
     },
-    { instance: tabs({ id: "b" }), slot: "tab-icon", name: "tabs-tab-icon" },
+    {
+      instance: withIcons(tabs({ id: "b" }), tabsItemIcons),
+      slot: "tab-icon",
+      name: "tabs-tab-icon",
+    },
     { instance: toggle({ id: "g" }), slot: "icon", name: "toggle-icon" },
     {
       instance: navigationMenu({ id: "n" }),

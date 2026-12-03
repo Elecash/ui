@@ -2,8 +2,19 @@
 // A list that points at its trigger is named after the value the trigger
 // shows, so an open list copies the trigger's name instead.
 import { afterEach, expect, test } from "vitest"
-import { select } from "../src/components/select/select"
+import { select as bareSelect } from "../src/components/select/select"
+import { selectSearch } from "../src/components/select/select-parts"
 import { mount } from "../src/testing/mount"
+
+const select = Object.assign(
+  (options: Parameters<typeof bareSelect>[0]) => {
+    const instance = bareSelect(options)
+    instance.use(selectSearch)
+    return instance
+  },
+  bareSelect,
+  { slots: { ...bareSelect.slots, list: {}, input: {} } }
+) as typeof bareSelect
 
 const mounts: { unmount: () => void }[] = []
 afterEach(() => {

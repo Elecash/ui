@@ -16,6 +16,7 @@ Previous and Next, and a grid for each month.
     type ISOMonth,
   } from "@ui-sdk/core/calendar"
   import { setContext } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { readOnlyOf } from "../text-control"
   import {
@@ -82,9 +83,10 @@ Previous and Next, and a grid for each month.
     },
     defaultValue,
     onValueChange: (next: CalendarValue, details: ValueDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next
       }
     },
@@ -93,8 +95,9 @@ Previous and Next, and a grid for each month.
     },
     defaultMonth,
     onMonthChange: (next: ISOMonth, details: MonthDetails) => {
+      const before = month
       onMonthChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(month, before)) {
         month = next
       }
     },

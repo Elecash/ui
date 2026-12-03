@@ -459,17 +459,17 @@ Create one with `createCommandController()` and pass it as `controller`.
 
 Events get the new state first, then the details. `v-model` only updates when the change event wasn't canceled.
 
-| Binding         | On            | Receives                                                                                              |
-| --------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
-| `v-model:value` | `Command`     | The highlighted command                                                                               |
-| `v-model:query` | `Command`     | The search text                                                                                       |
-| `v-model:pages` | `Command`     | The stack of pages                                                                                    |
-| `@value-change` | `Command`     | `(value, details)`: the highlighted command, the [reason](#reasons) and its `index`                   |
-| `@query-change` | `Command`     | `(query, details)`: the new text, the [reason](#reasons) and whether it's still `composing`           |
-| `@pages-change` | `Command`     | `(pages, details)`: the new stack, and the [reason](#reasons)                                         |
-| `@action`       | `Command`     | `(value, { event })`, a function prop. Return a Promise to mark the command pending                   |
-| `@load-more`    | `Command`     | When the last command is reached                                                                      |
-| `@select`       | `CommandItem` | `(event)`, a function prop, before `@action`. `preventDefault()` skips it. A Promise marks it pending |
+| Binding         | On            | Receives                                                                                                                                     |
+| --------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v-model:value` | `Command`     | The highlighted command                                                                                                                      |
+| `v-model:query` | `Command`     | The search text                                                                                                                              |
+| `v-model:pages` | `Command`     | The stack of pages                                                                                                                           |
+| `@value-change` | `Command`     | `(value, details)`: the highlighted command, the [reason](#reasons) and its `index`                                                          |
+| `@query-change` | `Command`     | `(query, details)`: the new text, the [reason](#reasons) and whether it's still `composing`                                                  |
+| `@pages-change` | `Command`     | `(pages, details)`: the new stack, and the [reason](#reasons)                                                                                |
+| `@action`       | `Command`     | `(value, { event, source })`, a function prop. `source` says how it was chosen, like `"agent"`. Return a Promise to mark the command pending |
+| `@load-more`    | `Command`     | When the last command is reached                                                                                                             |
+| `@select`       | `CommandItem` | `(event, { source })`, a function prop, before `@action`. `preventDefault()` skips it. A Promise marks it pending                            |
 
 ## Accessibility
 

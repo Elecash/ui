@@ -805,6 +805,43 @@ function plainPart<State>(
   }
 }
 
+function useConnectedPart<P extends Primitive, S extends SlotName<P>>(
+  owner: () => PrimitiveHandle<P> | undefined,
+  name: S,
+  props: () => PropsOf<P, S>,
+  fallback: () => PartBinding<StateOf<P, S>>
+) {
+  const initial = untrack(owner)
+  let bound = $state<Part<P, S> | undefined>(
+    initial ? useHandlePart(() => owner() ?? initial, name, props) : undefined
+  )
+  if (!initial) {
+    $effect(() => {
+      const current = owner()
+      if (!current) {
+        bound = undefined
+        return
+      }
+      let part: Part<P, S> | undefined
+      const stop = $effect.root(() => {
+        part = useHandlePart(() => owner() ?? current, name, props)
+      })
+      bound = part
+      return () => {
+        stop()
+        bound = undefined
+      }
+    })
+  }
+  const active = () => (owner() && bound) || fallback()
+  return {
+    slot: (user: Record<string, unknown>) => active().slot(user),
+    get state() {
+      return active().state
+    },
+  }
+}
+
 /** The part with its attributes passed through `wrap`, like a control's merged with its field's. */
 function wrapPart<State>(
   part: PartBinding<State>,
@@ -857,6 +894,7 @@ export {
   primitives,
   type PrimitiveHandle,
   type SlotAttributes,
+  useConnectedPart,
   useHandlePart,
   usePrimitive,
   wrapPart,

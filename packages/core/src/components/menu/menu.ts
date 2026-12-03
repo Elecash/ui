@@ -1,3 +1,4 @@
+import type { ChangeSource } from "../../foundation/kernel/details"
 import { initialApple } from "../../foundation/platform/platform"
 import {
   createPopupController,
@@ -105,6 +106,8 @@ type MenuValueChangeReason = "item-press" | "imperative"
 type MenuActionDetails = {
   /** The click or key press that ran the item. Undefined when a shortcut ran it while the menu was closed. */
   event?: Event
+  /** How it was chosen, like `"mouse"`, `"keyboard"` or `"agent"`. */
+  source: ChangeSource
 }
 
 /**

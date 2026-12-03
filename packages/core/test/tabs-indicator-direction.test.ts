@@ -2,8 +2,19 @@
 // Styles skip the indicator's transitions while the direction is "none", for
 // the first placement, so the first move has its direction before it moves.
 import { afterEach, expect, test } from "vitest"
-import { tabs } from "../src/components/tabs/tabs"
+import { tabs as bareTabs } from "../src/components/tabs/tabs"
+import { tabsIndicator } from "../src/components/tabs/tabs-parts"
 import { mount } from "../src/testing/mount"
+
+const tabs = Object.assign(
+  (options: Parameters<typeof bareTabs>[0]) => {
+    const instance = bareTabs(options)
+    instance.use(tabsIndicator)
+    return instance
+  },
+  bareTabs,
+  { slots: { ...bareTabs.slots, indicator: { followHover: "boolean" } } }
+) as typeof bareTabs
 
 const mounts: { unmount: () => void }[] = []
 afterEach(() => mounts.splice(0).forEach((mounted) => mounted.unmount()))

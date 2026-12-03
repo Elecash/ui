@@ -344,6 +344,19 @@ describe("createReorder with the keyboard", () => {
     expect(shownOrder()).toEqual(["b", "a", "c"])
   })
 
+  test("an item enabled after it binds can be picked up", async () => {
+    const { instance, els, press } = render({ defaultValue: ["a", "b", "c"] }, [
+      { value: "a" },
+      { value: "b", disabled: true },
+      { value: "c" },
+    ])
+    await tick()
+    instance.part("item", { value: "b" })
+    els.get("b")!.focus()
+    press(" ")
+    expect(els.get("b")!.hasAttribute("data-grabbed")).toBe(true)
+  })
+
   test("a canceled change puts the item back", async () => {
     const { instance, els, press, shownOrder } = render({
       defaultValue: ["a", "b", "c", "d"],

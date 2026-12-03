@@ -9,16 +9,19 @@ A button that selects nothing. Shown while something is selected, or always with
     type SelectClearProps,
     type SelectClearState,
   } from "@ui-sdk/core/select"
+  import { selectClear } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let {
     keepMounted,
     ...rest
   }: PartProps<"button", SelectClearState> & SelectClearProps = $props()
 
-  const clear = usePart(select, "clear", () => ({ keepMounted }))
+  const owner = useHandle(select)
+  owner.instance.use(selectClear)
+  const clear = useHandlePart(owner, "clear", () => ({ keepMounted }))
 </script>
 
 {#if clear.present}

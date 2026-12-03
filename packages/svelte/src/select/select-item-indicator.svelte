@@ -9,6 +9,7 @@ The check inside a selected item. Rendered while it's selected, or always with `
     type SelectItemIndicatorProps,
     type SelectItemIndicatorState,
   } from "@ui-sdk/core/select"
+  import { selectItemIndicator } from "@ui-sdk/core/renderer"
   import { getContext } from "svelte"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
@@ -22,6 +23,7 @@ The check inside a selected item. Rendered while it's selected, or always with `
     $props()
 
   const select = useHandle(selectPrimitive)
+  select.instance.use(selectItemIndicator)
   const item = getContext<ItemContext | undefined>(ItemKey)
   if (!item) {
     throw new Error("<SelectItemIndicator> must be used inside <SelectItem>.")

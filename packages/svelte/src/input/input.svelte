@@ -10,6 +10,7 @@ A native <input>, wired to the Field it's in.
     type InputState,
     type InputValueChangeReason,
   } from "@ui-sdk/core/input"
+  import { sameShape } from "../bindable.svelte"
   import { useFieldControl } from "../field/context"
   import NativeInput from "../native-input.svelte"
   import {
@@ -48,9 +49,10 @@ A native <input>, wired to the Field it's in.
       next: string,
       details: ChangeDetails<InputValueChangeReason>
     ) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next
       }
     },

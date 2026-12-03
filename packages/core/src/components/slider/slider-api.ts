@@ -1,7 +1,10 @@
 // A slider's state and what it does: values, keys, drags and commits. The
 // parts and their attributes are in slider.ts, the pure decisions in slider-values.ts.
 import { orientationOf } from "../../foundation/focus/collection"
-import { createDragSession } from "../../foundation/drag-and-drop/pointer"
+import {
+  createDragSession,
+  swallowNextClick,
+} from "../../foundation/drag-and-drop/pointer"
 import { isRTL } from "../../foundation/platform/env"
 import {
   dispatchChange,
@@ -179,6 +182,7 @@ type Gesture = {
   start: number | number[]
   reason: SliderValueChangeReason
   event: Event | undefined
+  pointerId: number | undefined
 }
 
 function sliderApiBody(
@@ -339,7 +343,7 @@ function sliderApiBody(
       // Starts a drag at a value: on a thumb, which keeps its offset from the
       // press and doesn't move, or on the track, which moves the nearest thumb
       // there. Returns the thumb that takes focus.
-      begin(pressed: number, thumb: number | null, event?: Event) {
+      begin(pressed: number, thumb: number | null, event?: PointerEvent) {
         const start = store.get().value
         let index: number | null
         let stack: number[]
@@ -360,7 +364,15 @@ function sliderApiBody(
           }
         }
         const focused = index ?? stack[0]
-        gesture = { index, stack, offset, start, reason: "track-press", event }
+        gesture = {
+          index,
+          stack,
+          offset,
+          start,
+          reason: "track-press",
+          event,
+          pointerId: event?.pointerId,
+        }
         store.set({ active: focused })
         return focused
       },
@@ -420,6 +432,24 @@ function sliderApiBody(
       keydown(event: KeyboardEvent, index: number, input: HTMLElement) {
         const state = store.get()
         if (isDisabled(state)) {
+          return
+        }
+        // Escape mid-drag puts the value back, and commits and clicks nothing. A
+        // drag the browser cancels still commits, so this isn't the drag's `cancelOnEscape`.
+        if (event.key === "Escape" && gesture) {
+          event.preventDefault()
+          event.stopPropagation()
+          const ended = gesture
+          gesture = undefined
+          drags.cancel()
+          swallowNextClick(input.ownerDocument, true, ended.pointerId)
+          store.set({ active: null })
+          setValues(
+            valuesOf(ended.start),
+            ended.reason,
+            ended.event,
+            ended.index
+          )
           return
         }
         const current = values()[index] ?? state.min

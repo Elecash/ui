@@ -5,13 +5,16 @@ Shown while no item matches. Its message is announced when it appears.
 -->
 <script lang="ts">
   import { combobox, type ComboboxEmptyState } from "@ui-sdk/core/combobox"
+  import { comboboxEmpty } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let { children, ...rest }: PartProps<"div", ComboboxEmptyState> = $props()
 
-  const empty = usePart(combobox, "empty")
+  const owner = useHandle(combobox)
+  owner.instance.use(comboboxEmpty)
+  const empty = useHandlePart(owner, "empty")
 </script>
 
 {#snippet whenEmpty(state: ComboboxEmptyState)}

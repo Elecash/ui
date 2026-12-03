@@ -35,7 +35,7 @@ class Button {
     ButtonOptions["pendingAnnouncement"]
   > = input()
   /** Runs when the button is pressed. Pass a Promise to `$event.waitUntil()` to make the button pending until it settles: it gets `aria-busy`, `aria-disabled` and `data-pending`, keeps focus and ignores presses meanwhile, so a form can't submit twice. */
-  readonly action = new ActionEmitter()
+  readonly action = new ActionEmitter({ yields: true })
 
   readonly handle = usePrimitive(button, () => ({
     debug: this.debug(),

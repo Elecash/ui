@@ -1,4 +1,5 @@
 import { tabs } from "@ui-sdk/core/tabs"
+import { tabsIndicator, tabsItemIcons } from "@ui-sdk/core/renderer"
 import { createParts, wrappedButton } from "./define-element"
 
 // <ui-tabs> and its parts. Markup:
@@ -38,8 +39,12 @@ function defineTabsElements() {
       render: (el) => el.setAttribute("role", "none"),
     },
     // An icon inside a tab's button. Screen readers skip it.
-    "tab-icon": "ui-tabs-tab-icon",
-    indicator: { tag: "ui-tabs-indicator", display: "block" },
+    "tab-icon": { tag: "ui-tabs-tab-icon", feature: tabsItemIcons },
+    indicator: {
+      tag: "ui-tabs-indicator",
+      display: "block",
+      feature: tabsIndicator,
+    },
     panel: { tag: "ui-tabs-panel", display: "block" },
   })
 }

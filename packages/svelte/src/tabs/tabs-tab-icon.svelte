@@ -10,6 +10,7 @@ Screen readers skip it, and `mirror` flips it in right-to-left text.
     type TabsTabIconProps,
     type TabsTabIconState,
   } from "@ui-sdk/core/tabs"
+  import { tabsItemIcons } from "@ui-sdk/core/renderer"
   import ItemIcon from "../item-icon.svelte"
   import { useHandle } from "../instance"
   import type { PartProps } from "../use-primitive.svelte"
@@ -17,6 +18,7 @@ Screen readers skip it, and `mirror` flips it in right-to-left text.
   let props: PartProps<"span", TabsTabIconState> & TabsTabIconProps = $props()
 
   const owner = useHandle(tabs)
+  owner.instance.use(tabsItemIcons)
 </script>
 
 <ItemIcon {owner} partName="tab-icon" {...props} />

@@ -5,13 +5,16 @@ A polite live region for loading and result counts. Its content is yours, from i
 -->
 <script lang="ts">
   import { select, type SelectStatusState } from "@ui-sdk/core/select"
+  import { selectStatus } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let props: PartProps<"div", SelectStatusState> = $props()
 
-  const status = usePart(select, "status")
+  const owner = useHandle(select)
+  owner.instance.use(selectStatus)
+  const status = useHandlePart(owner, "status")
 </script>
 
 <Part tag="div" part={status} {props} />

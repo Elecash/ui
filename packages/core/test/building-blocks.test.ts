@@ -4,6 +4,7 @@
 // the kernel stands in for an adapter.
 import { afterEach, describe, expect, test, vi } from "vitest"
 import {
+  animateIn,
   animateOut,
   announce,
   bindPanel,
@@ -664,6 +665,52 @@ describe("animateOut", () => {
     el.remove()
   })
 
+  test("an animation already running inside doesn't hold the exit", async () => {
+    vi.useFakeTimers()
+    const el = document.createElement("div")
+    const running = {
+      startTime: 0,
+      timeline: { currentTime: 1000 },
+      finished: new Promise(() => {}),
+      effect: { getComputedTiming: () => ({ endTime: 20_000, localTime: 0 }) },
+    } as unknown as Animation
+    const leaving = {
+      pending: true,
+      startTime: null,
+      finished: Promise.resolve(),
+    } as unknown as Animation
+    el.getAnimations = () => [running, leaving]
+    document.body.append(el)
+    const done = vi.fn()
+    animateOut(el, done)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(done).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+    el.remove()
+  })
+
+  test("a script animation the close starts with its start time set to now holds the exit", async () => {
+    const el = document.createElement("div")
+    let end = () => {}
+    const settling = {
+      pending: false,
+      startTime: 1008,
+      timeline: { currentTime: 1000 },
+      finished: new Promise<void>((resolve) => (end = resolve)),
+      effect: { getComputedTiming: () => ({ endTime: 20_000, localTime: 0 }) },
+    } as unknown as Animation
+    el.getAnimations = () => [settling]
+    document.body.append(el)
+    const done = vi.fn()
+    const stop = animateOut(el, done)
+    await nextFrames(1)
+    expect(done).not.toHaveBeenCalled()
+    end()
+    await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1))
+    stop()
+    el.remove()
+  })
+
   test("an inert its owner writes during the exit stays, and one it had before comes back", async () => {
     const el = animating()
     animateOut(el, () => {})
@@ -676,6 +723,30 @@ describe("animateOut", () => {
     animateOut(kept, () => {})
     await nextFrames(3)
     expect(kept.hasAttribute("inert")).toBe(true)
+  })
+})
+
+describe("animateIn", () => {
+  test("an enter animation already playing when the starting style ends holds done until it finishes", async () => {
+    const el = document.createElement("div")
+    let end = () => {}
+    const playing = {
+      startTime: 0,
+      timeline: { currentTime: 1000 },
+      finished: new Promise<void>((resolve) => (end = resolve)),
+      effect: { getComputedTiming: () => ({ endTime: 20_000, localTime: 0 }) },
+    } as unknown as Animation
+    el.getAnimations = () => [playing]
+    document.body.append(el)
+    const done = vi.fn()
+    const stop = animateIn(el, done)
+    await nextFrames(2)
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(done).not.toHaveBeenCalled()
+    end()
+    await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1))
+    stop()
+    el.remove()
   })
 })
 

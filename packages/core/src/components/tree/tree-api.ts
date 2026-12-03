@@ -16,7 +16,10 @@ import {
   labelOf,
 } from "../../foundation/text/typeahead"
 import { inDocumentOrder } from "../../foundation/kernel/order"
-import { createChange } from "../../foundation/kernel/input-source"
+import {
+  changeSource,
+  createChange,
+} from "../../foundation/kernel/input-source"
 import { elements } from "../../foundation/kernel/elements"
 import { announcePending, isPromise } from "../../foundation/kernel/action"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
@@ -811,7 +814,10 @@ function treeApiBody(
     if (!action || store.get().pending.includes(key)) {
       return
     }
-    const result = action(key, { event })
+    const result = action(key, {
+      event,
+      source: changeSource("action", event),
+    })
     if (!isPromise(result)) {
       return
     }
@@ -1235,8 +1241,12 @@ function treeApiBody(
         // Open before any item bound means it rendered open with the page.
         let initial =
           store.get().active === null && store.get().expanded.includes(key)
+        const exited = () =>
+          store.set({
+            exiting: store.get().exiting.filter((other) => other !== key),
+          })
         let found = false
-        return bindPanel(el, {
+        const unbind = bindPanel(el, {
           size: (el, height) =>
             el.style.setProperty("--tree-group-height", height),
           isOpen: () => store.get().expanded.includes(key),
@@ -1261,11 +1271,14 @@ function treeApiBody(
           settled: () => {
             initial = found = false
           },
-          exited: () =>
-            store.set({
-              exiting: store.get().exiting.filter((other) => other !== key),
-            }),
+          exited,
         })
+        return () => {
+          unbind()
+          if (store.get().exiting.includes(key)) {
+            exited()
+          }
+        }
       },
     },
   }

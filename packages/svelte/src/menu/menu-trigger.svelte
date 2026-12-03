@@ -12,9 +12,12 @@ The button that opens the menu. A trigger outside the menu connects through `con
   import { getContext } from "svelte"
   import Part from "../part.svelte"
   import { useControllerTarget } from "../popup.svelte"
-  import { plainPart, type PartProps } from "../use-primitive.svelte"
+  import {
+    plainPart,
+    useConnectedPart,
+    type PartProps,
+  } from "../use-primitive.svelte"
   import type { MenuContext } from "./context"
-  import TriggerBinding from "./menu-trigger-binding.svelte"
 
   let {
     disabled,
@@ -25,36 +28,25 @@ The button that opens the menu. A trigger outside the menu connects through `con
     ...rest
   }: PartProps<"button", MenuTriggerState> & MenuTriggerProps = $props()
 
+  const id = $props.id()
   const connected = useControllerTarget(
     () => controller,
     getContext<MenuContext | undefined>(menuPrimitive)
   )
-  const menu = $derived(connected())
+  const trigger = useConnectedPart(
+    connected,
+    "trigger",
+    () => ({ id, disabled, focusableWhenDisabled, payload, shortcut }),
+    () =>
+      plainPart(
+        { open: false, disabled: !!disabled },
+        {
+          type: "button",
+          disabled: disabled && !focusableWhenDisabled,
+          "aria-disabled": (disabled && focusableWhenDisabled) || undefined,
+        }
+      )
+  )
 </script>
 
-{#if menu}
-  <TriggerBinding
-    owner={menu}
-    partName="trigger"
-    tag="button"
-    {disabled}
-    {focusableWhenDisabled}
-    {payload}
-    {shortcut}
-    {...rest}
-  />
-{:else}
-  <!-- Until the menu it names mounts, a trigger outside the menu is a plain button. -->
-  <Part
-    tag="button"
-    part={plainPart(
-      { open: false, disabled: !!disabled },
-      {
-        type: "button",
-        disabled: disabled && !focusableWhenDisabled,
-        "aria-disabled": (disabled && focusableWhenDisabled) || undefined,
-      }
-    )}
-    props={rest}
-  />
-{/if}
+<Part tag="button" part={trigger} props={rest} />

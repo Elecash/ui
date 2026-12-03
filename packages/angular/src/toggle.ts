@@ -14,7 +14,7 @@ import {
 import { optionalBoolean } from "./inputs.ts"
 import { emitChange, emitTypedChange } from "./outputs.ts"
 import { useToolbarScope } from "./toolbar-context.ts"
-import { usePart, usePrimitive } from "./use-primitive.ts"
+import { usePart, usePrimitive, useRankedPart } from "./use-primitive.ts"
 
 /**
  * What `(beforePressedChange)` emits: the value about to be set, why, and `cancel()` to keep the current one.
@@ -80,7 +80,8 @@ class Toggle {
     toolbar: this.#toolbar(),
   }))
   /** The toggle's state, as a signal. */
-  readonly state = usePart(this.handle, "root").state
+  readonly state = useRankedPart(this.handle, "root", undefined, {}, 0, true)
+    .state
 }
 
 /**

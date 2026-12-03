@@ -9,16 +9,19 @@ Marks the selected tab. Its box comes from the `--active-tab-*` variables, measu
     type TabsIndicatorProps,
     type TabsIndicatorState,
   } from "@ui-sdk/core/tabs"
+  import { tabsIndicator } from "@ui-sdk/core/renderer"
   import Part from "../part.svelte"
-  import { usePart } from "../instance"
-  import type { PartProps } from "../use-primitive.svelte"
+  import { useHandle } from "../instance"
+  import { useHandlePart, type PartProps } from "../use-primitive.svelte"
 
   let {
     followHover,
     ...rest
   }: PartProps<"span", TabsIndicatorState> & TabsIndicatorProps = $props()
 
-  const indicator = usePart(tabs, "indicator", () => ({ followHover }))
+  const owner = useHandle(tabs)
+  owner.instance.use(tabsIndicator)
+  const indicator = useHandlePart(owner, "indicator", () => ({ followHover }))
 </script>
 
 <Part tag="span" part={indicator} props={rest} />

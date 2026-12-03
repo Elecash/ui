@@ -2,7 +2,7 @@
 
 What's already decided about `@ui-sdk/angular`, and what's known and open. The expert never re-raises a **Settled** item as a finding.
 
-Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for.
+Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for, and the nested popup places branch (2026-12-02, a nested popup without a trigger stacks above its parent when either renders into a container).
 
 ## Settled
 
@@ -37,6 +37,7 @@ Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plu
 ## Known and open (don't report again, check whether fixed)
 
 - **A closed Select or Combobox with composed items has no label for its value in server HTML.** Angular makes the items when their content renders, which a closed popup's hasn't. `items` or `itemToLabel` gives the server the label (`select.ssr.spec.ts`, `combobox.ssr.spec.ts` skip the check).
+- **A `uiToggle uiToolbarButton` element joins the toolbar twice**, as its toolbar item and as its toggle, so its server tab stop still follows the order of `imports`. After mount it's the toggle's. The fix is in core: a toggle inside a toolbar item should take that item's key.
 - **A Toolbar's server tab stop goes to the first item Angular makes**, so items in an `@for` lose it to one written after them. Hydration moves it to the first in the page (`toolbar.ssr.spec.ts` skips the check).
 - **`*uiAccordionPanel` and `*uiCollapsiblePanel` take no star object**, so `keepMounted` can't be set in the star form. The plain attribute form takes it.
 - **An output can't be written on a star part.** It lands on the element inside the template. The long form, `<ng-template uiComboboxCreate (create)="…">`, takes it.
@@ -51,6 +52,7 @@ Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plu
 - **`uiSelectItems` and its siblings render fixed `<div>` items in their own view.** A template for the item is the ask.
 - **`uiTriggerMenu` renders no popup of its own.** Other frameworks render the list when the content part is left out. Here the author writes `<div *uiTriggerMenuContent><div uiTriggerMenuList></div></div>`, and the empty list renders the items.
 - **An empty `*uiTriggerMenuHint` shows nothing.** The star form is for your own content. The plain form, left empty, shows the hints.
+- **A sheet's content in the plain form has no viewport in server HTML.** `<div uiDrawerContent>` sits where the author wrote it, and hydration would take a wrapper the server added for the content (NG0500). The `*` form renders its viewport through Angular, so the server has it.
 - **`withEventReplay()` wasn't run**: a press on a trigger before hydration may be dropped.
 - **`animate.leave` on a star part wasn't probed.**
 - **`animate.leave` on a popup that was moved is cut short** when a block removes the popup: the element leaves the page as its view is destroyed. A popup's own exit, with `data-ending-style`, plays in full.

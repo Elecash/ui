@@ -44,7 +44,6 @@ import {
   createContext,
   createEffect,
   createMemo,
-  createProjection,
   createRoot,
   createSignal,
   createUniqueId,
@@ -62,41 +61,24 @@ import {
   type Owner,
 } from "solid-js"
 
-// DOM event names to the prop names Solid types. Solid lowercases whatever
-// follows `on`, so the casing only matters for finding the user's handler.
+// Compound DOM event names to the prop names Solid types. Single-word names
+// match `propOf`'s fallback. Solid lowercases whatever follows `on`, so the
+// casing only matters for finding the user's handler.
 const eventProps: Record<string, string> = {
   beforeinput: "onBeforeInput",
   beforematch: "onBeforeMatch",
-  blur: "onBlur",
-  change: "onChange",
-  click: "onClick",
   contextmenu: "onContextMenu",
-  copy: "onCopy",
-  cut: "onCut",
   dblclick: "onDblClick",
-  drop: "onDrop",
-  error: "onError",
-  focus: "onFocus",
   focusin: "onFocusIn",
   focusout: "onFocusOut",
-  input: "onInput",
-  invalid: "onInvalid",
   keydown: "onKeyDown",
   keyup: "onKeyUp",
-  load: "onLoad",
   mousedown: "onMouseDown",
-  paste: "onPaste",
   pointerdown: "onPointerDown",
   pointerenter: "onPointerEnter",
   pointerleave: "onPointerLeave",
   pointermove: "onPointerMove",
   pointerup: "onPointerUp",
-  reset: "onReset",
-  scroll: "onScroll",
-  select: "onSelect",
-  submit: "onSubmit",
-  toggle: "onToggle",
-  wheel: "onWheel",
 }
 
 const propOf = (type: string) =>
@@ -935,24 +917,44 @@ function usePrimitive<P extends Primitive>(
     },
     { name: "synced keys" }
   )
-  let marks: Record<string, number> | undefined
+  let marks: ((name: string) => void) | undefined
   const getMarks = () => {
     if (marks) {
       return marks
     }
     const created = untrack(() =>
       runWithOwner(getLazyOwner(), () => {
+        const keys = new Map<string, ReturnType<typeof createSignal<number>>>()
         let before: ReturnType<typeof current> | undefined
-        return createProjection<Record<string, number>>((draft) => {
-          const next = current()
-          // Nothing has read a name before the first run.
-          if (before) {
-            touched(delivered(undefined, before), delivered(), (name) => {
-              draft[name] = (draft[name] ?? 0) + 1
-            })
+        const sync = createMemo(
+          () => {
+            const next = current()
+            // Nothing has read a name before the first run.
+            if (before) {
+              touched(delivered(undefined, before), delivered(), (name) => {
+                const entry = keys.get(name)
+                if (entry) {
+                  entry[1]((count) => count + 1)
+                }
+              })
+            }
+            before = next
+          },
+          { name: "delivery marks" }
+        )
+        return (name: string) => {
+          sync()
+          let entry = keys.get(name)
+          if (!entry) {
+            entry = untrack(() =>
+              runWithOwner(getLazyOwner(), () =>
+                createSignal(0, { ownedWrite: true })
+              )
+            )!
+            keys.set(name, entry)
           }
-          before = next
-        }, {})
+          entry[0]()
+        }
       })
     )!
     marks = created
@@ -969,9 +971,9 @@ function usePrimitive<P extends Primitive>(
         syncedKeys()
         return
       }
-      const active = getMarks()
+      const readMark = getMarks()
       for (const name of names) {
-        void active[name]
+        readMark(name)
       }
     },
     slots: primitive.slots as
@@ -1337,6 +1339,10 @@ function providersOf(primitive: Primitive) {
     providers.set(primitive, slots)
   }
   return slots
+}
+
+function sharesProps(primitive: Primitive, slot: string) {
+  providersOf(primitive).add(slot)
 }
 
 // Each primitive's slots with a `"key"` prop, a list item's value, whose
@@ -1907,6 +1913,7 @@ export {
   renderAs,
   renderStatic,
   rootScope,
+  sharesProps,
   toSolidProps,
   useAround,
   useHandle,

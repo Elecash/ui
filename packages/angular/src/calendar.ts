@@ -134,6 +134,7 @@ class CalendarNext {
           [value]="option.value"
           [disabled]="option.disabled"
           [selected]="option.value === state().value"
+          [attr.selected]="option.value === state().value ? '' : null"
         >
           {{ option.label }}
         </option>
@@ -161,6 +162,7 @@ class CalendarMonthSelect {
           [value]="option.value"
           [disabled]="option.disabled"
           [selected]="option.value === state().value"
+          [attr.selected]="option.value === state().value ? '' : null"
         >
           {{ option.label }}
         </option>

@@ -14,9 +14,12 @@ press, and on Shift+F10.
   import { getContext } from "svelte"
   import Part from "../part.svelte"
   import { useControllerTarget } from "../popup.svelte"
-  import { plainPart, type PartProps } from "../use-primitive.svelte"
+  import {
+    plainPart,
+    useConnectedPart,
+    type PartProps,
+  } from "../use-primitive.svelte"
   import type { MenuContext } from "./context"
-  import TriggerBinding from "./menu-trigger-binding.svelte"
 
   let {
     disabled,
@@ -26,29 +29,21 @@ press, and on Shift+F10.
   }: PartProps<"div", MenuContextTriggerState> & MenuContextTriggerProps =
     $props()
 
+  const id = $props.id()
   const connected = useControllerTarget(
     () => controller,
     getContext<MenuContext | undefined>(menuPrimitive)
   )
-  const menu = $derived(connected())
+  const trigger = useConnectedPart(
+    () => {
+      const owner = connected()
+      owner?.instance.use(menuContextTrigger)
+      return owner
+    },
+    "context-trigger",
+    () => ({ id, disabled, payload }),
+    () => plainPart({ open: false, disabled: !!disabled })
+  )
 </script>
 
-{#if menu}
-  <TriggerBinding
-    owner={menu}
-    partName="context-trigger"
-    feature={menuContextTrigger}
-    tag="div"
-    {disabled}
-    {payload}
-    {...rest}
-  />
-{:else}
-  <!-- Until the menu it names mounts, an area outside the menu is a plain element. A user
-       attachment may be false or null, which `slot()` passes through the same way. -->
-  <Part
-    tag="div"
-    part={plainPart({ open: false, disabled: !!disabled })}
-    props={rest}
-  />
-{/if}
+<Part tag="div" part={trigger} props={rest} />

@@ -2,6 +2,13 @@
 import { Component } from "@angular/core"
 import { describe, expect, test } from "vitest"
 import { Checkbox, CheckboxGroup } from "../src/checkbox"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxList,
+  ComboboxTrigger,
+} from "../src/combobox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "../src/field"
 import { Input } from "../src/input"
 import { Radio, RadioGroup } from "../src/radio"
@@ -65,6 +72,39 @@ class Page {}
 })
 class GroupedField {}
 
+@Component({
+  selector: "test-root",
+  imports: [
+    Combobox,
+    ComboboxContent,
+    ComboboxInput,
+    ComboboxList,
+    ComboboxTrigger,
+  ],
+  template: `
+    <form>
+      <ng-container
+        uiCombobox
+        name="country"
+        defaultValue="jp"
+        [items]="countries"
+      >
+        <button uiComboboxTrigger>Country</button>
+        <div *uiComboboxContent>
+          <input uiComboboxInput aria-label="Search countries" />
+          <div uiComboboxList></div>
+        </div>
+      </ng-container>
+    </form>
+  `,
+})
+class PopupCombobox {
+  readonly countries = [
+    { value: "fr", label: "France" },
+    { value: "jp", label: "Japan" },
+  ]
+}
+
 describe("forms on the server", () => {
   test("a field's label, description and control point at each other", async () => {
     const html = await render(Page)
@@ -95,6 +135,13 @@ describe("forms on the server", () => {
     expect(html).toMatch(/<div[^>]*role="group"[^>]*aria-labelledby=/)
     const hidden = html.match(/<input[^>]*data-slot="checkbox-input"[^>]*>/)![0]
     expect(hidden).not.toContain("name=")
+  })
+
+  test("a combobox whose input sits in its popup renders the input that submits it", async () => {
+    const html = await render(PopupCombobox)
+    expect(
+      html.match(/<textarea[^>]*combobox-form-input[^>]*>([^<]*)</)?.[1]
+    ).toBe("jp")
   })
 
   test("controls render their state and the hidden inputs that submit it", async () => {

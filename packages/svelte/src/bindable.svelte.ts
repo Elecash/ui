@@ -205,4 +205,4 @@ function trackBindable(
   }
 }
 
-export { changeOf, trackBindable }
+export { changeOf, sameShape, trackBindable }

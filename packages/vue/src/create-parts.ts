@@ -422,6 +422,17 @@ type Parts<
   ]: PartOf<P, S & SlotName<P>, Tags[S & keyof Tags] & string>
 }
 
+const sharedSlots = new WeakMap<Primitive, Set<string>>()
+
+function sharesProps(primitive: Primitive, slot: string) {
+  let slots = sharedSlots.get(primitive)
+  if (!slots) {
+    slots = new Set()
+    sharedSlots.set(primitive, slots)
+  }
+  slots.add(slot)
+}
+
 /**
  * Every part of a primitive as a component, typed from it. `Root` makes the
  * instance from the primitive's options and shares it with the parts inside
@@ -586,7 +597,7 @@ function createParts<
           hasEvents ? emitters(events, emit) : undefined
         )
         // The parts inside a keyed item take its key as its value.
-        if (providesSlot) {
+        if (providesSlot || sharedSlots.get(primitive)?.has(slot)) {
           provideProps(
             primitive,
             slot,
@@ -610,6 +621,7 @@ function createParts<
 }
 export {
   createParts,
+  sharesProps,
   type ElementAttributes,
   type ElementConstructor,
   type ElementInstance,

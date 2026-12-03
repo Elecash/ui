@@ -316,7 +316,13 @@ function createTokenView(
         const data = (child as Text).data
         const length = realLength(data)
         if (remaining <= length) {
-          let index = data.startsWith(ANCHOR) && data.length > 1 ? 1 : 0
+          // A lone anchor right after a host too: a composition started
+          // before it lands in the host's hidden label in Chromium.
+          let index =
+            data.startsWith(ANCHOR) &&
+            (data.length > 1 || isHost(child.previousSibling))
+              ? 1
+              : 0
           for (let counted = 0; counted < remaining; index++) {
             if (data[index] !== ANCHOR) {
               counted++

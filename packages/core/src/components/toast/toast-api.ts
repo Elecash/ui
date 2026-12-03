@@ -13,7 +13,10 @@ import { on } from "../../foundation/kernel/events"
 import { applyAttrs } from "../../foundation/kernel/live"
 import type { PrimitiveContext } from "../../foundation/kernel/primitive-types"
 import { trackKeyboard } from "../../foundation/platform/keyboard"
-import { bindPersistentLayer } from "../../foundation/platform/layers"
+import {
+  bindPersistentLayer,
+  keepOnTop,
+} from "../../foundation/platform/layers"
 import { isRTL } from "../../foundation/platform/env"
 import {
   activeElement,
@@ -446,6 +449,7 @@ function toastRegionApiBody(
     }
     const cleanups = [
       connect(),
+      keepOnTop(el),
       bindPersistentLayer(el),
       trackKeyboard(el),
       // The user's attention: each kind pauses the timers on its own.

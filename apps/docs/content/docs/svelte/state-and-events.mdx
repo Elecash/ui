@@ -64,6 +64,23 @@ A function binding lets the parent decide whether to save the next value:
 
 Uncheck Allow changes, then press Bold. The setter leaves `pressed` unchanged, so the toggle stays as it was. This also cancels the change request.
 
+The setter can also save a different value than the one it receives. Here, typing `ab` shows `AB`:
+
+```svelte
+<script lang="ts">
+  import { Input } from "@ui-sdk/svelte/input"
+
+  let code = $state("")
+</script>
+
+<Input
+  aria-label="Code"
+  bind:value={() => code, (next) => (code = next.toUpperCase())}
+/>
+```
+
+Setting `code` in `onValueChange` works too, and the input shows the value you set. To turn a change down there, call `details.cancel()`.
+
 A bound value may start as `undefined`. Until it has a defined value, the component manages its own state. For example, `let pressed = $state<boolean>()` lets the toggle start from `defaultPressed`; the binding receives its first change, or you can set `pressed` yourself.
 
 ## Respond to a Change

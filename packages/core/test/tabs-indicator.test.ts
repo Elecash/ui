@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test } from "vitest"
 import { tabs } from "../src/components/tabs/tabs"
+import { tabsIndicator } from "../src/components/tabs/tabs-parts"
 import { bind } from "../src/foundation/kernel/part"
 
 const cleanups: (() => void)[] = []
@@ -27,6 +28,7 @@ test("the indicator stops watching tabs that left the page", async () => {
   } as unknown as typeof ResizeObserver
   cleanups.push(() => (window.ResizeObserver = original))
   const instance = tabs({ id: "t", defaultValue: "a" })
+  instance.use(tabsIndicator)
   const list = document.body.appendChild(document.createElement("div"))
   cleanups.push(bind(instance.part("list", {}), list)!)
   const unbind = new Map<string, () => void>()
@@ -72,6 +74,7 @@ test("the indicator keeps its box while an ancestor hides the list", async () =>
   } as unknown as typeof ResizeObserver
   cleanups.push(() => (window.ResizeObserver = original))
   const instance = tabs({ id: "t", defaultValue: "a" })
+  instance.use(tabsIndicator)
   const list = document.body.appendChild(document.createElement("div"))
   cleanups.push(bind(instance.part("list", {}), list)!)
   const tab = list.appendChild(document.createElement("button"))

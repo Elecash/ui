@@ -1,7 +1,8 @@
 import type { Primitive, PropsOf, SlotName } from "@ui-sdk/core"
-import { portalTarget } from "@ui-sdk/core/renderer"
+import { portalTarget, renderedAt } from "@ui-sdk/core/renderer"
 import { isServer, Portal, type JSX } from "@solidjs/web"
 import {
+  children,
   createContext,
   createMemo,
   isHydrating,
@@ -75,7 +76,27 @@ function renderPopup(
   )
   return (
     <Show when={target()} fallback={content()}>
-      {(mount) => <Portal mount={mount() as Element}>{content()}</Portal>}
+      {(mount) => {
+        // The nodes it moves sit where the portal is in the page: a node it
+        // leaves there, or while hydrating, a getter for one.
+        let place: Node | (() => Node) | undefined
+        const at = () => (typeof place === "function" ? place() : place)
+        const nodes = children(content)
+        const placed = () => {
+          for (const node of nodes.toArray()) {
+            if (node instanceof Node) {
+              renderedAt(node, at)
+            }
+          }
+          return nodes()
+        }
+        // Uncalled, so the portal swaps changed nodes in place rather than
+        // removing its content and appending it again after other popups.
+        const inside = placed as unknown as JSX.Element
+        place = (<Portal mount={mount() as Element}>{inside}</Portal>) as
+          Node | (() => Node)
+        return place as JSX.Element
+      }}
     </Show>
   )
 }

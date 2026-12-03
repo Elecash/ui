@@ -1,7 +1,7 @@
 // Keyboard shortcuts for a whole app, scoped to the layers that are open. A
 // modal dialog pauses the page's shortcuts and keeps its own. Components with
 // a `shortcut` prop register here, and apps register their own the same way.
-import { exposeShortcuts } from "#dev"
+import { dev, exposeShortcuts } from "#dev"
 import {
   createShortcuts,
   type ShortcutHandler,
@@ -39,7 +39,9 @@ const shortcuts: Shortcuts = ((globalThis as Record<symbol, unknown>)[
 ] ??= createShortcuts()) as Shortcuts
 
 // `__UI_SDK__.shortcuts()` lists them in development.
-exposeShortcuts(() => shortcuts.list())
+if (dev) {
+  exposeShortcuts(() => shortcuts.list())
+}
 
 export {
   registerShortcut,

@@ -51,6 +51,8 @@ function dialogParts() {
     title: !params.has("untitled"),
     nested: params.has("nested") || params.has("nested-open"),
     nestedOpen: params.has("nested-open"),
+    // ?nested-untriggered renders the nested dialog without its trigger.
+    nestedTrigger: !params.has("nested-untriggered"),
     removable: params.has("removable"),
     form: params.has("form"),
     long: params.has("long"),
@@ -78,6 +80,13 @@ function dialogOptions() {
       }),
     ...presentationOption(),
   }
+}
+
+// ?nested-container renders the nested dialog into the body.
+function nestedDialogOptions() {
+  return new URLSearchParams(location.search).has("nested-container")
+    ? { container: document.body }
+    : {}
 }
 
 // Alert dialog options: ?alert-open starts it open.
@@ -166,4 +175,5 @@ export {
   dialogOptions,
   dialogParts,
   dialogPatternsFixture,
+  nestedDialogOptions,
 }

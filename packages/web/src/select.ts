@@ -6,8 +6,15 @@ import {
 } from "@ui-sdk/core/select"
 import {
   selectAllKey,
+  selectArrow,
+  selectClear,
+  selectEmpty,
   selectItemIcons,
+  selectItemIndicator,
+  selectItemText,
+  selectSearch,
   selectSelectAll,
+  selectStatus,
 } from "@ui-sdk/core/renderer"
 import {
   autoId,
@@ -199,19 +206,29 @@ function defineSelectElements() {
       tag: "ui-select-clear",
       display: "contents",
       target: wrappedButton,
+      feature: selectClear,
     },
     content: { tag: "ui-select-content", kinds: popupKinds },
-    list: { tag: "ui-select-list", display: "block" },
+    list: { tag: "ui-select-list", display: "block", feature: selectSearch },
     // A wrapper, so the search field stays a real input.
     input: {
       tag: "ui-select-input",
       display: "contents",
       target: wrappedChild("input"),
+      feature: selectSearch,
     },
-    empty: { tag: "ui-select-empty", ...stashedEmpty },
-    status: { tag: "ui-select-status", display: "block" },
+    empty: { tag: "ui-select-empty", feature: selectEmpty, ...stashedEmpty },
+    status: {
+      tag: "ui-select-status",
+      display: "block",
+      feature: selectStatus,
+    },
     // Its text, with what the search matched in <mark>. It holds text only.
-    "item-text": { tag: "ui-select-item-text", ...itemText },
+    "item-text": {
+      tag: "ui-select-item-text",
+      feature: selectItemText,
+      ...itemText,
+    },
     // Selects every item that matches, in its <ui-select-group> or in the whole list.
     "select-all": {
       tag: "ui-select-select-all",
@@ -223,7 +240,10 @@ function defineSelectElements() {
       },
     },
     item: { tag: "ui-select-item", display: "block", properties: ["value"] },
-    "item-indicator": "ui-select-item-indicator",
+    "item-indicator": {
+      tag: "ui-select-item-indicator",
+      feature: selectItemIndicator,
+    },
     // An icon inside an item. Screen readers, typeahead and the search skip it.
     "item-icon": { tag: "ui-select-item-icon", feature: selectItemIcons },
     // The selected item's icon, copied from its <ui-select-item-icon>, like before the value in the trigger.
@@ -231,7 +251,7 @@ function defineSelectElements() {
     group: { tag: "ui-select-group", display: "block" },
     "group-label": { tag: "ui-select-group-label", display: "block" },
     separator: { tag: "ui-select-separator", display: "block" },
-    arrow: { tag: "ui-select-arrow", display: "block" },
+    arrow: { tag: "ui-select-arrow", display: "block", feature: selectArrow },
     "scroll-up-arrow": { tag: "ui-select-scroll-up-arrow", display: "block" },
     "scroll-down-arrow": {
       tag: "ui-select-scroll-down-arrow",

@@ -12,6 +12,39 @@ import type { Store } from "../kernel/store"
 // What ended a move: a pointer letting go, or a key.
 type DropReason = "drag" | "move-key"
 
+// Where focus is in an item: on it (-1), or on which of the elements inside
+// it that take focus, like its drag handle.
+function focusIn(item: HTMLElement | undefined) {
+  const active = item?.ownerDocument.activeElement
+  return item && active && item.contains(active)
+    ? [...item.querySelectorAll(focusables)].indexOf(active)
+    : undefined
+}
+
+// Puts focus back at `at` in the item once the framework has rendered it,
+// maybe as a new element.
+function refocus(item: () => HTMLElement | undefined, at: number) {
+  keepFocus(() => {
+    const el = item()
+    const target = el?.querySelectorAll<HTMLElement>(focusables)[at]
+    return target && !target.matches(":disabled") ? target : el
+  })
+}
+
+// A `move()` from a control in the item, like a Move up button, keeps focus
+// there as a keyboard drop does. It's read first: the change can move the item.
+function keepingFocus(
+  item: () => HTMLElement | undefined,
+  change: () => boolean
+) {
+  const at = focusIn(item())
+  const done = change()
+  if (done && at !== undefined) {
+    refocus(item, at)
+  }
+  return done
+}
+
 function createDraftMove<
   State extends object,
   Draft extends { key: string; pointer: boolean },
@@ -52,33 +85,19 @@ function createDraftMove<
   // A dropped draft waits for its value without being held.
   let held = false
   let moved = false
-  // Where focus is in an item: on it (-1), or on which of the elements
-  // inside it that take focus, like its drag handle.
-  const focusIn = (key: string) => {
-    const item = element(key)
-    const active = item?.ownerDocument.activeElement
-    return item && active && item.contains(active)
-      ? [...item.querySelectorAll(focusables)].indexOf(active)
-      : undefined
-  }
   // Read when the item is picked up, since a drag can render it as a new element before it ends.
   let grabbedAt: number | undefined
   const setDraft = (next: Draft | null) => {
     if (next && !draft()) {
-      grabbedAt = focusIn(next.key)
+      grabbedAt = focusIn(element(next.key))
     }
     moved = !!next && !!draft()
     held = !!next
     store.set({ [draftKey]: next } as Partial<State>)
   }
   // A framework that renders the item as a new element gets focus in the same place.
-  const focusLater = (key: string) => {
-    const at = focusIn(key) ?? grabbedAt ?? -1
-    keepFocus(() => {
-      const item = element(key)
-      return item?.querySelectorAll<HTMLElement>(focusables)[at] ?? item
-    })
-  }
+  const focusLater = (key: string) =>
+    refocus(() => element(key), focusIn(element(key)) ?? grabbedAt ?? -1)
 
   deriveState({ store }, [draftKey], (state) => {
     const current = state[draftKey] as Draft | null
@@ -136,4 +155,4 @@ function createDraftMove<
   return { draft, value, setDraft, focusLater, drop, cancel }
 }
 
-export { createDraftMove }
+export { createDraftMove, keepingFocus }

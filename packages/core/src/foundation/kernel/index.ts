@@ -74,7 +74,7 @@ export {
   propsAsleep,
   subscribe,
 } from "./part"
-export { definePrimitive, schemaOf } from "./primitive"
+export { definePrimitive, isHandingOver, schemaOf } from "./primitive"
 export type { Focus, HandledKey, Role, Unneeded } from "./roles"
 export type {
   AgentSurface,

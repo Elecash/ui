@@ -452,18 +452,18 @@ The element's `api` property has the same methods.
 
 Events fire on their own element and don't bubble, with the new state in `event.detail.value` and the `reason` and `event` beside it. Calling `preventDefault()` on a change event cancels it.
 
-| Member              | On                | Description                                                           |
-| ------------------- | ----------------- | --------------------------------------------------------------------- |
-| `value` property    | `ui-command`      | The highlighted command. Setting it highlights, as a controller would |
-| `query` property    | `ui-command`      | The search text                                                       |
-| `pages` property    | `ui-command`      | The stack of pages                                                    |
-| `api` property      | `ui-command`      | The [controller](#controller-1)                                       |
-| `valuechange` event | `ui-command`      | `detail: { value, reason, event, source, index }`                     |
-| `querychange` event | `ui-command`      | `detail: { value: query, reason, event, source, composing }`          |
-| `pageschange` event | `ui-command`      | `detail: { value: pages, reason, event, source }`                     |
-| `action` event      | `ui-command`      | `detail: { value, waitUntil(promise) }`, when a command runs          |
-| `loadmore` event    | `ui-command`      | When the last command is reached                                      |
-| `select` event      | `ui-command-item` | Before `action`. `preventDefault()` skips the `action` event          |
+| Member              | On                | Description                                                                        |
+| ------------------- | ----------------- | ---------------------------------------------------------------------------------- |
+| `value` property    | `ui-command`      | The highlighted command. Setting it highlights, as a controller would              |
+| `query` property    | `ui-command`      | The search text                                                                    |
+| `pages` property    | `ui-command`      | The stack of pages                                                                 |
+| `api` property      | `ui-command`      | The [controller](#controller-1)                                                    |
+| `valuechange` event | `ui-command`      | `detail: { value, reason, event, source, index }`                                  |
+| `querychange` event | `ui-command`      | `detail: { value: query, reason, event, source, composing }`                       |
+| `pageschange` event | `ui-command`      | `detail: { value: pages, reason, event, source }`                                  |
+| `action` event      | `ui-command`      | `detail: { value, event, source, waitUntil(promise) }`, when a command runs        |
+| `loadmore` event    | `ui-command`      | When the last command is reached                                                   |
+| `select` event      | `ui-command-item` | Before `action`, with `detail.source`. `preventDefault()` skips the `action` event |
 
 ## Accessibility
 

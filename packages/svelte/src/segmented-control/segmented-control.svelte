@@ -13,6 +13,7 @@ buttons, with an indicator that slides to the checked item.
     type SegmentedControlState,
     type SegmentedControlValueChangeReason,
   } from "@ui-sdk/core/segmented-control"
+  import { sameShape } from "../bindable.svelte"
   import { useFieldControl } from "../field/context"
   import { provideInstance } from "../instance"
   import Part from "../part.svelte"
@@ -85,9 +86,10 @@ buttons, with an indicator that slides to the checked item.
     controller: controller as SegmentedControlController | undefined,
     debug,
     onValueChange: (next: string | null, details: Details) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next as T | null, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next as T | null
       }
     },
