@@ -33,6 +33,7 @@ import {
   trackInput,
 } from "../kernel/modality"
 import { isAfter } from "../kernel/order"
+import { isHandingOver } from "../kernel/primitive"
 import { isBrowser } from "../platform/env"
 import {
   afterPaint,
@@ -829,20 +830,33 @@ function createPopupLayer<
       return
     }
     if (mode === true) {
-      returnFocus(el, from, false, range, setting)
-      // What focus went back to can leave as the framework renders the close,
-      // like the row a confirm dialog's action removes. The chain goes on then.
-      const target = activeElement()
-      setTimeout(() => {
-        if (
-          target &&
-          !target.isConnected &&
-          focusIsLost() &&
-          !openedSince(order)
-        ) {
-          returnFocus(el, from, false, undefined, setting)
-        }
-      })
+      const back = (setting: PopupFocusTarget) => {
+        returnFocus(el, from, false, range, setting)
+        // What focus went back to can leave as the framework renders the close,
+        // like the row a confirm dialog's action removes. The chain goes on then.
+        const target = activeElement()
+        setTimeout(() => {
+          if (
+            target &&
+            !target.isConnected &&
+            focusIsLost() &&
+            !openedSince(order)
+          ) {
+            returnFocus(el, from, false, undefined, setting)
+          }
+        })
+      }
+      // Closed by the app's options, the content's props from the same change
+      // can arrive after them, so a new `finalFocus` is read once they have.
+      if (isHandingOver()) {
+        queueMicrotask(() => {
+          if (!openedSince(order)) {
+            back(options.finalFocus?.() ?? setting)
+          }
+        })
+      } else {
+        back(setting)
+      }
       return
     }
     if (mode === "unless-moved") {
