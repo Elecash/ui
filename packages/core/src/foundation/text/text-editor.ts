@@ -79,7 +79,10 @@ type TextEditorAdapter = {
   selection: () => TextRange | null
   /** The rectangle at a text offset, for anchoring. */
   rectAt: (offset: number) => TextRect | null
-  /** Replaces a range with text or a token as one undoable step, and puts the caret after it. */
+  /**
+   * Replaces a range with text or a token as one undoable step, and puts the caret after it. In a Token
+   * Input, a token gets a space after it unless whitespace follows.
+   */
   replace: (
     range: TextRange,
     content: string | TokenInsert,

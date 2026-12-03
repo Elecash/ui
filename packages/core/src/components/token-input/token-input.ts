@@ -107,6 +107,7 @@ function createTokenInputController() {
     /**
      * Inserts text, a token or a value at the caret, the end or a range, as one undoable step. With
      * `resolve`, a token is pending until it settles: updated with what it resolves to, removed if it rejects.
+     * A lone token gets a space after it unless whitespace follows, and the caret lands after that space.
      * Returns false when the change was canceled.
      */
     insert: (
