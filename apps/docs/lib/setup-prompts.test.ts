@@ -54,7 +54,7 @@ describe("setup prompts", () => {
   test("imports web.css after installing", () => {
     const prompt = setupPrompt({ stackId: "react", projectId: "next", site })
     expect(prompt).toContain(
-      `2. Import the default styles once at the app's entry: import "@ui-sdk/core/web.css". If the app uses Tailwind CSS, start its global stylesheet with these lines instead, in place of its own @import "tailwindcss", so Tailwind's base styles don't reset them:\n   @layer ui-sdk;\n   @import "tailwindcss";\n   @import "@ui-sdk/core/web.css" layer(components);\n`
+      `2. Import the default styles once at the app's entry: import "@ui-sdk/core/web.css". If the app uses Tailwind CSS, start its global stylesheet with these lines instead, in place of its own @import "tailwindcss", so Tailwind's base styles don't reset them:\n   @import "@ui-sdk/core/layer.css";\n   @import "tailwindcss";\n   @import "@ui-sdk/core/web.css" layer(components);\n`
     )
   })
 

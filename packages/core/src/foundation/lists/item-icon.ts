@@ -66,12 +66,11 @@ function mark(el: Element, attribute: "data-has-icon" | "data-has-icons") {
 // attribute, so a direction that changes later flips them too. `scale` leaves
 // a class's `transform`, `rotate` and `translate` alone, and only applies to a
 // box, so a mirrored icon is an inline block unless a class says otherwise.
+const mirrorRule =
+  "@layer ui-sdk{:where([data-mirror][aria-hidden]){display:inline-block}:where([data-mirror][aria-hidden]:dir(rtl)){scale:-1 1}}"
+
 function addMirrorRule(doc: Document) {
-  writeStyle(
-    doc,
-    "ui-sdk-mirror",
-    "@layer ui-sdk{:where([data-mirror][aria-hidden]){display:inline-block}:where([data-mirror][aria-hidden]:dir(rtl)){scale:-1 1}}"
-  )
+  writeStyle(doc, "ui-sdk-mirror", mirrorRule)
 }
 
 // Marks the icon's item and list, and calls `found` with the item. Frameworks
@@ -326,6 +325,7 @@ export {
   type ItemIconProps,
   type ItemIcons,
   itemIconsFeature,
+  mirrorRule,
   type ItemIconState,
   optionIcon,
   rememberIcon,

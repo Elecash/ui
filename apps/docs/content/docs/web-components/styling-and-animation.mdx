@@ -90,11 +90,15 @@ Popups provide `--anchor-width` and `--available-height` for sizing. Use those a
 
 ## The ui-sdk Layer
 
-A few behaviors need a little CSS, like keeping a closed popup hidden or giving each element a default `display`, so ui-sdk adds it to the page in a cascade layer named `ui-sdk`. Declare that layer at the top of the stylesheet your page links, so your own styles win over it wherever the page puts them. With Tailwind, put it above `@import "tailwindcss"`:
+A few behaviors need a little CSS, like keeping a closed popup hidden or giving each element a default `display`, so ui-sdk adds it to the page in a cascade layer named `ui-sdk`. Import `@ui-sdk/core/layer.css` at the top of the stylesheet your page links. It declares the layer before any other, so your own styles win over it wherever the page puts them. With Tailwind, put it above `@import "tailwindcss"`:
 
 ```css
-@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
 ```
+
+Where a build can't import CSS from a package, `@layer ui-sdk;` as the first line sets the same order.
+
+ui-sdk adds the rest of its CSS once the elements upgrade. `layer.css` already has what the page needs before then: closed content kept in the page, like a tooltip's, carries `hidden`, and the file keeps it hidden even when a class sets `display`.
 
 The same layer takes the browser's own popover border, padding and background off Popover, Dialog, Drawer, Tooltip and Hover Card content. Menu, Select, Combobox and Date Picker content keep them, so give those parts a `border`, `padding` and `background` of your own. `web.css` already does.
 

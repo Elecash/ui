@@ -152,7 +152,7 @@ type StackId = (typeof stacks)[number]["id"]
 const skillStep =
   "If you support skills, run: npx skills@latest add vercel-labs/ui --skill ui-sdk"
 const tailwindStyles = `If the app uses Tailwind CSS, start its global stylesheet with these lines instead, in place of its own @import "tailwindcss", so Tailwind's base styles don't reset them:
-   @layer ui-sdk;
+   @import "@ui-sdk/core/layer.css";
    @import "tailwindcss";
    @import "@ui-sdk/core/web.css" layer(components);`
 const closing = "When you're done, ask me what I'd like to build."

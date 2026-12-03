@@ -106,6 +106,7 @@
     "./renderer": "./src/renderer.ts",
     "./testing": "./src/testing.ts",
     "./internal/*": "./src/*.ts",
+    "./layer.css": "./src/layer.css",
     "./web.css": "./src/web.css"
   },
   "sideEffects": [
@@ -415,6 +416,7 @@
         "default": "./dist/testing.js"
       },
       "./package.json": "./package.json",
+      "./layer.css": "./dist/layer.css",
       "./web.css": "./dist/web.css"
     }
   },

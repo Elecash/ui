@@ -126,25 +126,17 @@ Popups provide `--anchor-width` and `--available-height` for sizing. [Popups](./
 
 ## The ui-sdk Layer
 
-A few behaviors need a little CSS, like keeping a closed popup hidden or dimming the page behind a sheet, so ui-sdk adds it to the page in a cascade layer named `ui-sdk`. Declare that layer at the top of your global stylesheet, like the `app.css` your root `+layout.svelte` imports, so your own styles win over it wherever the page puts them. With Tailwind, put it above `@import "tailwindcss"`:
+A few behaviors need a little CSS, like keeping a closed popup hidden or dimming the page behind a sheet, so ui-sdk adds it to the page in a cascade layer named `ui-sdk`. Import `@ui-sdk/core/layer.css` at the top of your global stylesheet, like the `app.css` your root `+layout.svelte` imports. It declares the layer before any other, so your own styles win over it wherever the page puts them. With Tailwind, put it above `@import "tailwindcss"`:
 
 ```css
-@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
 ```
 
-A component's `<style>` block loads with the component, too late to come first, so keep the line in the global stylesheet.
+Where a build can't import CSS from a package, `@layer ui-sdk;` as the first line sets the same order.
 
-ui-sdk adds this CSS once a component mounts, so HTML rendered on the server doesn't have it until the page hydrates. Closed content kept in the page, like a tooltip's, carries `hidden`, and a class that sets `display` shows it until then. Tailwind's base styles already hide `hidden` elements. With other CSS, add the same rule to your global stylesheet:
+A component's `<style>` block loads with the component, too late to come first, so keep the import in the global stylesheet.
 
-```css
-@layer ui-sdk {
-  :where([data-slot][hidden]:not([hidden="until-found"])) {
-    display: none !important;
-  }
-}
-```
-
-It leaves `hidden="until-found"` alone, so find in page can still open a closed panel.
+ui-sdk adds the rest of its CSS once a component mounts. `layer.css` already has what HTML rendered on the server needs before the page hydrates. Closed content kept in the page, like a tooltip's, carries `hidden`, and the file keeps it hidden even when a class sets `display`. It leaves `hidden="until-found"` alone, so find in page can still open a closed panel.
 
 The same layer takes the browser's own popover border, padding and background off Popover, Dialog, Drawer, Tooltip and Hover Card content. Menu, Select, Combobox and Date Picker content keep them, so give those parts a `border`, `padding` and `background` of your own. `web.css` already does.
 
@@ -158,7 +150,7 @@ A Content Security Policy without `'unsafe-inline'` in `style-src` blocks the CS
 
 If your policy has no nonce for styles, add the tag without the `nonce` attribute. ui-sdk then adds its CSS as constructed style sheets, which no policy blocks. If your code replaces `document.adoptedStyleSheets`, ui-sdk adds its sheets back the next time a component mounts.
 
-In SvelteKit, put the tag without a nonce in `src/app.html`. It works with any `kit.csp` mode, on prerendered pages too, as long as `@layer ui-sdk;` comes first in your global stylesheet:
+In SvelteKit, put the tag without a nonce in `src/app.html`. It works with any `kit.csp` mode, on prerendered pages too, as long as `@ui-sdk/core/layer.css` comes first in your global stylesheet:
 
 ```html
 <meta property="csp-nonce" />

@@ -162,12 +162,11 @@ function adoptStyle(
 // in the lowest cascade layer but important, so it wins over author classes
 // the way the attribute means, and `hidden="until-found"` keeps the browser's
 // searchable hiding.
+const hiddenRule =
+  '@layer ui-sdk { :where([data-slot][hidden]:not([hidden="until-found"])) { display: none !important } }'
+
 function enforceHidden(doc: Document) {
-  writeStyle(
-    doc,
-    "ui-sdk-hidden",
-    '@layer ui-sdk { :where([data-slot][hidden]:not([hidden="until-found"])) { display: none !important } }'
-  )
+  writeStyle(doc, "ui-sdk-hidden", hiddenRule)
 }
 
 let queued: (() => void)[] | undefined
@@ -223,6 +222,7 @@ export {
   ahead,
   enforceHidden,
   entering,
+  hiddenRule,
   registerUninherited,
   setStyle,
   writeStyle,
