@@ -19,6 +19,7 @@ export {
   escapeLayer,
   findLayer,
   inPersistentLayer,
+  keepOnTop,
   lastClosed,
   lastEscape,
   type Layer,
