@@ -13,6 +13,7 @@ Radio items that share one value.
   } from "@ui-sdk/core/menu"
   import { menuCheckable } from "@ui-sdk/core/renderer"
   import { setContext, untrack } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import { useHandlePart, type PartProps } from "../use-primitive.svelte"
@@ -44,9 +45,10 @@ Radio items that share one value.
     value,
     defaultValue,
     onValueChange: (next: string, details: ValueDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next
       }
     },

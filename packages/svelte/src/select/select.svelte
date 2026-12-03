@@ -26,6 +26,7 @@ Picks one value, or several with `multiple`, from a list in a popup.
     type SelectValueChangeReason,
   } from "@ui-sdk/core/select"
   import { setContext, type Snippet } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import { useFieldControl } from "../field/context"
   import { provideInstance } from "../instance"
   import { useOwnPart } from "../own-part.svelte"
@@ -180,21 +181,24 @@ Picks one value, or several with `multiple`, from a list in a popup.
     disabled: disabled || field?.disabled(),
     name: name ?? field?.name(),
     onValueChange: (next: unknown, details: ValueDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next as never, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next as never
       }
     },
     onOpenChange: (next: boolean, details: OpenDetails) => {
+      const before = open
       onOpenChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(open, before)) {
         open = next
       }
     },
     onQueryChange: (next: string, details: QueryDetails) => {
+      const before = query
       onQueryChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(query, before)) {
         query = next
       }
     },

@@ -12,6 +12,7 @@ A navigation landmark around the page links. Name it with `aria-label`.
     type PaginationState,
   } from "@ui-sdk/core/pagination"
   import { setContext } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import {
     useHandlePart,
@@ -80,9 +81,10 @@ A navigation landmark around the page links. Name it with `aria-label`.
     controller,
     debug,
     onPageChange: (next: number, details: Details) => {
-      // The callback runs first, so canceling there also keeps a bound `page` as it was.
+      // The callback runs first, so a cancel there keeps `page`, and a value the parent sets there wins.
+      const before = page
       onPageChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(page, before)) {
         page = next
       }
     },

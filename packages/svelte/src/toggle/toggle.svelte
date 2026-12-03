@@ -11,6 +11,7 @@ A button that stays pressed. Inside a ToggleGroup, the group decides whether it'
     type TogglePressedChangeReason,
     type ToggleState,
   } from "@ui-sdk/core/toggle"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
   import { useToolbarScope } from "../toolbar-context"
@@ -69,9 +70,10 @@ A button that stays pressed. Inside a ToggleGroup, the group decides whether it'
     controller,
     debug,
     onPressedChange: (next: boolean, details: Details) => {
-      // The callback runs first, so canceling there also keeps a bound `pressed` as it was.
+      // The callback runs first, so a cancel there keeps `pressed`, and a value the parent sets there wins.
+      const before = pressed
       onPressedChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(pressed, before)) {
         pressed = next
       }
     },

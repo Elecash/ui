@@ -13,6 +13,7 @@ text. Its text is its content, so it takes no children.
     type TextareaSubmitDetails,
   } from "@ui-sdk/core/input"
   import type { Attachment } from "svelte/attachments"
+  import { sameShape } from "../bindable.svelte"
   import { useFieldControl } from "../field/context"
   import Part from "../part.svelte"
   import {
@@ -72,9 +73,10 @@ text. Its text is its content, so it takes no children.
       next: string,
       details: ChangeDetails<InputValueChangeReason>
     ) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next
       }
     },

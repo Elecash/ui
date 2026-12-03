@@ -15,6 +15,7 @@ A region of slides that scroll a page at a time. Name it with `aria-label`.
     type CarouselSlidesPerPage,
     type CarouselState,
   } from "@ui-sdk/core/carousel"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
   import { useControllerEntry } from "../popup.svelte"
@@ -110,15 +111,17 @@ A region of slides that scroll a page at a time. Name it with `aria-label`.
     debug,
     // The callbacks run first, so canceling there also keeps a bound value as it was.
     onPageChange: (next: number, details: PageDetails) => {
+      const before = page
       onPageChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(page, before)) {
         page = next
       }
     },
     onPageChangeComplete,
     onPlayingChange: (next: boolean, details: PlayingDetails) => {
+      const before = playing
       onPlayingChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(playing, before)) {
         playing = next
       }
     },

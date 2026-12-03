@@ -19,6 +19,7 @@ A dialog presented as a sheet that slides in from an edge. Put its trigger, back
     type SnapPoint,
   } from "@ui-sdk/core/drawer"
   import { setContext, type Snippet } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
   import { usePrimitive } from "../use-primitive.svelte"
   import { DrawerKey, type DrawerContext } from "./context"
@@ -137,9 +138,10 @@ A dialog presented as a sheet that slides in from an edge. Put its trigger, back
     themeColor,
     preventEdgeSwipe,
     onOpenChange: (next: boolean, details: OpenDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `open` as it was.
+      // The callback runs first, so a cancel there keeps `open`, and a value the parent sets there wins.
+      const before = open
       onOpenChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(open, before)) {
         open = next
       }
     },
@@ -147,8 +149,9 @@ A dialog presented as a sheet that slides in from an edge. Put its trigger, back
     onPayloadChange,
     onDismissAttempt,
     onSnapPointChange: (next: SnapPoint, details: SnapDetails) => {
+      const before = snapPoint
       onSnapPointChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(snapPoint, before)) {
         snapPoint = next
       }
     },

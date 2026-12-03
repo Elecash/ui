@@ -11,6 +11,7 @@ Layered sections of content, one shown at a time.
     type TabsState,
     type TabsValueChangeReason,
   } from "@ui-sdk/core/tabs"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
   import {
@@ -67,9 +68,10 @@ Layered sections of content, one shown at a time.
     controller: controller as TabsController | undefined,
     debug,
     onValueChange: (next: string | null, details: Details) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next as T | null, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next as T | null
       }
     },

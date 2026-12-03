@@ -13,6 +13,7 @@ Toggles that share one value, with one tab stop and arrow keys between them.
     type ToggleGroupValueChangeReason,
   } from "@ui-sdk/core/toggle"
   import { setContext } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { useToolbarScope } from "../toolbar-context"
   import {
@@ -76,9 +77,10 @@ Toggles that share one value, with one tab stop and arrow keys between them.
     controller: controller as ToggleGroupController | undefined,
     debug,
     onValueChange: (next: string[], details: Details) => {
-      // The callback runs first, so canceling there also keeps a bound `value` as it was.
+      // The callback runs first, so a cancel there keeps `value`, and a value the parent sets there wins.
+      const before = value
       onValueChange?.(next as T[], details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(value, before)) {
         value = next as T[]
       }
     },

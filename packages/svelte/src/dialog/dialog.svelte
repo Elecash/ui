@@ -13,6 +13,7 @@ A window over the page that asks for the user's attention. Put its trigger, back
     type DialogPayloadChangeReason,
   } from "@ui-sdk/core/dialog"
   import { setContext, type Snippet } from "svelte"
+  import { sameShape } from "../bindable.svelte"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
   import { usePrimitive } from "../use-primitive.svelte"
   import { DialogKey, type DialogContext } from "./context"
@@ -68,9 +69,10 @@ A window over the page that asks for the user's attention. Put its trigger, back
       return open
     },
     onOpenChange: (next: boolean, details: DialogOpenChangeDetails) => {
-      // The callback runs first, so canceling there also keeps a bound `open` as it was.
+      // The callback runs first, so a cancel there keeps `open`, and a value the parent sets there wins.
+      const before = open
       onOpenChange?.(next, details)
-      if (!details.canceled) {
+      if (!details.canceled && sameShape(open, before)) {
         open = next
       }
     },
