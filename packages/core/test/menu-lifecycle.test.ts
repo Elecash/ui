@@ -4,6 +4,7 @@ import { menubar } from "../src/components/menubar/menubar"
 import type { MenuOpenChangeReason } from "../src/components/menu/menu"
 import type { ChangeDetails } from "../src/foundation/kernel/details"
 import { bind } from "../src/foundation/kernel/part"
+import { keys } from "../src/testing/input"
 import { menu } from "./menu-parts"
 
 Element.prototype.getAnimations ??= () => []
@@ -67,11 +68,24 @@ describe("a data menu item's shortcut while the menu is closed", () => {
     expect(unhandled).not.toHaveBeenCalled()
   })
 
+  test("tells onAction a person's key press ran it", async () => {
+    const onAction = vi.fn()
+    dataMenu(onAction)
+    await keys(document, ["Control+s"])
+    expect(onAction).toHaveBeenCalledWith("save", {
+      event: undefined,
+      source: "keyboard",
+    })
+  })
+
   test("passes no event, as a closed menu has none", () => {
     const onAction = vi.fn()
     dataMenu(onAction)
     pressShortcut()
-    expect(onAction).toHaveBeenCalledWith("save", { event: undefined })
+    expect(onAction).toHaveBeenCalledWith("save", {
+      event: undefined,
+      source: "programmatic",
+    })
   })
 })
 

@@ -1,5 +1,6 @@
 import {
   formatShortcut,
+  type ActionDetails,
   type Anchor,
   type ChangeDetails,
   type DismissAttemptDetails,
@@ -349,7 +350,9 @@ const MenuItem = withElement(
       closeOnSelect: optionalBoolean,
       destructive: optionalBoolean,
       // A function prop beside the emit, so a returned Promise marks the item pending.
-      onSelect: Function as PropType<(event: Event) => unknown>,
+      onSelect: Function as PropType<
+        (event: Event, details: ActionDetails) => unknown
+      >,
     },
     slots: Object as PartSlots<typeof menuPrimitive, "item">,
     setup(props, { slots }) {

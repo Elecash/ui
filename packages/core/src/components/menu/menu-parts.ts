@@ -25,6 +25,7 @@ import {
 } from "../../foundation/lists/item-icon"
 import { checkedAttrs, idPart, openAttrs } from "../../foundation/kernel/attrs"
 import { on, selectEvent } from "../../foundation/kernel/events"
+import { changeSource } from "../../foundation/kernel/input-source"
 import { trackInput } from "../../foundation/kernel/modality"
 import {
   awake,
@@ -408,8 +409,8 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
           store
         ),
         // Data menus run their items' shortcuts while closed.
-        bindItemShortcuts(store, el, (value, event) =>
-          awake(part).runAction(value, event)
+        bindItemShortcuts(store, el, (value, source) =>
+          awake(part).runAction(value, undefined, source)
         ),
         () => {
           if (store.get().trigger === key && !store.get().open) {
@@ -1050,11 +1051,12 @@ function activateItem(
     taken.add(event)
   }
   api.clearError(key)
-  const results: unknown[] = [props.onSelect?.(selection)]
+  const source = changeSource("action", event)
+  const results: unknown[] = [props.onSelect?.(selection, { source })]
   // Keeps the menu open, whether the item was clicked, pressed or chosen with a key.
   const prevented = selection.defaultPrevented
   if (!prevented && props.value !== undefined) {
-    results.push(api.root().runAction(props.value, event))
+    results.push(api.root().runAction(props.value, event, source))
   }
   const closes = !prevented && props.closeOnSelect !== false
   const pending = results.filter(isPromise)

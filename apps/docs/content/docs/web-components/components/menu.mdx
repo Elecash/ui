@@ -580,21 +580,21 @@ Every write method takes an optional `{ reason, event }`, passed to `openchange`
 
 Events fire on their own element and don't bubble, with the new state in `event.detail.value` and the `reason` and `event` beside it. Calling `preventDefault()` cancels the change.
 
-| Member                     | On                      | Description                                                                             |
-| -------------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
-| `open` property, attribute | `ui-menu`               | Whether the menu is open. The attribute sets where it starts, and is live               |
-| `api` property             | `ui-menu`               | The [controller](#controller)                                                           |
-| `items` property           | `ui-menu`               | A data menu, rendered from its `<template>`                                             |
-| `openchange` event         | `ui-menu`               | `detail: { value: open, reason, event, source }`                                        |
-| `openchangecomplete` event | `ui-menu`               | `detail: { value: open }`, after the animation                                          |
-| `payloadchange` event      | `ui-menu`               | `detail: { value: payload, reason, event, source }`, when the content's payload changes |
-| `action` event             | `ui-menu`               | `detail: { value }` for every plain item                                                |
-| `dismissattempt` event     | `ui-menu`               | `detail: { reason, event }`, when a dismissal was refused                               |
-| `select` event             | `ui-menu-item`          | Before the menu closes. `preventDefault()` keeps it open                                |
-| `checkedchange` event      | `ui-menu-checkbox-item` | `detail: { value: checked, reason, event, source }`. Listen on the item                 |
-| `valuechange` event        | `ui-menu-radio-group`   | `detail: { value, reason, event, source }`. Listen on the group                         |
-| `payload` property         | `ui-menu-trigger`       | Data for the content, read when the trigger connects                                    |
-| `for` attribute            | `ui-menu-trigger`       | The `id` of a menu the trigger opens from outside it                                    |
+| Member                     | On                      | Description                                                                                                                  |
+| -------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `open` property, attribute | `ui-menu`               | Whether the menu is open. The attribute sets where it starts, and is live                                                    |
+| `api` property             | `ui-menu`               | The [controller](#controller)                                                                                                |
+| `items` property           | `ui-menu`               | A data menu, rendered from its `<template>`                                                                                  |
+| `openchange` event         | `ui-menu`               | `detail: { value: open, reason, event, source }`                                                                             |
+| `openchangecomplete` event | `ui-menu`               | `detail: { value: open }`, after the animation                                                                               |
+| `payloadchange` event      | `ui-menu`               | `detail: { value: payload, reason, event, source }`, when the content's payload changes                                      |
+| `action` event             | `ui-menu`               | `detail: { value, event, source, waitUntil(promise) }` for every plain item. `source` says how it was chosen, like `"agent"` |
+| `dismissattempt` event     | `ui-menu`               | `detail: { reason, event }`, when a dismissal was refused                                                                    |
+| `select` event             | `ui-menu-item`          | Before the menu closes, with `detail.source`. `preventDefault()` keeps it open                                               |
+| `checkedchange` event      | `ui-menu-checkbox-item` | `detail: { value: checked, reason, event, source }`. Listen on the item                                                      |
+| `valuechange` event        | `ui-menu-radio-group`   | `detail: { value, reason, event, source }`. Listen on the group                                                              |
+| `payload` property         | `ui-menu-trigger`       | Data for the content, read when the trigger connects                                                                         |
+| `for` attribute            | `ui-menu-trigger`       | The `id` of a menu the trigger opens from outside it                                                                         |
 
 ## Accessibility
 

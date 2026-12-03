@@ -16,7 +16,10 @@ import {
   labelOf,
 } from "../../foundation/text/typeahead"
 import { inDocumentOrder } from "../../foundation/kernel/order"
-import { createChange } from "../../foundation/kernel/input-source"
+import {
+  changeSource,
+  createChange,
+} from "../../foundation/kernel/input-source"
 import { elements } from "../../foundation/kernel/elements"
 import { announcePending, isPromise } from "../../foundation/kernel/action"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
@@ -811,7 +814,10 @@ function treeApiBody(
     if (!action || store.get().pending.includes(key)) {
       return
     }
-    const result = action(key, { event })
+    const result = action(key, {
+      event,
+      source: changeSource("action", event),
+    })
     if (!isPromise(result)) {
       return
     }

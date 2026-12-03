@@ -2,6 +2,7 @@ import { isDisabled, watchFormDisabled } from "../../foundation/forms/form"
 import { hiddenAttrs } from "../../foundation/motion/panel"
 import { checkedAttrs, idPart, openAttrs } from "../../foundation/kernel/attrs"
 import { createController } from "../../foundation/kernel/controller"
+import type { ChangeSource } from "../../foundation/kernel/details"
 import type {
   ChangeDetails,
   ChangeOptions,
@@ -69,6 +70,8 @@ type TreeCheckedChangeReason = "item-press" | "imperative"
 type TreeActionDetails = {
   /** The click or key press that ran it. */
   event?: Event
+  /** How it was chosen, like `"mouse"` or `"keyboard"`. */
+  source: ChangeSource
 }
 
 /**

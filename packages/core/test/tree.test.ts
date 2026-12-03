@@ -7,6 +7,7 @@ import {
   partState,
   present,
 } from "../src/foundation/kernel/part"
+import { withSource } from "../src/foundation/kernel/details"
 import { applyAttrs } from "../src/foundation/kernel/live"
 import type { PrimitiveInstance } from "../src/foundation/kernel/primitive-types"
 import {
@@ -560,6 +561,20 @@ describe("keyboard", () => {
     els.get("index.ts")!.click()
     expect(onAction).toHaveBeenCalledTimes(2)
     expect(onAction).toHaveBeenLastCalledWith("index.ts", expect.anything())
+  })
+
+  test("onAction hears how its item was chosen", async () => {
+    const sources: string[] = []
+    const { els, key } = render({
+      defaultExpanded: ["src"],
+      onAction: (_key: string, { source }: { source: string }) =>
+        void sources.push(source),
+    })
+    await tick()
+    els.get("index.ts")!.focus()
+    key("Enter")
+    withSource("agent", () => els.get("index.ts")!.click())
+    expect(sources).toEqual(["programmatic", "agent"])
   })
 
   test("Up and Down skip items in collapsed branches; Home and End reach the ends", async () => {

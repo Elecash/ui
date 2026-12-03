@@ -1,4 +1,8 @@
-import type { ChangeDetails, TextChangeDetails } from "@ui-sdk/core"
+import type {
+  ActionDetails,
+  ChangeDetails,
+  TextChangeDetails,
+} from "@ui-sdk/core"
 import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
 import {
   command as commandPrimitive,
@@ -232,7 +236,9 @@ const CommandItem = withElement(
       page: String,
       index: Number,
       // A function prop beside the emit, so a returned Promise marks the command pending.
-      onSelect: Function as PropType<(event: Event) => unknown>,
+      onSelect: Function as PropType<
+        (event: Event, details: ActionDetails) => unknown
+      >,
     },
     slots: Object as PartSlots<typeof commandPrimitive, "item">,
     setup(props) {

@@ -572,20 +572,20 @@ Every write method takes an optional `{ reason, event }`, passed to `@open-chang
 
 Events get the new state first, then the details. `v-model` only updates when the change event wasn't canceled.
 
-| Binding                 | On                 | Receives                                                                                                 |
-| ----------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- |
-| `v-model:open`          | `Menu`             | Whether the menu is open                                                                                 |
-| `@open-change`          | `Menu`             | `(open, details)`: the new state, and the [reason](#reasons)                                             |
-| `@open-change-complete` | `Menu`             | `(open)`, after the animation                                                                            |
-| `@payload-change`       | `Menu`             | `(payload, details)`: the content's new payload, and the [reason](#reasons)                              |
-| `@action`               | `Menu`             | `(value, { event })` for every plain item, a function prop. A Promise marks it pending                   |
-| `@checked-change`       | `Menu`             | `(checked, details)`, with the item's value in `details.value`. For data menus                           |
-| `@value-change`         | `Menu`             | `(value, details)`, with the group's name in `details.group`. For data menus                             |
-| `@dismiss-attempt`      | `Menu`             | `({ reason, event })`, when a dismissal was refused                                                      |
-| `v-model:open`          | `MenuSub`          | Whether the submenu is open                                                                              |
-| `@select`               | `MenuItem`         | `(event)`, a function prop. `event.preventDefault()` keeps the menu open, and a Promise marks it pending |
-| `v-model:checked`       | `MenuCheckboxItem` | Whether the item is checked. `@checked-change` has the details                                           |
-| `v-model:value`         | `MenuRadioGroup`   | The selected value. `@value-change` has the details                                                      |
+| Binding                 | On                 | Receives                                                                                                                                        |
+| ----------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v-model:open`          | `Menu`             | Whether the menu is open                                                                                                                        |
+| `@open-change`          | `Menu`             | `(open, details)`: the new state, and the [reason](#reasons)                                                                                    |
+| `@open-change-complete` | `Menu`             | `(open)`, after the animation                                                                                                                   |
+| `@payload-change`       | `Menu`             | `(payload, details)`: the content's new payload, and the [reason](#reasons)                                                                     |
+| `@action`               | `Menu`             | `(value, { event, source })` for every plain item, a function prop. `source` says how it was chosen, like `"agent"`. A Promise marks it pending |
+| `@checked-change`       | `Menu`             | `(checked, details)`, with the item's value in `details.value`. For data menus                                                                  |
+| `@value-change`         | `Menu`             | `(value, details)`, with the group's name in `details.group`. For data menus                                                                    |
+| `@dismiss-attempt`      | `Menu`             | `({ reason, event })`, when a dismissal was refused                                                                                             |
+| `v-model:open`          | `MenuSub`          | Whether the submenu is open                                                                                                                     |
+| `@select`               | `MenuItem`         | `(event, { source })`, a function prop. `event.preventDefault()` keeps the menu open, and a Promise marks it pending                            |
+| `v-model:checked`       | `MenuCheckboxItem` | Whether the item is checked. `@checked-change` has the details                                                                                  |
+| `v-model:value`         | `MenuRadioGroup`   | The selected value. `@value-change` has the details                                                                                             |
 
 ## Accessibility
 

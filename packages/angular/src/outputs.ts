@@ -124,8 +124,11 @@ class ActionEmitter extends ListenedEmitter<Action> {
 }
 
 // An action only its event describes, like a menu item's `(select)`.
-class EventActionEmitter extends ListenedEmitter<Waiting & { event: Event }> {
-  readonly #run = (event: Event) => emitWaiting(this, { event })
+class EventActionEmitter extends ListenedEmitter<
+  ActionDetails & Waiting & { event: Event }
+> {
+  readonly #run = (event: Event, details: ActionDetails) =>
+    emitWaiting(this, { ...details, event })
   /** The part's callback prop. */
   readonly handler = computed(() => (this.listened() ? this.#run : undefined))
 }

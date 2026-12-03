@@ -169,7 +169,7 @@ export { Example, Nodes }
 
 Pass `paths` for a file explorer. Folders become branches and sort before files; a path ending in `/` represents an empty folder. `treeFromPaths()` returns the same data when you want to render the rows yourself.
 
-Selection and activation are separate. This example uses `activation="automatic"` so arrow keys select a file, then `(action)` opens it. Pass a promise to `$event.waitUntil()` to show a pending state while it opens.
+Selection and activation are separate. This example uses `activation="automatic"` so arrow keys select a file, then `(action)` opens it. Pass a promise to `$event.waitUntil()` to show a pending state while it opens. `$event.source` says how the item was chosen, like `"keyboard"`.
 
 <ComponentExample
   name="tree/paths"
