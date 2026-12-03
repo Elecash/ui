@@ -151,7 +151,7 @@ class ToastAction {
 }
 
 /**
- * Closes the toast. Left empty, it shows the toast's `cancel` label. `(action)` runs first, and
+ * Closes the toast. Left empty with no name of its own, it shows the toast's `cancel` label. `(action)` runs first, and
  * `$event.waitUntil(promise)` keeps the toast open until the Promise settles.
  * @experimental
  */
@@ -174,7 +174,13 @@ class ToastClose {
   })).state
 
   constructor() {
-    useContent(() => this.#toast().cancel?.label)
+    const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+    // A close with a name of its own, like an icon button, isn't the cancel button.
+    const named = () =>
+      ["aria-label", "aria-labelledby", "title"].some((name) =>
+        el.hasAttribute(name)
+      )
+    useContent(() => (named() ? null : this.#toast().cancel?.label))
   }
 }
 
