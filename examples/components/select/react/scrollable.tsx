@@ -8,10 +8,13 @@ import {
   SelectGroupLabel,
   SelectItem,
   SelectItemIndicator,
+  SelectList,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
 const timezones = [
   {
@@ -69,19 +72,27 @@ function Example() {
           <ChevronDownIcon />
         </SelectTrigger>
         <SelectContent>
-          {timezones.map((group) => (
-            <SelectGroup key={group.label}>
-              <SelectGroupLabel>{group.label}</SelectGroupLabel>
-              {group.items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                  <SelectItemIndicator>
-                    <CheckIcon />
-                  </SelectItemIndicator>
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          ))}
+          <SelectScrollUpArrow>
+            <ChevronUpIcon />
+          </SelectScrollUpArrow>
+          <SelectList>
+            {timezones.map((group) => (
+              <SelectGroup key={group.label}>
+                <SelectGroupLabel>{group.label}</SelectGroupLabel>
+                {group.items.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                    <SelectItemIndicator>
+                      <CheckIcon />
+                    </SelectItemIndicator>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+          </SelectList>
+          <SelectScrollDownArrow>
+            <ChevronDownIcon />
+          </SelectScrollDownArrow>
         </SelectContent>
       </Select>
     </Field>

@@ -232,6 +232,11 @@ function defineSelectElements() {
     "group-label": { tag: "ui-select-group-label", display: "block" },
     separator: { tag: "ui-select-separator", display: "block" },
     arrow: { tag: "ui-select-arrow", display: "block" },
+    "scroll-up-arrow": { tag: "ui-select-scroll-up-arrow", display: "block" },
+    "scroll-down-arrow": {
+      tag: "ui-select-scroll-down-arrow",
+      display: "block",
+    },
   })
 }
 

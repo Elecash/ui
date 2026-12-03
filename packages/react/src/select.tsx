@@ -66,6 +66,8 @@ const parts = createParts(selectPrimitive, {
   separator: "div",
   clear: "button",
   arrow: "div",
+  "scroll-up-arrow": "div",
+  "scroll-down-arrow": "div",
 })
 
 const ContainerContext = React.createContext<PopupContainer>(undefined)
@@ -488,6 +490,18 @@ const SelectClear = parts.Clear
 const SelectArrow = parts.Arrow
 
 /**
+ * Scrolls the list up while the pointer rests on it. Hidden while the list is at its top.
+ * @stable
+ */
+const SelectScrollUpArrow = parts.ScrollUpArrow
+
+/**
+ * Scrolls the list down while the pointer rests on it. Hidden while the list is at its bottom.
+ * @stable
+ */
+const SelectScrollDownArrow = parts.ScrollDownArrow
+
+/**
  * Renders data items. Used by data selects, and available for custom layouts.
  * @stable
  */
@@ -570,6 +584,8 @@ export {
   SelectLabel,
   SelectList,
   type SelectProps,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectSelectAll,
   SelectSeparator,
   SelectStatus,

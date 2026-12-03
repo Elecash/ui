@@ -654,6 +654,33 @@ class SelectClear {
 }
 
 /**
+ * Scrolls the list up while the pointer rests on it. Hidden while the list is at its top.
+ * @experimental
+ */
+@Directive({
+  selector: "[uiSelectScrollUpArrow]",
+  exportAs: "uiSelectScrollUpArrow",
+})
+class SelectScrollUpArrow {
+  /** The part's state, as a signal. */
+  readonly state = usePart(inject(SelectScope).handle, "scroll-up-arrow").state
+}
+
+/**
+ * Scrolls the list down while the pointer rests on it. Hidden while the list is at its bottom.
+ * @experimental
+ */
+@Directive({
+  selector: "[uiSelectScrollDownArrow]",
+  exportAs: "uiSelectScrollDownArrow",
+})
+class SelectScrollDownArrow {
+  /** The part's state, as a signal. */
+  readonly state = usePart(inject(SelectScope).handle, "scroll-down-arrow")
+    .state
+}
+
+/**
  * An arrow on the popup's edge that points at the trigger.
  * @experimental
  */
@@ -852,6 +879,8 @@ export {
   SelectList,
   type SelectOpenChange,
   type SelectQueryChange,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectSeparator,
   SelectStatus,
   SelectTrigger,

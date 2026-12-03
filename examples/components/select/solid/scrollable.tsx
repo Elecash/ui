@@ -6,6 +6,9 @@ import {
   SelectGroupLabel,
   SelectItem,
   SelectItemIndicator,
+  SelectList,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/solid/select"
@@ -77,33 +80,61 @@ function Example() {
           </svg>
         </SelectTrigger>
         <SelectContent>
-          <For each={timezones}>
-            {(group) => (
-              <SelectGroup>
-                <SelectGroupLabel>{group.label}</SelectGroupLabel>
-                <For each={group.items}>
-                  {(item) => (
-                    <SelectItem value={item.value}>
-                      {item.label}
-                      <SelectItemIndicator>
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M20 6 9 17l-5-5" />
-                        </svg>
-                      </SelectItemIndicator>
-                    </SelectItem>
-                  )}
-                </For>
-              </SelectGroup>
-            )}
-          </For>
+          <SelectScrollUpArrow>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m18 15-6-6-6 6" />
+            </svg>
+          </SelectScrollUpArrow>
+          <SelectList>
+            <For each={timezones}>
+              {(group) => (
+                <SelectGroup>
+                  <SelectGroupLabel>{group.label}</SelectGroupLabel>
+                  <For each={group.items}>
+                    {(item) => (
+                      <SelectItem value={item.value}>
+                        {item.label}
+                        <SelectItemIndicator>
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        </SelectItemIndicator>
+                      </SelectItem>
+                    )}
+                  </For>
+                </SelectGroup>
+              )}
+            </For>
+          </SelectList>
+          <SelectScrollDownArrow>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </SelectScrollDownArrow>
         </SelectContent>
       </Select>
     </Field>

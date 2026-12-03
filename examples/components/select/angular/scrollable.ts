@@ -1,5 +1,9 @@
 import { Component } from "@angular/core"
-import { LucideCheck, LucideChevronDown } from "@lucide/angular"
+import {
+  LucideCheck,
+  LucideChevronDown,
+  LucideChevronUp,
+} from "@lucide/angular"
 import { Field, FieldLabel } from "@ui-sdk/angular/field"
 import {
   Select,
@@ -8,6 +12,9 @@ import {
   SelectGroupLabel,
   SelectItem,
   SelectItemIndicator,
+  SelectList,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/angular/select"
@@ -22,10 +29,14 @@ import {
     SelectGroupLabel,
     SelectItem,
     SelectItemIndicator,
+    SelectList,
+    SelectScrollDownArrow,
+    SelectScrollUpArrow,
     SelectTrigger,
     SelectValue,
     LucideCheck,
     LucideChevronDown,
+    LucideChevronUp,
   ],
   template: `
     <div uiField>
@@ -36,19 +47,27 @@ import {
           <svg lucideChevronDown></svg>
         </button>
         <div *uiSelectContent>
-          @for (group of timezones; track group.label) {
-            <div uiSelectGroup>
-              <div uiSelectGroupLabel>{{ group.label }}</div>
-              @for (item of group.items; track item.value) {
-                <div uiSelectItem [value]="item.value">
-                  {{ item.label }}
-                  <span *uiSelectItemIndicator>
-                    <svg lucideCheck></svg>
-                  </span>
-                </div>
-              }
-            </div>
-          }
+          <div uiSelectScrollUpArrow>
+            <svg lucideChevronUp></svg>
+          </div>
+          <div uiSelectList>
+            @for (group of timezones; track group.label) {
+              <div uiSelectGroup>
+                <div uiSelectGroupLabel>{{ group.label }}</div>
+                @for (item of group.items; track item.value) {
+                  <div uiSelectItem [value]="item.value">
+                    {{ item.label }}
+                    <span *uiSelectItemIndicator>
+                      <svg lucideCheck></svg>
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          <div uiSelectScrollDownArrow>
+            <svg lucideChevronDown></svg>
+          </div>
         </div>
       </ng-container>
     </div>

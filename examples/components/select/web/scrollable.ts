@@ -1,6 +1,6 @@
 import "@ui-sdk/web/field"
 import "@ui-sdk/web/select"
-import { Check, ChevronDown, createElement } from "lucide"
+import { Check, ChevronDown, ChevronUp, createElement } from "lucide"
 
 const timezones = [
   {
@@ -60,25 +60,29 @@ function mount(root: HTMLElement) {
           </button>
         </ui-select-trigger>
         <ui-select-content>
-          ${timezones
-            .map(
-              (group) => `
-                <ui-select-group>
-                  <ui-select-group-label>${group.label}</ui-select-group-label>
-                  ${group.items
-                    .map(
-                      (item) => `
-                        <ui-select-item value="${item.value}">
-                          ${item.label}
-                          <ui-select-item-indicator>${createElement(Check, { "aria-hidden": "true" }).outerHTML}</ui-select-item-indicator>
-                        </ui-select-item>
-                      `
-                    )
-                    .join("")}
-                </ui-select-group>
-              `
-            )
-            .join("")}
+          <ui-select-scroll-up-arrow>${createElement(ChevronUp, { "aria-hidden": "true" }).outerHTML}</ui-select-scroll-up-arrow>
+          <ui-select-list>
+            ${timezones
+              .map(
+                (group) => `
+                  <ui-select-group>
+                    <ui-select-group-label>${group.label}</ui-select-group-label>
+                    ${group.items
+                      .map(
+                        (item) => `
+                          <ui-select-item value="${item.value}">
+                            ${item.label}
+                            <ui-select-item-indicator>${createElement(Check, { "aria-hidden": "true" }).outerHTML}</ui-select-item-indicator>
+                          </ui-select-item>
+                        `
+                      )
+                      .join("")}
+                  </ui-select-group>
+                `
+              )
+              .join("")}
+          </ui-select-list>
+          <ui-select-scroll-down-arrow>${createElement(ChevronDown, { "aria-hidden": "true" }).outerHTML}</ui-select-scroll-down-arrow>
         </ui-select-content>
       </ui-select>
     </ui-field>

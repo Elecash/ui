@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckIcon, ChevronDownIcon } from "@lucide/vue"
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "@lucide/vue"
 import { Field, FieldLabel } from "@ui-sdk/vue/field"
 import {
   Select,
@@ -8,6 +8,9 @@ import {
   SelectGroupLabel,
   SelectItem,
   SelectItemIndicator,
+  SelectList,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/vue/select"
@@ -68,19 +71,27 @@ const timezones = [
         <ChevronDownIcon />
       </SelectTrigger>
       <SelectContent>
-        <SelectGroup v-for="group in timezones" :key="group.label">
-          <SelectGroupLabel>{{ group.label }}</SelectGroupLabel>
-          <SelectItem
-            v-for="item in group.items"
-            :key="item.value"
-            :value="item.value"
-          >
-            {{ item.label }}
-            <SelectItemIndicator>
-              <CheckIcon />
-            </SelectItemIndicator>
-          </SelectItem>
-        </SelectGroup>
+        <SelectScrollUpArrow>
+          <ChevronUpIcon />
+        </SelectScrollUpArrow>
+        <SelectList>
+          <SelectGroup v-for="group in timezones" :key="group.label">
+            <SelectGroupLabel>{{ group.label }}</SelectGroupLabel>
+            <SelectItem
+              v-for="item in group.items"
+              :key="item.value"
+              :value="item.value"
+            >
+              {{ item.label }}
+              <SelectItemIndicator>
+                <CheckIcon />
+              </SelectItemIndicator>
+            </SelectItem>
+          </SelectGroup>
+        </SelectList>
+        <SelectScrollDownArrow>
+          <ChevronDownIcon />
+        </SelectScrollDownArrow>
       </SelectContent>
     </Select>
   </Field>

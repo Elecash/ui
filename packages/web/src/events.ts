@@ -2710,6 +2710,11 @@ declare global {
     "ui-select-group-label": UiPartElement<typeof select, "group-label">
     "ui-select-separator": UiPartElement<typeof select, "separator">
     "ui-select-arrow": UiPartElement<typeof select, "arrow">
+    "ui-select-scroll-up-arrow": UiPartElement<typeof select, "scroll-up-arrow">
+    "ui-select-scroll-down-arrow": UiPartElement<
+      typeof select,
+      "scroll-down-arrow"
+    >
     "ui-color-picker-area": UiPartElement<typeof colorPicker, "area", "x" | "y">
     "ui-color-picker-area-thumb": UiPartElement<
       typeof colorPicker,

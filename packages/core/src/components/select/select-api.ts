@@ -731,6 +731,7 @@ function selectApiBody(
       learnLabels: selection.learn,
       serialized: selection.keys,
       arrowElement: () => element("arrow"),
+      scrollElement: () => element("list") ?? contentElement(),
       // The props an item last rendered with, read live by its registration.
       itemProps: (key: string) => context.props<SelectItemMeta>("item", key),
       contentProps: (key?: string) =>

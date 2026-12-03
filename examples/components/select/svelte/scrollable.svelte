@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CheckIcon, ChevronDownIcon } from "@lucide/svelte"
+  import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "@lucide/svelte"
   import { Field, FieldLabel } from "@ui-sdk/svelte/field"
   import {
     Select,
@@ -8,6 +8,9 @@
     SelectGroupLabel,
     SelectItem,
     SelectItemIndicator,
+    SelectList,
+    SelectScrollDownArrow,
+    SelectScrollUpArrow,
     SelectTrigger,
     SelectValue,
   } from "@ui-sdk/svelte/select"
@@ -67,19 +70,27 @@
       <ChevronDownIcon />
     </SelectTrigger>
     <SelectContent>
-      {#each timezones as group (group.label)}
-        <SelectGroup>
-          <SelectGroupLabel>{group.label}</SelectGroupLabel>
-          {#each group.items as item (item.value)}
-            <SelectItem value={item.value}>
-              {item.label}
-              <SelectItemIndicator>
-                <CheckIcon />
-              </SelectItemIndicator>
-            </SelectItem>
-          {/each}
-        </SelectGroup>
-      {/each}
+      <SelectScrollUpArrow>
+        <ChevronUpIcon />
+      </SelectScrollUpArrow>
+      <SelectList>
+        {#each timezones as group (group.label)}
+          <SelectGroup>
+            <SelectGroupLabel>{group.label}</SelectGroupLabel>
+            {#each group.items as item (item.value)}
+              <SelectItem value={item.value}>
+                {item.label}
+                <SelectItemIndicator>
+                  <CheckIcon />
+                </SelectItemIndicator>
+              </SelectItem>
+            {/each}
+          </SelectGroup>
+        {/each}
+      </SelectList>
+      <SelectScrollDownArrow>
+        <ChevronDownIcon />
+      </SelectScrollDownArrow>
     </SelectContent>
   </Select>
 </Field>

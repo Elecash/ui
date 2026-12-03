@@ -204,6 +204,22 @@
     outline: none;
   }
 
+  :is(
+    [data-slot="select-scroll-up-arrow"],
+    [data-slot="select-scroll-down-arrow"]
+  ) {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    color: var(--muted);
+    cursor: default;
+
+    & svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
   [data-slot="select-group"] {
     display: flex;
     flex-direction: column;

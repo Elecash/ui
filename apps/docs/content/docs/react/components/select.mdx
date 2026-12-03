@@ -250,9 +250,11 @@ Set `alignItemWithTrigger` on `SelectContent` to place the selected item over th
 
 Limit the content's height and allow vertical scrolling. `--available-height` tells you how much room the popup has; the highlighted item scrolls into view as you move with the keyboard.
 
+For a mouse, put `SelectScrollUpArrow` and `SelectScrollDownArrow` around the items in `SelectList`. Resting the pointer on one scrolls the list that way, and each hides while the list can't scroll further, so short lists never show them.
+
 <ComponentExample
   name="select/scrollable"
-  caption="Open Time zone and move down with the arrow keys. The list scrolls to keep the highlighted option visible."
+  caption="Open Time zone and rest the pointer on the arrow at the bottom, or move down with the arrow keys. The list scrolls, and the arrow at the top appears."
 />
 
 ## Invalid

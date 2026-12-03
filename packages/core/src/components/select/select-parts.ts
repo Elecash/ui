@@ -59,6 +59,7 @@ import type {
   SelectValueState,
 } from "./select"
 import { virtual, type SelectApi, type SelectState } from "./select-api"
+import { scrollArrowPart } from "./select-scroll-arrow"
 import { formatLabels, listOf } from "../../foundation/lists/listbox-value"
 import { bindPageLocale, localeOf } from "../../foundation/text/locale"
 import { selects } from "../../foundation/kernel/selects"
@@ -555,6 +556,10 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
   }),
 
   arrow: slot<{}, SelectArrowState>(arrowPart<SelectState, SelectApi>()),
+
+  "scroll-up-arrow": slot(scrollArrowPart(-1)),
+
+  "scroll-down-arrow": slot(scrollArrowPart(1)),
 
   "form-input": slot(hiddenInputPart<SelectState, SelectApi>("form-input")),
 
