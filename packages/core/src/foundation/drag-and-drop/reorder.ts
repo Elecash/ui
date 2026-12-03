@@ -10,7 +10,7 @@ import type { PrimitiveContext } from "../kernel/primitive-types"
 import { announce } from "../platform/announce"
 import { createAutoScroll, type AutoScrollOptions } from "./auto-scroll"
 import { bindDragPreview, type DragPreview } from "./drag-preview"
-import { createDraftMove } from "./draft-move"
+import { createDraftMove, keepingFocus } from "./draft-move"
 import { isRTL } from "../platform/env"
 import { createOrder } from "../kernel/order"
 import { createDragSession, dragThreshold } from "./pointer"
@@ -600,11 +600,16 @@ function createReorder<State extends object, Props = any>(
       if (next === order) {
         return false
       }
-      if (!options.set(next, { reason: "imperative" })) {
-        return false
-      }
-      say("drop", key, next)
-      return true
+      return keepingFocus(
+        () => element(key),
+        () => {
+          if (!options.set(next, { reason: "imperative" })) {
+            return false
+          }
+          say("drop", key, next)
+          return true
+        }
+      )
     },
   }
   return reorder

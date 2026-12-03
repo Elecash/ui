@@ -9,7 +9,7 @@ import type { PrimitiveContext } from "../kernel/primitive-types"
 import { announce } from "../platform/announce"
 import { createAutoScroll, type AutoScrollOptions } from "./auto-scroll"
 import { bindDragPreview, type DragPreview } from "./drag-preview"
-import { createDraftMove } from "./draft-move"
+import { createDraftMove, keepingFocus } from "./draft-move"
 import { isRTL } from "../platform/env"
 import { createDragSession, dragThreshold } from "./pointer"
 import { labelOf } from "../text/typeahead"
@@ -697,11 +697,19 @@ function createTreeReorder<State extends object>(
     move(key: string, before: string | null, depth: number) {
       const rows = value()
       const next = placedRows(rows, key, before, depth, options.maxDepth?.())
-      if (next === rows || !commit(next, key, { reason: "imperative" })) {
+      if (next === rows) {
         return false
       }
-      say("drop", key, next)
-      return true
+      return keepingFocus(
+        () => elements.get(key),
+        () => {
+          if (!commit(next, key, { reason: "imperative" })) {
+            return false
+          }
+          say("drop", key, next)
+          return true
+        }
+      )
     },
   }
   return tree
