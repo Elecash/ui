@@ -3778,7 +3778,8 @@ function createAgent(
      * component: "closed", closed, note }`, their names.
      */
     snapshot: () => {
-      const found = scan()
+      scanned = undefined
+      const found = live()
       const shown = found
         .filter((item) => !echoesTrigger(item, found))
         .map(({ entry, instance, parts }) => describe(entry, instance, parts))
