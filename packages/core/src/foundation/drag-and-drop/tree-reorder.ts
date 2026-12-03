@@ -167,7 +167,8 @@ function placeOf(rows: readonly TreeReorderRow[], index: number) {
 /**
  * The depths a block can take between two rows without changing anyone
  * else's parent: no deeper than the row above's child, and no shallower
- * than the row below, which would adopt it.
+ * than the row below, which would adopt it. With `maxDepth`, `min` can pass
+ * `max`: nothing fits there.
  */
 function depthRange(
   above: TreeReorderRow | undefined,
@@ -176,7 +177,7 @@ function depthRange(
 ) {
   const max = Math.min(maxDepth, above ? above.depth + 1 : 0)
   const min = below ? below.depth : 0
-  return { min: Math.min(min, max), max }
+  return { min, max }
 }
 
 // The deepest an item can go so the deepest row under it stays within `maxDepth`.
@@ -249,6 +250,9 @@ function placedRows(
     rest[at],
     blockMaxDepth(rows, block, maxDepth)
   )
+  if (range.min > range.max) {
+    return rows as TreeReorderRow[]
+  }
   return movedRows(
     rows,
     key,
@@ -415,6 +419,9 @@ function createTreeReorder<State extends object>(
       options.maxDepth?.()
     )
     const range = depthRange(others[to - 1], others[to], deepest)
+    if (range.min > range.max) {
+      return false
+    }
     const fitted = Math.max(range.min, Math.min(range.max, depth))
     const rows = movedRows(
       current.rows,
@@ -601,7 +608,11 @@ function createTreeReorder<State extends object>(
         // Swallowed below, like every other key while a row is up.
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         event.preventDefault()
-        place(slot + (event.key === "ArrowUp" ? -1 : 1), aim)
+        const step = event.key === "ArrowUp" ? -1 : 1
+        let to = slot + step
+        while (to >= 0 && to <= others.length && !place(to, aim)) {
+          to += step
+        }
       } else if (event.key === "Home" || event.key === "End") {
         event.preventDefault()
         place(event.key === "Home" ? 0 : others.length, aim)

@@ -354,6 +354,32 @@ archive
     expect(shown()).toContain("  app\n  site\n    copy\narchive")
   })
 
+  test("a block as deep as maxDepth allows skips a slot where it would adopt the row below", () => {
+    const deep = rows(`
+plans
+  budget
+    notes
+  schedule
+next
+  hiring
+    roles
+`)
+    const onRowsChange = vi.fn()
+    const { els, instance, press, shown } = render({
+      defaultRows: deep,
+      maxDepth: 2,
+      onRowsChange,
+    })
+    expect(instance.api.tree.move("next", "schedule", 0)).toBe(false)
+    expect(onRowsChange).not.toHaveBeenCalled()
+    els.get("next")!.focus()
+    press(" ")
+    press("ArrowUp")
+    expect(shown()).toBe(
+      "next\n  hiring\n    roles\nplans\n  budget\n    notes\n  schedule"
+    )
+  })
+
   test("move() commits at once and reports the new parent", () => {
     const onRowsChange = vi.fn()
     const { instance } = render({ defaultRows: notes, onRowsChange })
