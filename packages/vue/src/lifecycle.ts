@@ -106,6 +106,12 @@ function useBindings() {
         bound.delete(ref)
         return ref(null)
       }
+      // Vue calls a ref again on every update. Handing back the same element
+      // doesn't take the part from another component's element that has it,
+      // like a second title, or the two would trade it on every render.
+      if (mine === el && bound.has(ref) && bound.get(ref) !== el) {
+        return
+      }
       let slots = held.get(el)
       if (!slots) {
         held.set(el, (slots = new Map()))
