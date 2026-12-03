@@ -505,7 +505,13 @@ function createReorder<State extends object, Props = any>(
   const reorder = {
     /** Joins a bound part to the list. Call it from the item slot's `bind` and return its cleanup. */
     bind(el: HTMLElement, part: { key: string; props: Props }) {
-      return items.add({ key: part.key, el, props: part.props })
+      return items.add({
+        key: part.key,
+        el,
+        get props() {
+          return part.props
+        },
+      })
     },
     /** The order to render: the draft's while an item moves, else the value. Pure, so `state` and `attrs` can call it. */
     order(state: State) {
