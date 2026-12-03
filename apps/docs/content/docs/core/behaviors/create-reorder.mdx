@@ -183,6 +183,8 @@ handle: slot<{ value: string }>({
 
 Focus returns to the handle after a keyboard move. The [Form Builder](#form-builder) below works this way.
 
+Screen readers don't always send keys to a handle. NVDA in browse mode, its default on a web page, turns Space into a click and keeps the arrow keys for reading. VoiceOver's own press, VO+Space, is a click too. So give each item Move Up and Move Down buttons as well, which call [`move`](#move-from-code). They work the same way with a screen reader, a keyboard or a mouse, and they let anyone reorder without dragging.
+
 ## Drag a Copy
 
 In a list that scrolls, an item that moves with a translate can be clipped at the list's edge. Add `preview` to drag a copy above the page instead:
