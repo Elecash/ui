@@ -32,7 +32,7 @@ import {
       [months]="2"
       pageBy="page"
       defaultValue="2026-10-16"
-      weekdayFormat="narrow"
+      weekdayFormat="two-letter"
       monthFormat="short"
     >
       <div data-slot="row">

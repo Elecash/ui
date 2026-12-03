@@ -86,7 +86,9 @@ const Calendar = withElement(
       pageBy: String as PropType<"month" | "page">,
       locale: String,
       weekStartsOn: Number,
-      weekdayFormat: String as PropType<"narrow" | "short" | "long">,
+      weekdayFormat: String as PropType<
+        "narrow" | "short" | "long" | "two-letter"
+      >,
       monthFormat: String as PropType<"narrow" | "short" | "long">,
       fixedWeeks: optionalBoolean,
       showOutsideDays: optionalBoolean,

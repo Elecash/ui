@@ -277,6 +277,28 @@ describe("names and labels", () => {
     ])
   })
 
+  test("two-letter weekday names fall back to short ones where they'd repeat", () => {
+    expect(weekdayNames("en-US", "two-letter")).toEqual([
+      "Su",
+      "Mo",
+      "Tu",
+      "We",
+      "Th",
+      "Fr",
+      "Sa",
+    ])
+    expect(weekdayNames("de-DE", "two-letter", 1)[0]).toBe("Mo")
+    expect(weekdayNames("ar", "two-letter")).toEqual(weekdayNames("ar"))
+  })
+
+  test("two-letter weekday names cut between whole characters", () => {
+    const short = weekdayNames("ml")
+    weekdayNames("ml", "two-letter").forEach((name, day) => {
+      expect(short[day].startsWith(name)).toBe(true)
+      expect(name).not.toMatch(/\u0d4d$/)
+    })
+  })
+
   test("today is the date in the time zone asked for", () => {
     vi.useFakeTimers()
     vi.setSystemTime(Date.UTC(2026, 9, 16, 23, 30))

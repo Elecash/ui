@@ -184,10 +184,11 @@ type CalendarOptions = {
   /** The first day of the week, 0 for Sunday. Defaults to the locale's. */
   weekStartsOn?: number
   /**
-   * How weekday headers are written.
+   * How weekday headers are written: "S", "Sun", "Sunday", or "Su" with `two-letter`. Where two
+   * letters would repeat, like when every short name starts the same, `two-letter` shows the short names.
    * @defaultValue "short"
    */
-  weekdayFormat?: "narrow" | "short" | "long"
+  weekdayFormat?: "narrow" | "short" | "long" | "two-letter"
   /**
    * How month names are written, in the heading and the month select.
    * @defaultValue "long"

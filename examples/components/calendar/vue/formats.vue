@@ -18,7 +18,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@lucide/vue"
     :months="2"
     page-by="page"
     default-value="2026-10-16"
-    weekday-format="narrow"
+    weekday-format="two-letter"
     month-format="short"
   >
     <div data-slot="row">

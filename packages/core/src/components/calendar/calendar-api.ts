@@ -84,7 +84,7 @@ type CalendarModelState = {
   pageBy: "month" | "page"
   locale: string | null
   weekStartsOn: number | null
-  weekdayFormat: "narrow" | "short" | "long"
+  weekdayFormat: "narrow" | "short" | "long" | "two-letter"
   monthFormat: "narrow" | "short" | "long"
   fixedWeeks: boolean
   showOutsideDays: boolean

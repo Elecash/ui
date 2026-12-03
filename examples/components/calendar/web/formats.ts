@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, createElement } from "lucide"
 
 function mount(root: HTMLElement) {
   root.innerHTML = `
-    <ui-calendar months="2" page-by="page" default-value="2026-10-16" weekday-format="narrow" month-format="short">
+    <ui-calendar months="2" page-by="page" default-value="2026-10-16" weekday-format="two-letter" month-format="short">
       <div data-slot="row">
         <ui-calendar-previous>
           <button data-variant="ghost">
