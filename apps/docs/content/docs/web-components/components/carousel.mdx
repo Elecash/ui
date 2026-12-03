@@ -164,7 +164,7 @@ the page in `event.detail.value`. Start work there that would stutter the motion
 ## Controlled
 
 The element owns its page, from 1. The `page` property reads it, and setting it goes there. Listen for
-`pagechange`, with the new page in `event.detail.value`. `api.getPageCount()` is null until the slides are measured.
+`pagechange`, with the new page in `event.detail.value`. `api.getPageCount()` is null until the slides are measured, and `api.canPrevious()` and `api.canNext()` say whether there's a page to go to.
 
 Every change carries a [reason](#reasons): `next-press` and `previous-press` for the parts, `item-press` for an indicator or a slide peeking in, `list-navigation` for arrow keys, `swipe` for a finger or a mouse drag, `scroll` for a wheel or trackpad, `timeout` for rotation and `imperative` from a [controller](#controller). Call `event.preventDefault()` to stay on the page: a swipe or drag springs back.
 
@@ -179,6 +179,8 @@ The element's `api` property is its [controller](#controller). Previous, Next, t
 play toggle work anywhere on the page with `for="<carousel id>"`, like in a section header.
 
 `drag="false"` turns off swiping and dragging, so only the parts, keys and controllers move it.
+
+`api.subscribe(listener)` calls `listener` whenever the carousel changes, so the page, the page count and whether there's a page either way can show anywhere.
 
 <ComponentExample
   name="carousel/controller"

@@ -9,6 +9,10 @@ import {
 import { keep, release, unwatched } from "../src/foundation/kernel/keep"
 import { definePrimitive } from "../src/foundation/kernel/primitive"
 import { createTabsController, tabs } from "../src/components/tabs/tabs"
+import {
+  carousel,
+  createCarouselController,
+} from "../src/components/carousel/carousel"
 
 test("a controller swapped for another detaches, and the new one attaches", () => {
   const first = createTabsController()
@@ -152,4 +156,24 @@ test("a controller that isn't attached is never taken for a promise, a ref or a 
   expect(controller.$$typeof).toBeUndefined()
   expect(controller.constructor).toBeUndefined()
   expect(await Promise.resolve(controller)).toBe(controller)
+})
+
+test("a controller's subscribers hear its instance attach, change and leave, and the next one too", () => {
+  const controller = createCarouselController()
+  const listener = vi.fn()
+  const stop = controller.subscribe(listener)
+  const first = carousel({ id: "first", controller })
+  expect(listener).toHaveBeenCalledTimes(1)
+  controller.next()
+  expect(listener).toHaveBeenCalledTimes(2)
+  expect(controller.canPrevious()).toBe(true)
+  first.destroy()
+  expect(listener).toHaveBeenCalledTimes(3)
+  expect(controller.canPrevious()).toBeUndefined()
+  const second = carousel({ id: "second", controller })
+  second.api.next()
+  expect(listener).toHaveBeenCalledTimes(5)
+  stop()
+  second.api.next()
+  expect(listener).toHaveBeenCalledTimes(5)
 })

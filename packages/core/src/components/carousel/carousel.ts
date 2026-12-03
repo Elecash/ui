@@ -88,6 +88,11 @@ function createCarouselController() {
     canNext: () => boolean
     /** Whether there's a previous page, always with `loop`. */
     canPrevious: () => boolean
+    /**
+     * Calls `listener` whenever the carousel's state changes, and when a carousel attaches or
+     * leaves, so a framework can read the methods above as state. Returns a function that stops it.
+     */
+    subscribe: (listener: () => void) => () => void
     /** How far the slides have scrolled, from 0 at the first page to 1 at the last, or round the loop. Also `--carousel-progress` on the root. */
     getProgress: () => number
     /** Whether it rotates on its own. */
@@ -233,6 +238,10 @@ type CarouselState = {
   playing: boolean
   /** Which way the slides scroll. */
   orientation: CarouselOrientation
+  /** Whether there's a previous page, always with `loop`. */
+  canPrevious: boolean
+  /** Whether there's a next page, always with `loop`. */
+  canNext: boolean
 }
 /**
  * The state the `viewport` slot of `carousel` hands `render` functions and
@@ -444,11 +453,13 @@ const carouselPrimitive = /* @__PURE__ */ definePrimitive({
     root: slot<{}, CarouselState>({
       role: (state) => (state.disabled ? undefined : "region"),
       roles: ["region"],
-      state: (state) => ({
+      state: (state, { api }) => ({
         page: state.page,
         pageCount: state.pageCount,
         playing: state.playing,
         orientation: state.orientation,
+        canPrevious: api.internal.canStep(-1),
+        canNext: api.internal.canStep(1),
       }),
       attrs: (state) => ({
         "aria-roledescription": state.disabled ? undefined : "carousel",

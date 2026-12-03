@@ -177,7 +177,7 @@ Start work there that would stutter the motion, like loading the next slides' im
 
 ## Controlled
 
-Bind `page` with `[(page)]` to control the page, from 1. The root's `state()` has `pageCount`, null until the slides are measured.
+Bind `page` with `[(page)]` to control the page, from 1. The root's `state()` has `pageCount`, null until the slides are measured, and `canPrevious` and `canNext`, which say whether there's a page to go to.
 
 Every change carries a [reason](#reasons): `next-press` and `previous-press` for the parts, `item-press` for an indicator or a slide peeking in, `list-navigation` for arrow keys, `swipe` for a finger or a mouse drag, `scroll` for a wheel or trackpad, `timeout` for rotation and `imperative` from a [controller](#controller). Call `$event.cancel()` to stay on the page: a swipe or drag springs back. A controlled page that doesn't change scrolls back too.
 
@@ -193,6 +193,16 @@ as `controller` to the carousel, and to `uiCarouselPrevious`, `uiCarouselNext`, 
 `uiCarouselPlayToggle` placed outside it, like in a section header.
 
 `[drag]="false"` turns off swiping and dragging, so only the parts, keys and controllers move it.
+
+The controller's `subscribe(listener)` calls `listener` whenever the carousel changes, and when it attaches or leaves, so the page, the page count and whether there's a page either way can show anywhere.
+
+```ts
+readonly page = signal(1)
+
+constructor() {
+  inject(DestroyRef).onDestroy(this.carousel.subscribe(() => this.page.set(this.carousel.getPage() ?? 1)))
+}
+```
 
 <ComponentExample
   name="carousel/controller"

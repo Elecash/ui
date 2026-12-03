@@ -92,6 +92,29 @@ function createController<Api extends object>() {
   }
   const isMember = (key: PropertyKey) =>
     key !== "internal" && !!current && Object.hasOwn(current, key)
+
+  // Listeners stay with the controller, so one added before an instance
+  // attaches hears it attach, and keeps hearing whichever instance has it.
+  const listeners = new Map<() => void, (() => void) | undefined>()
+  const listen = (listener: () => void) =>
+    (
+      current as { subscribe?: (listener: () => void) => () => void }
+    )?.subscribe?.(listener)
+  const relisten = () =>
+    listeners.forEach((stop, listener) => {
+      stop?.()
+      listeners.set(listener, listen(listener))
+      listener()
+    })
+  function subscribe(listener: () => void) {
+    if (!listeners.has(listener)) {
+      listeners.set(listener, listen(listener))
+    }
+    return () => {
+      listeners.get(listener)?.()
+      listeners.delete(listener)
+    }
+  }
   // A target without a prototype, so Svelte's `$state` keeps the controller
   // instead of wrapping it in a proxy that asks `has` before anything attaches.
   return new Proxy(Object.create(null) as Api, {
@@ -102,6 +125,7 @@ function createController<Api extends object>() {
           if (dev) {
             hasAttached = true
           }
+          relisten()
         }
       }
       if (key === attached) {
@@ -111,8 +135,12 @@ function createController<Api extends object>() {
         return (api: Api) => {
           if (current === api) {
             current = undefined
+            relisten()
           }
         }
+      }
+      if (key === "subscribe") {
+        return subscribe
       }
       return valueOf(key)
     },

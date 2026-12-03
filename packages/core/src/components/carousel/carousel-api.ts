@@ -818,6 +818,7 @@ function carouselApiBody(
     next: (options?: CarouselPageOptions) => step(1, options),
     canNext: () => canStep(1),
     canPrevious: () => canStep(-1),
+    subscribe: store.subscribe,
     getProgress: progress,
     previous: (options?: CarouselPageOptions) => step(-1, options),
     isPlaying: () => store.get().playing,

@@ -18,7 +18,7 @@ import {
   createCarouselController,
 } from "../src/components/carousel/carousel"
 import { attachController } from "../src/foundation/kernel/controller"
-import { attrs } from "../src/foundation/kernel/part"
+import { attrs, partState } from "../src/foundation/kernel/part"
 
 // Slides `size` px wide with `gap` px between them, from 0.
 function row(count: number, size: number, gap = 0): CarouselSlideBox[] {
@@ -384,6 +384,18 @@ describe("server render", () => {
     ).toMatchObject({
       "aria-selected": "true",
       tabindex: "0",
+    })
+  })
+
+  test("the root's state says whether there's a previous and a next page", () => {
+    const instance = carousel({ id: "c" })
+    expect(partState(instance.part("root"))).toMatchObject({
+      canPrevious: false,
+      canNext: true,
+    })
+    instance.api.next()
+    expect(partState(instance.part("root"))).toMatchObject({
+      canPrevious: true,
     })
   })
 
