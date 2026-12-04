@@ -560,13 +560,15 @@ function navigationMenuApiBody(
     }
   }
 
+  const openContent = () => {
+    const { value } = store.get()
+    return value === null ? undefined : element("content", value)
+  }
+
   // The viewport takes the open content's size.
   const viewportSize = createViewportSize({
     viewport: () => element("viewport"),
-    content: () =>
-      store.get().value === null
-        ? undefined
-        : element("content", store.get().value!),
+    content: openContent,
   })
   const writeViewportSize = viewportSize.write
   context.onDestroy(viewportSize.disconnect)
@@ -628,14 +630,24 @@ function navigationMenuApiBody(
     return true
   }
 
-  // The first content to render shows the viewport. Measured at once, it's
-  // placed for its real size before the browser paints it.
-  function showViewport(content: HTMLElement) {
+  // The first content to render shows the viewport. Frameworks that bind
+  // parents first bind the parts inside it later in the task, so the open
+  // content is measured and placed a microtask later, still before paint.
+  function showViewport() {
     if (!attachViewport()) {
       return
     }
-    viewportSize.measure(content)
-    surfaces.get(null)!.place()
+    queueMicrotask(() => {
+      const content = openContent()
+      if (
+        viewportPopup?.unbind &&
+        content &&
+        viewportPopup.el.contains(content)
+      ) {
+        viewportSize.measure(content)
+        surfaces.get(null)!.place()
+      }
+    })
   }
 
   function detachViewport() {
@@ -665,10 +677,9 @@ function navigationMenuApiBody(
     // Last: contents may move in and bind right away, and show the viewport.
     store.set({ viewport: true })
     // Bound again, like into a new container, around content still showing in it.
-    const { value } = store.get()
-    const shown = value === null ? undefined : element("content", value)
+    const shown = openContent()
     if (shown && el.contains(shown)) {
-      showViewport(shown)
+      showViewport()
     }
     // Listened to on the element itself, not through the framework: React
     // routes events from portaled contents through its own tree, where the
@@ -775,7 +786,7 @@ function navigationMenuApiBody(
   // another item takes over, while the viewport stays.
   function bindInViewport(el: HTMLElement, key: string) {
     const stopObserving = viewportSize.observe(el)
-    showViewport(el)
+    showViewport()
     let leaving = false
     let stopAnimation = animateIn(el)
     const unsubscribe = store.subscribe(() => {
