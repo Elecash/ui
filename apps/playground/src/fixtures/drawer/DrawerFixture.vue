@@ -22,6 +22,7 @@ import {
 import { onMounted, ref } from "vue"
 
 const controller = createDrawerController()
+const nestedController = createDrawerController()
 // The specs' hooks live on the window, which the server doesn't have.
 onMounted(() => exposeDrawerFixture(controller))
 
@@ -77,11 +78,17 @@ const more = ref(false)
         </div>
         <Drawer
           v-if="parts.nested"
+          :controller="nestedController"
           @open-change="
             (open, details) => recordDrawer(`nested:${open}:${details.reason}`)
           "
         >
-          <DrawerTrigger>{{ drawerFixture.nested.trigger }}</DrawerTrigger>
+          <DrawerTrigger v-if="parts.nestedTrigger">{{
+            drawerFixture.nested.trigger
+          }}</DrawerTrigger>
+          <button v-else @click="nestedController.open()">
+            {{ drawerFixture.nested.trigger }}
+          </button>
           <DrawerBackdrop v-if="parts.backdrop" class="drawer-backdrop" />
           <DrawerContent class="drawer">
             <DrawerTitle class="title">{{

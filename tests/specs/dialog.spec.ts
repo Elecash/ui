@@ -909,10 +909,8 @@ for (const [name, options] of [
     )
     await open("dialog", { open: "", "nested-open": "", ...options })
     await expect(nestedDialog(page)).toBeVisible()
-    if (!("nested-untriggered" in options)) {
-      await expect(dialog(page)).toHaveAttribute("data-nested-open", "")
-      await expect(nestedDialog(page)).toHaveAttribute("data-nested", "")
-    }
+    await expect(dialog(page)).toHaveAttribute("data-nested-open", "")
+    await expect(nestedDialog(page)).toHaveAttribute("data-nested", "")
     await expect(page.getByRole("button", { name: "Done" })).toBeFocused()
     const box = (await nestedDialog(page).boundingBox())!
     const onTop = await page.evaluate(

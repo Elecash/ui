@@ -22,6 +22,7 @@ import {
 } from "tests/fixtures/drawer.ts"
 
 const controller = createDrawerController()
+const nestedController = createDrawerController()
 
 function Fixture() {
   // Read here, not at module level, so the server reads each request's URL,
@@ -91,11 +92,21 @@ function Fixture() {
           </div>
           <Show when={parts.nested}>
             <Drawer
+              controller={nestedController}
               onOpenChange={(open, details) =>
                 recordDrawer(`nested:${open}:${details.reason}`)
               }
             >
-              <DrawerTrigger>{drawerFixture.nested.trigger}</DrawerTrigger>
+              <Show
+                when={parts.nestedTrigger}
+                fallback={
+                  <button onClick={() => nestedController.open()}>
+                    {drawerFixture.nested.trigger}
+                  </button>
+                }
+              >
+                <DrawerTrigger>{drawerFixture.nested.trigger}</DrawerTrigger>
+              </Show>
               <Show when={parts.backdrop}>
                 <DrawerBackdrop class="drawer-backdrop" />
               </Show>

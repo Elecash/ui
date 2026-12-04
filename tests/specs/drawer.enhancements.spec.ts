@@ -151,28 +151,36 @@ test.describe("state attributes", { tag: "@enhancement" }, () => {
     await expect(drawerDialog(page)).not.toHaveAttribute("data-dragging", "")
   })
 
-  test("a drawer opened from inside another marks both, and the one beneath reads its depth from --drawer-stack", async ({
-    page,
-    open,
-  }) => {
-    await open("drawer", { nested: "" })
-    await openDrawer(page)
-    await page.getByRole("button", { name: "More options" }).click()
-    await waitForRest(page, "More options")
-    await expect(drawerDialog(page, "More options")).toHaveAttribute(
-      "data-nested",
-      ""
-    )
-    await expect(drawerDialog(page)).toHaveAttribute("data-nested-open", "")
-    expect(
-      await drawerDialog(page).evaluate((el) =>
-        getComputedStyle(el).getPropertyValue("--drawer-stack")
+  for (const [name, options] of [
+    ["", {}],
+    [", without a trigger,", { "nested-untriggered": "" }],
+  ] as const) {
+    test(`a drawer opened from inside another${name} marks both, and the one beneath reads its depth from --drawer-stack`, async ({
+      page,
+      open,
+    }) => {
+      await open("drawer", { nested: "", ...options })
+      await openDrawer(page)
+      await page.getByRole("button", { name: "More options" }).click()
+      await waitForRest(page, "More options")
+      await expect(drawerDialog(page, "More options")).toHaveAttribute(
+        "data-nested",
+        ""
       )
-    ).toBe("1")
-    await page.keyboard.press("Escape")
-    await expect(drawerDialog(page, "More options")).toBeHidden()
-    await expect(drawerDialog(page)).not.toHaveAttribute("data-nested-open", "")
-  })
+      await expect(drawerDialog(page)).toHaveAttribute("data-nested-open", "")
+      expect(
+        await drawerDialog(page).evaluate((el) =>
+          getComputedStyle(el).getPropertyValue("--drawer-stack")
+        )
+      ).toBe("1")
+      await page.keyboard.press("Escape")
+      await expect(drawerDialog(page, "More options")).toBeHidden()
+      await expect(drawerDialog(page)).not.toHaveAttribute(
+        "data-nested-open",
+        ""
+      )
+    })
+  }
 })
 
 test.describe("physics", { tag: "@enhancement" }, () => {

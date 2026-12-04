@@ -93,11 +93,18 @@ import { mountAngular, state } from "../../angular-mount"
           @if (parts.nested) {
             <ng-container
               uiDrawer
+              [controller]="nestedController"
               (beforeOpenChange)="
                 record('nested:' + $event.value, $event.reason)
               "
             >
-              <button uiDrawerTrigger>{{ f.nested.trigger }}</button>
+              @if (parts.nestedTrigger) {
+                <button uiDrawerTrigger>{{ f.nested.trigger }}</button>
+              } @else {
+                <button (click)="nestedController.open()">
+                  {{ f.nested.trigger }}
+                </button>
+              }
               @if (parts.backdrop) {
                 <div *uiDrawerBackdrop class="drawer-backdrop"></div>
               }
@@ -138,6 +145,7 @@ import { mountAngular, state } from "../../angular-mount"
 class Fixture {
   readonly f = drawerFixture
   readonly controller = createDrawerController()
+  readonly nestedController = createDrawerController()
   readonly options: {
     defaultOpen?: boolean
     snapPoints?: number[]

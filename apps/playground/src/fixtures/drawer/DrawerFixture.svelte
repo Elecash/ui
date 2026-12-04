@@ -21,6 +21,7 @@
   } from "tests/fixtures/drawer.ts"
 
   const controller = createDrawerController()
+  const nestedController = createDrawerController()
   // The specs' hooks live on the window, which the server doesn't have.
   if (typeof window !== "undefined") {
     exposeDrawerFixture(controller)
@@ -78,10 +79,17 @@
       </div>
       {#if parts.nested}
         <Drawer
+          controller={nestedController}
           onOpenChange={(open, details) =>
             recordDrawer(`nested:${open}:${details.reason}`)}
         >
-          <DrawerTrigger>{drawerFixture.nested.trigger}</DrawerTrigger>
+          {#if parts.nestedTrigger}
+            <DrawerTrigger>{drawerFixture.nested.trigger}</DrawerTrigger>
+          {:else}
+            <button onclick={() => nestedController.open()}
+              >{drawerFixture.nested.trigger}</button
+            >
+          {/if}
           {#if parts.backdrop}<DrawerBackdrop class="drawer-backdrop" />{/if}
           <DrawerContent class="drawer">
             <DrawerTitle class="title">{drawerFixture.nested.title}</DrawerTitle

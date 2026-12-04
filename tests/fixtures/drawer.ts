@@ -89,6 +89,8 @@ function drawerParts() {
     scroll: params.has("scroll"),
     field: params.has("field"),
     nested: params.has("nested"),
+    // ?nested-untriggered opens the nested drawer from a plain button, through a controller.
+    nestedTrigger: !params.has("nested-untriggered"),
     grow: params.has("grow"),
     outlet: params.has("outlet"),
     shortcut: params.has("shortcut"),

@@ -14,7 +14,7 @@ const backdrop = parts.backdrop
 
 const nested = `
   <ui-drawer id="nested">
-    <ui-drawer-trigger><button>${drawerFixture.nested.trigger}</button></ui-drawer-trigger>
+    ${parts.nestedTrigger ? `<ui-drawer-trigger><button>${drawerFixture.nested.trigger}</button></ui-drawer-trigger>` : `<button id="more">${drawerFixture.nested.trigger}</button>`}
     ${backdrop}
     <ui-drawer-content class="drawer">
       <ui-drawer-title class="title">${drawerFixture.nested.title}</ui-drawer-title>
@@ -107,6 +107,16 @@ async function mount(root: HTMLElement) {
   root
     .querySelector("#controller")!
     .addEventListener("click", () => controller.open())
+  const nestedController = createDrawerController()
+  const nested = root.querySelector<HTMLElement & Record<string, unknown>>(
+    "#nested"
+  )
+  if (nested) {
+    nested.controller = nestedController
+  }
+  root
+    .querySelector("#more")
+    ?.addEventListener("click", () => nestedController.open())
   root.querySelector("#grow")?.addEventListener("click", (event) => {
     const more = document.createElement("p")
     more.className = "more"

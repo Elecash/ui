@@ -158,6 +158,10 @@ function followTree(around: (() => Node | undefined) | undefined) {
           : target.lastChild
       for (let node = first; node; node = node.nextSibling) {
         track(node)
+        // Before any ref: a sheet's content binds before its viewport's ref.
+        if (around) {
+          renderedAt(node, around)
+        }
       }
       if (!isShown) {
         hideLater()

@@ -22,6 +22,7 @@ import {
 } from "tests/fixtures/drawer.ts"
 
 const controller = createDrawerController()
+const nestedController = createDrawerController()
 exposeDrawerFixture(controller)
 
 const parts = drawerParts()
@@ -86,11 +87,18 @@ function Fixture() {
           </div>
           {parts.nested && (
             <Drawer
+              controller={nestedController}
               onOpenChange={(open, details) =>
                 recordDrawer(`nested:${open}:${details.reason}`)
               }
             >
-              <DrawerTrigger>{drawerFixture.nested.trigger}</DrawerTrigger>
+              {parts.nestedTrigger ? (
+                <DrawerTrigger>{drawerFixture.nested.trigger}</DrawerTrigger>
+              ) : (
+                <button onClick={() => nestedController.open()}>
+                  {drawerFixture.nested.trigger}
+                </button>
+              )}
               {parts.backdrop && <DrawerBackdrop className="drawer-backdrop" />}
               <DrawerContent className="drawer">
                 <DrawerTitle className="title">
