@@ -176,7 +176,8 @@ function definePrimitive<
     const base = definition.state(options)
     const initialSynced = definition.sync?.(options)
     const initial = initialSynced ? { ...base, ...initialSynced } : base
-    const store = createStore(initial, definition.live ?? noLive)
+    const live: readonly (keyof State)[] = definition.live ?? noLive
+    const store = createStore(initial, live)
     let destroys: (() => void)[] | undefined
     let optionsListeners:
       | Parameters<PrimitiveContext<Options, State, Slot>["onOptions"]>[0][]
@@ -393,12 +394,16 @@ function definePrimitive<
       part,
       use,
       // The state `next` would make, or undefined when it makes none new, so
-      // a framework can render a controlled value before it commits it.
-      preview(next: Options & { id: string }) {
+      // a framework can render a controlled value before it commits it. For a
+      // render, live keys alone make none: parts hear them once it commits.
+      preview(next: Options & { id: string }, rendering = false) {
         const synced = syncFrom({ ...next, id }, store.get()) as
           Record<string, unknown> | undefined
         const current = store.get() as Record<string, unknown>
         for (const key in synced) {
+          if (rendering && live.includes(key as keyof State)) {
+            continue
+          }
           if (!sameValue(current[key], synced[key])) {
             return { ...current, ...synced } as State
           }

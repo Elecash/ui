@@ -634,7 +634,7 @@ type PrimitiveInstance = {
   part: (slot: any, props?: any, rendering?: boolean) => Part
   /** @internal Switches on a feature, for the parts our components ship. */
   use: (feature: Feature) => void
-  preview: (options: any) => object | undefined
+  preview: (options: any, rendering?: boolean) => object | undefined
   /** @internal Whether it derives state, which `preview` of its first options can hold. */
   derives: boolean
   /**

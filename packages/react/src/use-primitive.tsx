@@ -203,11 +203,12 @@ function usePrimitive<P extends Primitive>(
   const sameInitial = initialOptions.get(instance) === options && !outers
   let next: (OptionsOf<P> & { id: string }) | undefined
   let preview: Preview | undefined
+  let shown: Shown | undefined
   if (!sameInitial) {
     const nextOptions = { ...options, id }
     next = nextOptions
     const base = instance.get()
-    const state = within(outers, () => instance.preview(nextOptions))
+    const state = within(outers, () => instance.preview(nextOptions, true))
     if (state) {
       preview = {
         options: nextOptions,
@@ -216,6 +217,14 @@ function usePrimitive<P extends Primitive>(
         state,
         handed: false,
         pending: new Set(),
+      }
+    } else if (within(outers, () => instance.preview(nextOptions))) {
+      shown = {
+        options: nextOptions,
+        outers,
+        base: undefined,
+        state: undefined,
+        handed: false,
       }
     }
   }
@@ -230,7 +239,7 @@ function usePrimitive<P extends Primitive>(
     ) {
       return
     }
-    handOver(instance, next ?? { ...options, id }, preview, outers)
+    handOver(instance, next ?? { ...options, id }, preview ?? shown, outers)
   })
 
   // Hidden or gone, the instance lets go of what it holds outside itself,
@@ -295,12 +304,18 @@ function usePrimitive<P extends Primitive>(
     return handle
   }, [instance])
 
-  if (!preview) {
-    return stable
+  if (preview) {
+    const previewing = extendHandle(stable, {})
+    previews.set(previewing, preview)
+    return previewing
   }
-  const previewing = extendHandle(stable, {})
-  previews.set(previewing, preview)
-  return previewing
+  if (shown) {
+    const showing = extendHandle(stable, {})
+    showings.set(showing, shown)
+    stables.set(showing, stable)
+    return showing
+  }
+  return stable
 }
 
 // A render's options the instance doesn't have yet, the handles of the
@@ -311,7 +326,7 @@ function usePrimitive<P extends Primitive>(
 type Preview = {
   options: object
   outers: Outer[] | undefined
-  base: object
+  base: object | undefined
   state: object | undefined
   handed: boolean
   pending: Set<object>
@@ -320,6 +335,14 @@ type Preview = {
 // Each previewing handle's preview, kept off the handle so its public type
 // shows only what consumers read.
 const previews = new WeakMap<object, Preview>()
+
+type Shown = Omit<Preview, "pending">
+
+// A render's options that change only live state, on that render's handle
+// until they commit. Parts hear live state once it lands, so only
+// `handle.state` shows them, and scopes share the stable handle.
+const showings = new WeakMap<object, Shown>()
+const stables = new WeakMap<object, object>()
 
 // The preview whose options are being handed over right now. Its pending
 // parts skip the change that makes, since each commits right after and
@@ -333,14 +356,14 @@ let handing: Preview | undefined
 function handOver(
   instance: PrimitiveInstance,
   options: object,
-  preview: Preview | undefined,
+  preview: Preview | Shown | undefined,
   outers: Outer[] | undefined
 ) {
   if (preview) {
     preview.handed = true
   }
   const outer = handing
-  handing = preview
+  handing = preview && "pending" in preview ? preview : undefined
   try {
     within(outers, () => instance.setOptions(options))
   } finally {
@@ -408,6 +431,10 @@ function extendHandle<
   if (preview) {
     previews.set(copy, preview)
   }
+  const shown = showings.get(handle)
+  if (shown) {
+    showings.set(copy, shown)
+  }
   return copy
 }
 
@@ -444,14 +471,15 @@ function slotIn<P extends Primitive, S extends SlotName<P>>(
 function stateIn<I extends PrimitiveInstance>(handle: { instance: I }) {
   const { instance } = handle
   const current = instance.get()
-  const preview = previews.get(handle)
+  const own = previews.get(handle)
+  const preview = own ?? showings.get(handle)
   if (!preview || preview.handed) {
     return current as I["types"]["state"]
   }
   if (preview.base !== current) {
     preview.base = current
     preview.state = within(preview.outers, () =>
-      instance.preview(preview.options)
+      instance.preview(preview.options, preview === own)
     )
   }
   return (preview.state ?? current) as I["types"]["state"]
@@ -1026,7 +1054,8 @@ function HandleScope({
   children?: React.ReactNode
 }) {
   const { context } = scopeOf(handle.primitive)
-  const scope = React.useMemo(() => ({ handle, around: {} }), [handle])
+  const owner = (stables.get(handle) ?? handle) as typeof handle
+  const scope = React.useMemo(() => ({ handle: owner, around: {} }), [owner])
   return <context.Provider value={scope}>{children}</context.Provider>
 }
 
@@ -1071,7 +1100,8 @@ type PartState<P extends Primitive, S extends SlotName<P>> =
 
 const baseScopes = new WeakMap<PrimitiveHandle<Primitive>, Scope>()
 
-function baseScopeOf(owner: PrimitiveHandle<Primitive>) {
+function baseScopeOf(handle: PrimitiveHandle<Primitive>) {
+  const owner = (stables.get(handle) ?? handle) as typeof handle
   let scope = baseScopes.get(owner)
   if (!scope) {
     scope = { handle: owner, around: {} }
@@ -1124,7 +1154,7 @@ function usePart<
   // The parts inside a keyed item take its key as its value, as every adapter's do.
   const provided: Scope = provides.has(slot)
     ? {
-        handle: owner,
+        handle: inside.handle,
         around: {
           ...inside.around,
           [slot]: keyed.has(slot)
