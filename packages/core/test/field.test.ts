@@ -54,10 +54,10 @@ async function bound(options: { invalid?: boolean } = {}) {
     closest: () => null,
   })
   const instance = field({ id: "f", ...options })
-  instance.api.internal.bindRoot(root as unknown as HTMLElement)
+  const unbind = instance.api.internal.bindRoot(root as unknown as HTMLElement)
   // Binding queues a first read of the controls.
   await Promise.resolve()
-  return { instance, control }
+  return { instance, control, unbind }
 }
 
 afterEach(() => {
@@ -319,6 +319,35 @@ test("an error that appears or changes later is announced, one from the first re
     await settle()
     expect(heard).toEqual(["Enter a valid email.", "That email is taken."])
     later.unwatch()
+  } finally {
+    setAnnouncer(undefined)
+  }
+})
+
+// React's StrictMode, and <Activity> or Suspense showing a field again, unbind
+// its parts and bind them again in one go, the error part before the root.
+test("an error that was showing stays quiet when the field binds again, a new one is announced", async () => {
+  const heard: string[] = []
+  setAnnouncer((text) => heard.push(text))
+  try {
+    const { instance, unbind } = await bound({ invalid: true })
+    const first = watchError(instance, "Enter a code.")
+    await settle()
+    unbind()
+    first.unwatch()
+    const again = watchError(instance, "Enter a code.")
+    const unbindAgain = instance.api.internal.bindRoot(
+      root as unknown as HTMLElement
+    )
+    await settle()
+    expect(heard).toEqual([])
+    again.unwatch()
+
+    const later = watchError(instance, "That code has expired.")
+    await settle()
+    expect(heard).toEqual(["That code has expired."])
+    later.unwatch()
+    unbindAgain()
   } finally {
     setAnnouncer(undefined)
   }

@@ -500,6 +500,9 @@ function fieldApiBody(
 
     return () => {
       clearTimeout(quietTimer)
+      // Error parts can bind again before the root, like React's StrictMode or
+      // <Activity> showing the field again, and their errors were showing.
+      quiet = true
       cleanups.forEach((cleanup) => cleanup())
     }
   }
