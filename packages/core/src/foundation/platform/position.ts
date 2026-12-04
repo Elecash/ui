@@ -589,7 +589,9 @@ function position(
       ? { width: arrow.offsetWidth, height: arrow.offsetHeight }
       : undefined
     const surroundings = `${a.x},${a.y},${a.width},${a.height},${viewport.x},${viewport.y},${viewport.width},${viewport.height},${resolved.side},${resolved.align},${resolved.sideOffset},${resolved.alignOffset},${resolved.collisionPadding}`
-    const key = `${surroundings},${offsets.width},${offsets.height},${arrowSize?.width ?? ""},${arrowSize?.height ?? ""},${arrowPadding}`
+    // A popup capped by its room keeps its size while its content grows.
+    const content = `${el.scrollWidth},${el.scrollHeight}`
+    const key = `${surroundings},${offsets.width},${offsets.height},${content},${arrowSize?.width ?? ""},${arrowSize?.height ?? ""},${arrowPadding}`
     // A new arrow element, even one the same size, has no placement of its own yet.
     if (key === last && (!arrow || arrow === arrowWriter?.el)) {
       return false
@@ -624,7 +626,7 @@ function position(
     // Placement works in screen pixels, and the popup's own styles in its
     // CSS pixels, which `zoom` or a scaled containing block make differ.
     const { scale } = box
-    const size = {
+    let size = {
       width: exact.width * scale.x,
       height: exact.height * scale.y,
     }
@@ -640,7 +642,42 @@ function position(
       rtl,
     }
     const anchorBox = { x: a.x, y: a.y, width: a.width, height: a.height }
-    const result = computePlacement(anchorBox, size, viewport, placement)
+    let result = computePlacement(anchorBox, size, viewport, placement)
+    // A popup capped by the room it was given always fits it, so it's measured
+    // with the other side's room. Uncapped, a cap of its own, like `max-height:
+    // min(var(--available-height), 20rem)`, would make it swap sides.
+    const vertical = isVertical(result.side)
+    const length = vertical ? "height" : "width"
+    const room = vertical ? "--available-height" : "--available-width"
+    const given = el.style.getPropertyValue(room)
+    let outgrew = false
+    if (exact[length] >= parseFloat(given) - 1) {
+      const larger = computePlacement(
+        anchorBox,
+        { ...size, [length]: size[length] + 1 },
+        viewport,
+        placement
+      )
+      if (larger.side !== result.side) {
+        const lengthScale = vertical ? scale.y : scale.x
+        el.style.setProperty(
+          room,
+          `${larger.available[length] / lengthScale}px`
+        )
+        const measured = exactSize(style, {
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+        })
+        el.style.setProperty(room, given)
+        const grown = { ...size, [length]: measured[length] * lengthScale }
+        const flipped = computePlacement(anchorBox, grown, viewport, placement)
+        if (flipped.side !== result.side) {
+          size = grown
+          result = flipped
+          outgrew = true
+        }
+      }
+    }
     insideAt = result.inside ? surroundings : ""
     const previous = lastAnchorBox
     lastAnchorBox = anchorBox
@@ -651,11 +688,13 @@ function position(
       // containing block the anchor isn't in, or a shift onto the screen,
       // which Chromium and Firefox work out once and then leave as it scrolls.
       const caughtUp = near(result)
-      // While a page scrolls, they report the popup a frame late.
+      // While a page scrolls, they report the popup a frame late, and one
+      // that outgrew its room flips once the new room is written.
       const behind =
         !caughtUp &&
-        !!previous &&
-        near(computePlacement(previous, size, viewport, placement))
+        (outgrew ||
+          (!!previous &&
+            near(computePlacement(previous, size, viewport, placement))))
       if (!caughtUp && !behind) {
         unanchor()
         if (!settles) {
