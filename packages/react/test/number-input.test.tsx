@@ -6,6 +6,7 @@ import {
   NumberInput,
   NumberInputControl,
   NumberInputGroup,
+  NumberInputIncrement,
 } from "../src/number-input"
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -133,4 +134,34 @@ test("typing the text a form reset replaced reports it again", async () => {
   expect(input.value).toBe("5")
   await type("7")
   expect(changes).toEqual([7, 5, 7])
+})
+
+test("a controlled field commits a key's press on a step button", async () => {
+  const commits: [number | null, string][] = []
+  function Field() {
+    const [value, setValue] = React.useState<number | null>(5)
+    return (
+      <NumberInput
+        value={value}
+        onValueChange={setValue}
+        onValueCommit={(next, details) => commits.push([next, details.reason])}
+      >
+        <NumberInputGroup>
+          <NumberInputControl aria-label="Amount" />
+          <NumberInputIncrement>Increase</NumberInputIncrement>
+        </NumberInputGroup>
+      </NumberInput>
+    )
+  }
+  const container = document.body.appendChild(document.createElement("div"))
+  root = createRoot(container)
+  await React.act(async () => root!.render(<Field />))
+  const increase = container.querySelector("button")!
+  await React.act(async () => {
+    increase.dispatchEvent(
+      new MouseEvent("click", { detail: 0, bubbles: true })
+    )
+  })
+  expect(container.querySelector("input")!.value).toBe("6")
+  expect(commits).toEqual([[6, "increment-press"]])
 })

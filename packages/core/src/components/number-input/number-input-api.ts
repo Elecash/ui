@@ -169,7 +169,11 @@ function stepSize(event: { shiftKey: boolean; altKey: boolean }) {
   return event.shiftKey ? "large" : event.altKey ? "small" : "step"
 }
 
-type Pending = { reason: NumberInputValueChangeReason; event?: Event }
+type Pending = {
+  reason: NumberInputValueChangeReason
+  event?: Event
+  value: number | null
+}
 
 function numberInputApiBody(
   context: PrimitiveContext<NumberInputOptions, State, string>
@@ -223,7 +227,7 @@ function numberInputApiBody(
       if (!pending) {
         startValue = before
       }
-      pending = { reason, event }
+      pending = { reason, event, value }
       // `change` waits for the commit, like a native input's.
       dispatchChange(formElement(), ["input"])
     }
@@ -244,6 +248,16 @@ function numberInputApiBody(
       end && end.constructor === last.event?.constructor ? end : last.event
     commitValue("value", value, { reason: last.reason, event })
     dispatchChange(formElement(), ["change"])
+  }
+
+  // A controlled value arrives after the event that asked for it, so a press
+  // that steps and commits in one event, like a tap, reports what it asked for.
+  function commitPress(end: Event) {
+    const asked =
+      options().value !== undefined && pending?.event === end
+        ? pending.value
+        : undefined
+    commit(end, asked)
   }
 
   // Steps from what's typed, or from 0 when empty, kept within the bounds.
@@ -466,7 +480,7 @@ function numberInputApiBody(
               reason,
               event
             ) && canStep(store.get(), direction),
-          onEnd: ({ event }) => commit(event),
+          onEnd: ({ event }) => commitPress(event),
         })
       },
       // Keyboard and screen reader presses, which carry no pointer.
@@ -480,7 +494,7 @@ function numberInputApiBody(
           direction > 0 ? "increment-press" : "decrement-press",
           event
         )
-        commit(event)
+        commitPress(event)
       },
       scrub(
         event: PointerEvent,
