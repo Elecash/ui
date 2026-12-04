@@ -53,13 +53,43 @@ const Card = defineComponent({
   render: compile(`<section><slot /></section>`),
 })
 
+const Shell = defineComponent({
+  inheritAttrs: false,
+  render: compile(`<slot :props="$attrs" />`),
+})
+
+const IconShell = defineComponent({
+  inheritAttrs: false,
+  render: compile(`<i></i><slot :props="$attrs" />`),
+})
+
+const Exposing = defineComponent({
+  inheritAttrs: false,
+  setup(_, { expose }) {
+    const list = ref<HTMLElement | null>(null)
+    expose({ $el: list })
+    return { list }
+  },
+  render: compile(
+    `<i></i><section><div ref="list" v-bind="$attrs"><slot /></div></section>`
+  ),
+})
+
 async function mountListbox(root: string, close = "</div>", tag = "Listbox") {
   const list = ref<HTMLElement | null>(null)
   const extra = ref(0)
   let mounted: HTMLElement | null = null
   const el = document.body.appendChild(document.createElement("div"))
   app = createApp({
-    components: { Listbox, ListboxItem, ForwardingListbox, Card },
+    components: {
+      Listbox,
+      ListboxItem,
+      ForwardingListbox,
+      Card,
+      Shell,
+      IconShell,
+      Exposing,
+    },
     setup() {
       onMounted(() => (mounted = list.value))
       return { list, extra }
@@ -152,6 +182,28 @@ test("the part binds to its element inside a transition or another component's s
     app = undefined
     document.body.replaceChildren()
   }
+})
+
+test("the part binds to its element in a component whose root is a slot", async () => {
+  for (const shell of ["Shell", "IconShell"]) {
+    const { listbox, options } = await mountListbox(
+      `<${shell} v-bind="props" v-slot="{ props: own }"><div v-bind="own">`,
+      `</div></${shell}>`
+    )
+    expect(listbox).not.toBeNull()
+    expect(document.activeElement).toBe(options()[1])
+    app?.unmount()
+    app = undefined
+    document.body.replaceChildren()
+  }
+})
+
+test("the part binds to the element a component with a fragment root exposes", async () => {
+  const { options } = await mountListbox(
+    '<Exposing v-bind="props">',
+    "</Exposing>"
+  )
+  expect(document.activeElement).toBe(options()[1])
 })
 
 test("an item inside another component's slot follows a new value", async () => {

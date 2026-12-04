@@ -1,4 +1,5 @@
 import {
+  Fragment,
   getCurrentInstance,
   getCurrentScope,
   onActivated,
@@ -6,6 +7,7 @@ import {
   shallowRef,
   watch,
   type ComponentInternalInstance,
+  type ComponentPublicInstance,
   type ShallowRef,
   type SuspenseBoundary,
 } from "vue"
@@ -30,6 +32,42 @@ function useKeptAway() {
 }
 
 type PartRef = (el: HTMLElement | null) => void
+
+// A component whose root is a fragment, like a `<slot>`, has an empty text
+// node for its `$el` unless it exposes one. The part's element is then the
+// one in the fragment that got the part's `data-slot`, or the first one.
+function elementOf(value: unknown) {
+  if (!value || typeof value !== "object" || !("$el" in value)) {
+    return value as HTMLElement | null
+  }
+  const { $el, $ } = value as ComponentPublicInstance
+  if ($el?.nodeType === Node.ELEMENT_NODE) {
+    return $el as HTMLElement
+  }
+  let tree = $.subTree
+  while (tree.component) {
+    tree = tree.component.subTree
+  }
+  if (tree.type !== Fragment) {
+    return $el as HTMLElement | null
+  }
+  const slot = $.vnode.props?.["data-slot"]
+  let first: HTMLElement | null = null
+  for (
+    let node = tree.el;
+    node && node !== tree.anchor;
+    node = node.nextSibling
+  ) {
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      continue
+    }
+    if (node.getAttribute("data-slot") === slot) {
+      return node as HTMLElement
+    }
+    first ??= node as HTMLElement
+  }
+  return first
+}
 
 /**
  * Binds an instance's parts to their elements as Vue hands them over, and
@@ -93,9 +131,7 @@ function useBindings() {
     let mine: HTMLElement | null = null
     wrapped = (value) => {
       // Components hand refs their instance. Parts need the element.
-      const el = (
-        value && typeof value === "object" && "$el" in value ? value.$el : value
-      ) as HTMLElement | null
+      const el = elementOf(value)
       if (!el) {
         const last = mine
         mine = null
