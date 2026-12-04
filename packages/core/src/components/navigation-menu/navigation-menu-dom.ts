@@ -210,10 +210,6 @@ function bindIndicator(
     typeof MutationObserver === "undefined"
       ? undefined
       : new MutationObserver(update)
-  const root = config.root()
-  if (root) {
-    current?.observe(root, { subtree: true, attributeFilter: ["aria-current"] })
-  }
   const unsubscribe = config.onChange(update)
   // Observes what's watched now, like an item added after the first bind.
   let observed = new Set<HTMLElement>()
@@ -238,11 +234,19 @@ function bindIndicator(
       ? undefined
       : new MutationObserver(watch)
   let bound = true
-  // Items bind in the same commit. Measure once they have, unless the
-  // indicator went first, like a React Strict Mode remount.
+  // The root and items bind in the same commit, often after the indicator.
+  // Observe and measure once they have, unless the indicator went first, like
+  // a React Strict Mode remount.
   queueMicrotask(() => {
     if (!bound) {
       return
+    }
+    const root = config.root()
+    if (root) {
+      current?.observe(root, {
+        subtree: true,
+        attributeFilter: ["aria-current"],
+      })
     }
     watch()
     const list = config.watched()[0]
