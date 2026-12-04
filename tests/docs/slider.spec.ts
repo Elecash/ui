@@ -77,6 +77,22 @@ const checks: Record<string, Check> = {
     // End stops four hours before the closing time.
     await moves("Opens", "555", "780", "End")(preview, framework)
   },
+  edge: async (preview, framework) => {
+    const box = async (slot: string) =>
+      (await preview.locator(`[data-slot="${slot}"]`).boundingBox())!
+    const gap = async (side: "start" | "end") => {
+      const [track, thumb] = [
+        await box("slider-track"),
+        await box("slider-thumb"),
+      ]
+      return side === "start"
+        ? thumb.x - track.x
+        : track.x + track.width - (thumb.x + thumb.width)
+    }
+    await expect.poll(() => gap("start")).toBeCloseTo(0, 0)
+    await moves("Brightness", "0", "100", "End")(preview, framework)
+    await expect.poll(() => gap("end")).toBeCloseTo(0, 0)
+  },
   format: async (preview, framework) => {
     await moves("Budget", "40", "41")(preview, framework)
     await expect(thumb(preview, "Budget")).toHaveAttribute(

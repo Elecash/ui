@@ -1005,6 +1005,10 @@ const components: Record<string, Component> = {
       skipSnaps: "CarouselOptions",
       // Shown through `data-paused`, which the page describes for autoplay progress bars.
       paused: "CarouselPlayToggleState",
+      // The same answer as Previous and Next's `disabled`, which the render example reads.
+      // The page describes them with the controlled props.
+      canPrevious: "CarouselState",
+      canNext: "CarouselState",
     },
   },
   "number-input": {

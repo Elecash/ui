@@ -192,7 +192,7 @@ const checks: Record<string, Check> = {
     await expect(preview.locator('[data-slot="calendar-heading"]')).toHaveText(
       /^Oct . Nov 2026$/
     )
-    await expect(preview.getByRole("columnheader").first()).toHaveText("S")
+    await expect(preview.getByRole("columnheader").first()).toHaveText("Su")
   },
   "custom-day": async (preview) => {
     await expect(
