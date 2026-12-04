@@ -270,6 +270,19 @@ test("in range mode, two presses pick a range, previewed in between", async ({
   )
 })
 
+test("in range mode, the preview goes back to the focused day once the pointer leaves the days", async ({
+  page,
+  open,
+}) => {
+  await open("calendar", { mode: "range" })
+  await day(page, "2026-10-16").click()
+  await day(page, "2026-10-19").hover()
+  await expect(day(page, "2026-10-19")).toHaveAttribute("data-preview", "")
+  await page.mouse.move(0, 0)
+  await expect(day(page, "2026-10-17")).not.toHaveAttribute("data-preview")
+  await expect(day(page, "2026-10-16")).toHaveAttribute("data-preview", "")
+})
+
 test("in range mode, keys preview the end and Escape drops the start", async ({
   page,
   open,

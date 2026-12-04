@@ -731,9 +731,10 @@ function calendarApi<
           event.preventDefault()
         }
       },
-      hover(date: ISODate) {
-        if (store.get().anchor !== null) {
-          store.set({ hover: date })
+      hover(date: ISODate | null) {
+        const state = store.get()
+        if (state.anchor !== null) {
+          store.set({ hover: date ?? state.focused })
         }
       },
       bindRoot(el: HTMLElement) {
@@ -870,6 +871,9 @@ function calendarSlots<
       keys: { none: "Focus stays on a day, whose keydown handles them." },
       props: { offset: "number" },
       state: (state, { props }) => gridState(state, props.offset ?? 0),
+      on: {
+        pointerleave: (_event, { api }) => api.internal.hover(null),
+      },
       attrs: (state, { props }) => {
         const month = gridMonth(state, props.offset)
         return {

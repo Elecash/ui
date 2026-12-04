@@ -568,6 +568,23 @@ describe("calendar", () => {
     })
   })
 
+  test("a range previews to the focused day once the pointer leaves the days", async () => {
+    const { day, container } = mount({ mode: "range" })
+    await tick()
+    day("2026-10-16").click()
+    day("2026-10-19").dispatchEvent(new PointerEvent("pointerenter"))
+    await tick()
+    expect(day("2026-10-19").hasAttribute("data-preview")).toBe(true)
+    container
+      .querySelector("table")!
+      .dispatchEvent(new PointerEvent("pointerleave"))
+    await tick()
+    const previewed = [...container.querySelectorAll("[data-preview]")]
+    expect(previewed.map((cell) => cell.getAttribute("data-value"))).toEqual([
+      "2026-10-16",
+    ])
+  })
+
   test("a range keeps to minDays, maxDays and unavailable dates, keeping its start through an end they refuse", () => {
     const { day, instance } = mount({
       mode: "range",
