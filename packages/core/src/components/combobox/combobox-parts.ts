@@ -53,6 +53,7 @@ import { takeTypedText } from "../../foundation/forms/form"
 import { bindFieldName } from "../../foundation/lists/field-name"
 import {
   inputState,
+  leaveField,
   listContentPart,
   listId,
   listPart,
@@ -258,28 +259,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
       // Browsers differ on whether an `input` follows the end of a composition.
       compositionend: (event, { api }) => api.internal.onCompositionEnd(event),
       keydown: (event, { api }) => api.internal.onInputKeyDown(event),
-      focusout(event, { api, store }) {
-        const next = event.relatedTarget as Node | null
-        if (!store.get().open) {
-          return
-        }
-        // A sheet stays open when the keyboard goes away, with what was typed.
-        if (!next && store.get().presentation === "sheet") {
-          return
-        }
-        if (
-          next &&
-          (api.internal.ownsElement(next) ||
-            api.internal.popup.element()?.contains(next))
-        ) {
-          return
-        }
-        // Focus leaving the page, like to another window, is the layer's to decide.
-        if (!next && !document.hasFocus()) {
-          return
-        }
-        api.internal.hide({ reason: "focus-out", event })
-      },
+      focusout: leaveField,
     },
     press({ api, el, store }, event) {
       if (store.get().open || (el && labelClicked.has(el))) {

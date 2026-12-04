@@ -39,6 +39,7 @@ import { listKeyDown } from "../../foundation/lists/listbox-keyboard"
 import { opensIntoList } from "../../foundation/lists/listbox-search"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
 import { on } from "../../foundation/kernel/events"
+import { createTouchPress } from "../../foundation/focus/press-keeps-focus"
 import {
   composingInput,
   endComposition,
@@ -142,6 +143,8 @@ function autocompleteApiBody(
 
   const inputElement = () => element("input") as HTMLInputElement | undefined
   const contentElement = () => popup.element() ?? element("content")
+  const touchPress = createTouchPress()
+  context.onDestroy(touchPress.cancel)
   const editable = () => {
     const state = store.get()
     return !isDisabled(state) && !state.readOnly
@@ -555,6 +558,7 @@ function autocompleteApiBody(
       inputElement,
       anchorElement: inputElement,
       contentElement,
+      touchPress,
       arrowElement: () => element("arrow"),
       text: (state: AutocompleteState) => state.value,
       itemProps: (key: string) =>

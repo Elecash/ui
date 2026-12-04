@@ -82,6 +82,7 @@ export { bindFieldName, type FieldName, listName } from "./field-name"
 export {
   bindListContent,
   inputState,
+  leaveField,
   listContentPart,
   listId,
   listPart,

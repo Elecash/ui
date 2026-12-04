@@ -6,7 +6,7 @@ import { type AsyncOptionsStatus } from "./async-options"
 import { type FieldName, listName } from "./field-name"
 import { isDisabled, listStepKeys } from "./listbox-parts"
 import { flagWhileBound } from "../kernel/bound-keys"
-import { pressKeepsFocus } from "../focus/press-keeps-focus"
+import { pressKeepsFocus, type TouchPress } from "../focus/press-keeps-focus"
 import {
   type Anchor,
   type PortalProps,
@@ -16,6 +16,7 @@ import { popupContentAttrs } from "../popups/popup"
 import { registerPopupElement } from "../popups/popup-elements"
 import { contentAnchor, placementOptions } from "../popups/popup-features"
 import { type SheetConfig, sheetSnapPoints } from "../popups/presentation"
+import { on } from "../kernel/events"
 import { onProps } from "../kernel/part"
 import type {
   BaseSlotProps,
@@ -58,6 +59,7 @@ type ListPopupApi = {
     // What the list is placed against without an `anchor` prop.
     anchorElement: () => Anchor | undefined
     onListKeyDown: (event: KeyboardEvent) => void
+    touchPress: TouchPress
   }
 }
 
@@ -121,13 +123,21 @@ function listContentPart<
       ...pressKeepsFocus,
       keydown: (event, { api }) => api.internal.onListKeyDown(event),
     },
-    bind: (el, part) =>
-      bindListContent(el, part.key, part.store, part.api.internal, {
+    bind(el, part) {
+      const { internal } = part.api
+      const unbind = bindListContent(el, part.key, part.store, internal, {
         part,
-        anchor: part.api.internal.anchorElement,
+        anchor: internal.anchorElement,
         // A sheet opens at half the screen at most, and grows for the keyboard.
         snapPoints: sheetSnapPoints,
-      }),
+      })
+      // Items cancel their pointerdown, and slot handlers skip a canceled event.
+      const unlisten = on(el, "pointerdown", internal.touchPress.start)
+      return () => {
+        unbind()
+        unlisten()
+      }
+    },
   } satisfies SlotDefinition<State, Api, ListContentProps & BaseSlotProps, {}> &
     RoleFields<State, Api, ListContentProps & BaseSlotProps>
 }
@@ -182,6 +192,51 @@ function bindListContent(
   }
 }
 
+function leaveField(
+  event: FocusEvent,
+  {
+    api,
+    store,
+  }: {
+    api: {
+      internal: {
+        ownsElement: (target: Node) => boolean
+        contentElement: () => HTMLElement | undefined
+        touchPress: TouchPress
+        hide: (details: { reason: "focus-out"; event: Event }) => void
+      }
+    }
+    store: Store<Pick<ListPopupState, "open" | "presentation">>
+  }
+) {
+  const { internal } = api
+  const inside = (target: Node | null) =>
+    !!target &&
+    (internal.ownsElement(target) ||
+      !!internal.contentElement()?.contains(target))
+  const leave = () => internal.hide({ reason: "focus-out", event })
+  const next = event.relatedTarget as Node | null
+  if (!store.get().open || inside(next)) {
+    return
+  }
+  if (next) {
+    return leave()
+  }
+  // A sheet stays open when the keyboard goes away, with what was typed.
+  // Focus leaving the page, like to another window, is the layer's to decide.
+  if (store.get().presentation === "sheet" || !document.hasFocus()) {
+    return
+  }
+  const held = internal.touchPress.hold(() => {
+    if (store.get().open && !inside(document.activeElement)) {
+      leave()
+    }
+  })
+  if (!held) {
+    leave()
+  }
+}
+
 // The listbox inside the content, when the content holds more than the list.
 function listPart<State extends ListPopupState, Api>() {
   return {
@@ -200,4 +255,11 @@ function listPart<State extends ListPopupState, Api>() {
     RoleFields<State, Api, BaseSlotProps>
 }
 
-export { bindListContent, inputState, listContentPart, listId, listPart }
+export {
+  bindListContent,
+  inputState,
+  leaveField,
+  listContentPart,
+  listId,
+  listPart,
+}
