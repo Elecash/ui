@@ -502,6 +502,20 @@ describe("trackKeyboard", () => {
     expect(region.style.getPropertyValue("--keyboard-inset")).toBe("0px")
     stops[1]()
   })
+
+  test("writes the visual viewport's width and top on a pinch-zoomed page until the cleanup", () => {
+    const { move } = phone()
+    const el = document.createElement("div")
+    const stop = trackKeyboard(el)
+    move({ width: 200, height: 400, offsetTop: 300, scale: 2 })
+    const read = () =>
+      ["width", "height", "top"].map((name) =>
+        el.style.getPropertyValue(`--visual-viewport-${name}`)
+      )
+    expect(read()).toEqual(["200px", "400px", "300px"])
+    stop()
+    expect(read()).toEqual(["", "", ""])
+  })
 })
 
 describe("trackKeyboard after an early read", () => {
