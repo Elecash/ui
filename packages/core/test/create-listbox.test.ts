@@ -79,7 +79,11 @@ const picker = definePrimitive({
         ...part.api.listbox.attrs(state, part),
         "aria-selected": String(state.chosen === part.key),
       }),
-      on: { keydown: (event, { api }) => api.listbox.keydown(event) },
+      on: {
+        keydown: (event, { api }) => api.listbox.keydown(event),
+        pointermove: (event, { key, api }) =>
+          api.listbox.highlight(key, { event }),
+      },
       bind: (el, part) => part.api.listbox.bind(el, part),
     }),
   }),
@@ -96,6 +100,7 @@ const apiOf = (instance: PrimitiveInstance) => instance.api as PickerApi
 const cleanups: (() => void)[] = []
 afterEach(() => {
   cleanups.splice(0).forEach((cleanup) => cleanup())
+  vi.unstubAllGlobals()
   document.body.replaceChildren()
 })
 
@@ -180,6 +185,26 @@ function render(
     highlighted,
     shown,
   }
+}
+
+const trees = ["ash", "birch", "cedar", "elm", "fir"].map((value) => ({
+  value,
+}))
+
+// Lays out 30px options in a 100px list, since jsdom has no layout.
+function scrollable(list: HTMLElement, options: HTMLElement[]) {
+  Object.defineProperties(list, {
+    scrollTop: { value: 0, writable: true },
+    clientHeight: { value: 100 },
+    scrollHeight: { value: options.length * 30 },
+  })
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100)
+  options.forEach((option, index) => {
+    Object.defineProperty(option, "offsetHeight", { value: 30 })
+    option.getBoundingClientRect = () =>
+      new DOMRect(0, index * 30 - list.scrollTop, 100, 30)
+  })
+  vi.stubGlobal("getComputedStyle", () => ({ overflowY: "auto" }))
 }
 
 const fruits = [
@@ -402,5 +427,28 @@ describe("createListbox", () => {
     type("an")
     await tick()
     expect(document.activeElement).toBe(list)
+  })
+
+  test("a pointer highlight leaves the list where it's scrolled", async () => {
+    const { list, options, highlighted } = render({ focus: "virtual" }, trees)
+    await tick()
+    scrollable(list, options)
+    options[3].dispatchEvent(new MouseEvent("pointermove", { bubbles: true }))
+    expect(highlighted()).toBe("elm")
+    expect(list.scrollTop).toBe(0)
+  })
+
+  test("the keys and typing scroll the highlighted option into view", async () => {
+    const { list, options, press } = render({}, trees)
+    await tick()
+    scrollable(list, options)
+    options[0].focus()
+    press("End")
+    expect(list.scrollTop).toBe(50)
+    press("Home")
+    expect(list.scrollTop).toBe(0)
+    press("e")
+    expect(document.activeElement).toBe(options[3])
+    expect(list.scrollTop).toBe(20)
   })
 })

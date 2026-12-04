@@ -74,7 +74,7 @@ option: slot<{ value: string }>({
 }),
 ```
 
-[`selects`](../kernel/handle-changes#live-state) lets a move reach only the option it leaves and the one it lands on. `pointermove` highlights the option under the pointer, and `pointerdown` keeps focus in the input when someone clicks an option.
+[`selects`](../kernel/handle-changes#live-state) lets a move reach only the option it leaves and the one it lands on. `pointermove` highlights the option under the pointer, and `pointerdown` keeps focus in the input when someone clicks an option. Given the pointer's `event`, `highlight` leaves the list's scroll where it is, while the keys scroll the highlighted option into view.
 
 ### Connect the Input
 
