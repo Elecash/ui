@@ -868,8 +868,10 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       const rovers = rovingRanks.get(host) ?? []
       rovers.splice(rovers.indexOf(rank), 1)
     }
+    // An element Angular took out keeps what the part wrote, as in other
+    // frameworks: Chrome never collects a detached <img> whose src is removed.
     const el = untracked(element)
-    if (el) {
+    if (el?.isConnected) {
       releaseAttrs(el, channel)
     }
   })
