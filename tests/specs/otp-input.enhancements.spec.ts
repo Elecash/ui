@@ -96,6 +96,22 @@ test("the slot where typing goes is active, and draws a caret while empty @enhan
   await expect(page.locator(".otp-slot[data-active]")).toHaveCount(0)
 })
 
+test("the browser's selection color is hidden over the slots @enhancement", async ({
+  page,
+  open,
+}) => {
+  await open("otp-input")
+  const hidden = () =>
+    input(page).evaluate((el) =>
+      (el.getRootNode() as Document).adoptedStyleSheets.some((sheet) =>
+        Array.from(sheet.cssRules).some((rule) =>
+          rule.cssText.includes("::selection")
+        )
+      )
+    )
+  await expect.poll(hidden).toBe(true)
+})
+
 test("a password manager's badge is pushed past the last slot @enhancement", async ({
   page,
   open,

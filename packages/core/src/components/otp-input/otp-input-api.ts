@@ -516,7 +516,13 @@ function otpInputApiBody(
     } else {
       syncElement()
     }
-    hideNativeHighlights(el.getRootNode())
+    // Vue binds an element before it's in the page, where it has no root yet.
+    const hideHighlights = () => hideNativeHighlights(el.getRootNode())
+    if (el.isConnected) {
+      hideHighlights()
+    } else {
+      queueMicrotask(hideHighlights)
+    }
     const doc = el.ownerDocument
     const cleanups = [
       store.subscribe(syncElement),
