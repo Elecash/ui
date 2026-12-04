@@ -149,7 +149,7 @@ Every overlay uses the popup layer in `popups/popup.ts`. **New overlay component
   - **the top layer**: `popover="manual"` is set in `bind`, never in `attrs`, so content rendered open on the server is visible before hydration. `showPopover()`, the z-index fallback and the StrictMode-safe `hidePopover()`;
   - **positioning** through a getter, so prop changes apply while open. Leave `position` out for sheets or CSS-placed popups;
   - **the dismissal layer**: the parent is `findLayer(trigger)` unless the component passes `parent` (submenus do), so any popup inside any other popup nests, portaled or not;
-  - **the modal triple** `{ consumeOutsidePress, trapFocus, inertAndLock }`. Keep the component's public `modal` union and map it with `modalTriple()`. `inert` comes off when the close starts; the scroll lock stays until unmount, except a sheet's, which comes off with `inert`;
+  - **the modal triple** `{ consumeOutsidePress, trapFocus, inertAndLock }`. Keep the component's public `modal` union and map it with `modalTriple()`. `inert` comes off when the close starts; the scroll lock stays until unmount;
   - **Tab modes**: `"close"` (menus), `"flow"` (computed order, close on focus out), `"trap"`, and `"native"` (the browser's own order, for comboboxes and tooltips). Call `popup.keydown(event)` from the content's keydown and `popup.triggerKeydown(event)` from the trigger's;
   - **blur**: `"always"`, `"iframe"` or `"never"`;
   - **openers** (`pointer`, `touch`, `keyboard`, `hover`, `imperative`, `initial`) from the request's `by`. Hover and an open from the start move no focus, touch focuses the popup, anything else calls the component's `initialFocus` resolver. Focus waits a frame after a pointerdown open.

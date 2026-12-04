@@ -652,7 +652,7 @@ function createPopupLayer<
   let layer: Layer | undefined
   let closedByPress = false
   let stopExit: (() => void) | undefined
-  let releaseOnClose: (() => void) | undefined
+  let releaseInert: (() => void) | undefined
   let releaseWatcher: (() => void) | undefined
   let opener: PopupOpener = store.get().open ? "initial" : "imperative"
   let focusPending = behavior.focusOnMount && store.get().open
@@ -825,8 +825,8 @@ function createPopupLayer<
     if (!ended) {
       stopExit = stop
     }
-    releaseOnClose?.()
-    releaseOnClose = undefined
+    releaseInert?.()
+    releaseInert = undefined
     releaseWatcher?.()
     releaseWatcher = undefined
     if (!mode || !hadFocus) {
@@ -1338,17 +1338,14 @@ function createPopupLayer<
       releaseLock = lockScroll(el.ownerDocument, el)
       const inert = inertOutside(keep)
       own.keep = inert.keep
-      releaseOwnInert = inert
-      // A sheet frees the page as it starts to slide away: a drag that starts
-      // while the page is locked never scrolls it, even once the lock is gone.
-      releaseOnClose = config.host ? thawPage : inert
+      releaseInert = releaseOwnInert = inert
     }
     const thawPage = () => {
       pendingFreeze?.()
       releaseOwnInert?.()
       releaseLock?.()
-      if (releaseOnClose === releaseOwnInert || releaseOnClose === thawPage) {
-        releaseOnClose = undefined
+      if (releaseInert === releaseOwnInert) {
+        releaseInert = undefined
       }
       releaseOwnInert = releaseLock = own.keep = undefined
     }

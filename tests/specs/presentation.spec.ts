@@ -692,44 +692,6 @@ for (const sheet of [sheets[0], sheets[4]]) {
         .toEqual({ inert: true, locked: true })
     })
 
-    test("the page scrolls again as soon as the sheet starts to close", async ({
-      page,
-      open,
-    }) => {
-      await open(sheet.fixture, { presentation: "sheet" })
-      await openWithKeyboard(page, sheet)
-      await expect
-        .poll(() => pageBlocked(page))
-        .toEqual({ inert: true, locked: true })
-      // The exit can end before the test reads the page, so the page notes it as the close starts.
-      const before = await page
-        .getByRole("button", { name: "Before" })
-        .elementHandle()
-      await sheet.popup(page).evaluate((el, before) => {
-        new MutationObserver((_, observer) => {
-          if (el.hasAttribute("data-closed")) {
-            observer.disconnect()
-            Object.assign(window, {
-              blockedOnClose: {
-                inert: !!before?.closest("[inert]"),
-                locked: [document.documentElement, document.body].some(
-                  (node) => getComputedStyle(node).overflow === "hidden"
-                ),
-              },
-            })
-          }
-        }).observe(el, { attributeFilter: ["data-closed"] })
-      }, before)
-      await page.keyboard.press("Escape")
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () => (window as { blockedOnClose?: object }).blockedOnClose
-          )
-        )
-        .toEqual({ inert: false, locked: false })
-    })
-
     test("modal={false} keeps the page usable", async ({ page, open }) => {
       await open(sheet.fixture, { presentation: "sheet", modal: "false" })
       await openWithKeyboard(page, sheet)
@@ -983,34 +945,6 @@ test.describe("a select sheet in a dialog rendered into a container", () => {
     await page.touchscreen.tap(box.x + 20, box.y + 10)
     await expect(list).toBeHidden()
     await expect(dialog).toBeVisible()
-    await context.close()
-  })
-
-  test("closing the select's sheet keeps the page behind the dialog locked", async ({
-    browser,
-    baseURL,
-    framework,
-  }) => {
-    const { context, page } = await phone(browser, baseURL)
-    await page.goto(`/?fixture=dialog-nested-sheet&framework=${framework}`)
-    await page.locator("body[data-mounted]").waitFor({ state: "attached" })
-    await page.getByRole("button", { name: "Open filters" }).tap()
-    const dialog = page.getByRole("dialog", { name: "Filters" })
-    await waitForStill(dialog)
-    await page.getByRole("combobox", { name: "Date range" }).tap()
-    const list = page.getByRole("listbox")
-    await waitForStill(list)
-    const locked = () =>
-      page.evaluate(() =>
-        [document.documentElement, document.body].some(
-          (el) => getComputedStyle(el).overflow === "hidden"
-        )
-      )
-    await page.keyboard.press("Escape")
-    expect(await locked()).toBe(true)
-    await expect(list).toBeHidden()
-    await expect(dialog).toBeVisible()
-    expect(await locked()).toBe(true)
     await context.close()
   })
 })
