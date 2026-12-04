@@ -286,6 +286,11 @@ function listen(doc: Document, win: Window) {
         if (insideTree(layer, target, event)) {
           break
         }
+        // A press a popup above consumed never reaches a shield beneath, like
+        // a modal dialog around a menu.
+        if (layer.shield && consume) {
+          break
+        }
         if (layer.modal !== false) {
           consume = true
         }
