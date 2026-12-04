@@ -38,12 +38,22 @@ async function drag(
   await page.mouse.up()
 }
 
+async function countClicks(locator: Locator) {
+  await locator.evaluate((el: HTMLElement) => {
+    el.dataset.clicks = "0"
+    el.addEventListener("click", () => {
+      el.dataset.clicks = String(Number(el.dataset.clicks) + 1)
+    })
+  })
+}
+
 // The editor group is 800 pixels wide with a 1px border and two 2px handles,
 // so its panels share 794 pixels, and a percent is 7.94 of them.
 const editorSpace = 794
 
 export {
   center,
+  countClicks,
   drag,
   editorSpace,
   handle,

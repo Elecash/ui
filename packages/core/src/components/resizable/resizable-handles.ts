@@ -142,9 +142,15 @@ function listen(doc: Document) {
     // No text selection and no focus change: focus stays where the user was working.
     event.preventDefault()
     // A press beside a handle, over a panel's content, drags. Its release
-    // would click whatever is under it, moved or not.
+    // would click whatever is under it, moved or not, unless pointer capture
+    // sent the click to the handle, as for a press on it.
     if (top && !hits.some((hit) => hit.el.contains(top))) {
-      swallowNextClick(doc, true)
+      swallowNextClick(
+        doc,
+        true,
+        undefined,
+        hits.map((hit) => hit.el)
+      )
     }
     active = hits
     activeTouch = event.pointerType === "touch"

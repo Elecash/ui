@@ -1,6 +1,7 @@
 import { expect, test } from "../fixtures"
 import {
   center,
+  countClicks,
   drag,
   editorSpace,
   panel,
@@ -480,6 +481,39 @@ test.describe("pages around a group", () => {
     await expect(page.getByRole("button", { name: "Edge" })).toHaveAttribute(
       "data-clicked"
     )
+  })
+
+  test("a still press beside a handle clicks the handle, not what's under it", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const main = document.querySelector<HTMLElement>('[aria-label="Main"]')!
+      main.style.position = "relative"
+      const button = document.createElement("button")
+      button.textContent = "Edge"
+      button.style.cssText =
+        "position:absolute;left:0;top:0;width:20px;height:200px;z-index:1"
+      button.addEventListener("click", () => (button.dataset.clicked = ""))
+      main.append(button)
+    })
+    await countClicks(sidebarHandle(page))
+    const box = (await sidebarHandle(page).boundingBox())!
+    await page.mouse.click(box.x + box.width + 3, box.y + 50)
+    await page.mouse.click(box.x - 3, box.y + 50)
+    await expect(sidebarHandle(page)).toHaveAttribute("data-clicks", "2")
+    await expect(
+      page.getByRole("button", { name: "Edge" })
+    ).not.toHaveAttribute("data-clicked")
+  })
+
+  test("a drag that starts beside a handle doesn't click it", async ({
+    page,
+  }) => {
+    await countClicks(sidebarHandle(page))
+    const box = (await sidebarHandle(page).boundingBox())!
+    await drag(page, { x: box.x + box.width + 3, y: box.y + 50 }, { x: 40 })
+    await expect(sidebarHandle(page)).not.toHaveAttribute("aria-valuenow", "25")
+    await expect(sidebarHandle(page)).toHaveAttribute("data-clicks", "0")
   })
 
   test("only the main button drags", async ({ page }) => {
