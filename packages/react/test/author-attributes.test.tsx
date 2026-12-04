@@ -2,11 +2,13 @@
 import * as React from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach, expect, test } from "vitest"
+import { Checkbox } from "../src/checkbox"
 import { Combobox, ComboboxInput, ComboboxLabel } from "../src/combobox"
 import { Field, FieldLabel } from "../src/field"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/menu"
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
 import { Select, SelectLabel, SelectTrigger, SelectValue } from "../src/select"
+import { Switch } from "../src/switch"
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 Element.prototype.getAnimations ??= () => []
@@ -126,4 +128,28 @@ test("a menu's content takes the label it's given over its trigger's name", asyn
   const content = document.querySelector('[data-slot="menu-content"]')!
   expect(content.getAttribute("aria-label")).toBe("Row actions")
   expect(content.hasAttribute("aria-labelledby")).toBe(false)
+})
+
+test("a checkbox and a switch keep the tabindex they're given, like a button", async () => {
+  const view = await render(
+    <>
+      <Checkbox aria-label="Remember me" tabIndex={3} />
+      <Switch aria-label="Alerts" tabIndex={-1} />
+    </>
+  )
+  expect(
+    view.querySelector('[role="checkbox"]')!.getAttribute("tabindex")
+  ).toBe("3")
+  expect(view.querySelector('[role="switch"]')!.getAttribute("tabindex")).toBe(
+    "-1"
+  )
+})
+
+test("a checkbox rendered as an element that takes no focus is still a tab stop", async () => {
+  const view = await render(
+    <Checkbox aria-label="Remember me" render={<span />} />
+  )
+  expect(
+    view.querySelector('[role="checkbox"]')!.getAttribute("tabindex")
+  ).toBe("0")
 })

@@ -11,6 +11,7 @@ import {
 import { checkedAttrs } from "../kernel/attrs"
 import type { ChangeDetails, ChangeOptions } from "../kernel/details"
 import type { PrimitiveContext, SlotFactory } from "../kernel/primitive-types"
+import { buttonElement, type ButtonElement } from "../platform/button"
 import { keepsValueOnReset } from "./value"
 
 /**
@@ -101,6 +102,7 @@ type ToggleState = {
   form: string | undefined
   // Disabled by an ancestor fieldset, or by the element's own disabled attribute.
   formDisabled: boolean
+  element: ButtonElement
 }
 
 type AnyOptions = ToggleOptions<CheckedState> | ToggleOptions<boolean>
@@ -117,6 +119,7 @@ function toggleState(options: AnyOptions): ToggleState {
     value: options.value ?? "on",
     form: options.form,
     formDisabled: false,
+    element: "unknown",
   }
 }
 
@@ -253,6 +256,9 @@ function toggleControl<
       setFormDisabled(formDisabled: boolean) {
         store.set({ formDisabled })
       },
+      setElement(el: HTMLElement) {
+        store.set({ element: buttonElement(el) })
+      },
       root: () => element("root"),
     },
   }
@@ -309,7 +315,9 @@ function toggleSlots<
         // Custom elements and fieldsets disable without the native attribute.
         "aria-disabled": isDisabled(state) ? "true" : undefined,
         disabled: state.disabled ? "" : undefined,
-        tabindex: isDisabled(state) ? undefined : "0",
+        // A native button is a tab stop already, so a tabindex it's given stays.
+        tabindex:
+          state.element === "other" && !isDisabled(state) ? "0" : undefined,
         ...toggleDataAttrs(state),
       }),
       press: ({ api }, event) => {
@@ -337,8 +345,9 @@ function toggleSlots<
           }
         },
       },
-      bind: (el, { api, store }) =>
-        bindInternals(el, {
+      bind(el, { api, store }) {
+        api.internal.setElement(el)
+        return bindInternals(el, {
           value: () =>
             store.get().checked === true && store.get().name !== undefined
               ? store.get().value
@@ -351,7 +360,8 @@ function toggleSlots<
           reset: api.internal.reset,
           disabled: api.internal.setFormDisabled,
           subscribe: store.subscribe,
-        }),
+        })
+      },
     }),
 
     // React and Vue: the native input that takes part in the form.

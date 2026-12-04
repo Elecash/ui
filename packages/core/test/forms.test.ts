@@ -19,7 +19,6 @@ describe("checkbox", () => {
       role: "checkbox",
       "aria-checked": "false",
       "data-unchecked": "",
-      tabindex: "0",
     })
     const mixed = checkbox({ id: "c", defaultChecked: "indeterminate" })
     expect(attrs(mixed.part("root"))).toMatchObject({
