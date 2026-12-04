@@ -268,10 +268,10 @@ function checkboxGroupApiBody(
         return false
       }
       const locked = (value: string) => children.get(value)?.disabled() ?? false
-      const current = store.get().value
+      const kept = store.get().value.filter((value) => locked(value))
       const next = checked
-        ? [...new Set([...current, ...all().filter((value) => !locked(value))])]
-        : current.filter((value) => locked(value))
+        ? [...kept, ...all().filter((value) => !locked(value))]
+        : kept
       return setValue(next, { reason, event })
     },
     // The ids of the checkboxes in the group, for a parent's aria-controls.

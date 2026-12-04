@@ -96,6 +96,25 @@ describe("checkbox group", () => {
     expect(group.api.getValue()).toEqual(["a"])
   })
 
+  test("a parent's check-all drops values outside allValues, as uncheck-all does, but keeps disabled ones", async () => {
+    const group = checkboxGroup({
+      id: "g",
+      allValues: ["b", "c"],
+      defaultValue: ["a", "locked"],
+    })
+    group.api.register("b", fakeElement(1), () => false)
+    group.api.register("c", fakeElement(2), () => false)
+    group.api.register("locked", fakeElement(3), () => true)
+    await flush()
+    const parent = checkbox({ id: "p", parent: true, group: () => group.api })
+    parent.api.toggle({ reason: "press" })
+    expect(group.api.getValue()).toEqual(["b", "c", "locked"])
+    expect(group.api.parentChecked()).toBe(true)
+    parent.api.toggle({ reason: "press" })
+    expect(group.api.getValue()).toEqual(["locked"])
+    expect(group.api.parentChecked()).toBe(false)
+  })
+
   test("a checkbox whose value changes counts under its new value", async () => {
     const group = checkboxGroup({
       id: "g",
