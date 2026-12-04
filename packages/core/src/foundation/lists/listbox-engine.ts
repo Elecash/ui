@@ -551,10 +551,14 @@ function createListboxEngine(
   // or from its text when it last rendered.
   function composedMatches(key: string, meta: ItemMeta) {
     const registered = registry.get(key)
+    // An item that unmounted before its text was read, like one React's
+    // StrictMode binds twice, is known by "" alone, so its value stands in.
     const label =
       meta.label ??
-      (registered ? liveLabel(key, registered) : known.get(key)?.label) ??
-      (typeof meta.value === "string" ? meta.value : "")
+      (registered
+        ? liveLabel(key, registered)
+        : known.get(key)?.label ||
+          (typeof meta.value === "string" ? meta.value : ""))
     return filtering.matches(
       { value: meta.value, label, keywords: meta.keywords },
       config.query(),
