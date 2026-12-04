@@ -290,7 +290,7 @@ function comboboxApiBody(
     },
     skip: (key) => key.startsWith("\u0000"),
   })
-  const { change, toKey, listbox, selection, setValue } = listControl
+  const { change, toKey, listbox, selection, setValue, needsList } = listControl
 
   const maxReached = () => {
     const { multiple, maxSelected } = store.get()
@@ -967,12 +967,7 @@ function comboboxApiBody(
     }
     previousValue = value
     // Values whose items never mounted, like from a controller: mount them hidden so they say their labels.
-    if (
-      selection.needsItems(false) &&
-      !store.get().items &&
-      !options().itemToLabel &&
-      !store.get().prepared
-    ) {
+    if (!store.get().prepared && needsList()) {
       store.set({ prepared: true })
     }
     const shown = shownQuery

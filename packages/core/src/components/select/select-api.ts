@@ -170,7 +170,7 @@ function selectApiBody(
     query: filterQuery,
     contentElement,
   })
-  const { change, listbox, selection, setValue, hasValueIcon } = listControl
+  const { change, listbox, selection, setValue, needsList } = listControl
   keepListing(store, listbox, {
     entry: (key, value) => (selection.isSelected(key, value) ? "s" : ""),
     selectedKeys: () =>
@@ -407,14 +407,6 @@ function selectApiBody(
     }
   }
 
-  // Whether the closed list must mount hidden for the value: for a label only
-  // its item knows, or for a value icon, which copies its item's icon.
-  // `items` and `itemToLabel` know every label, but not an icon.
-  const needsList = () =>
-    store.get().items || options().itemToLabel
-      ? hasValueIcon() && selection.keys().length > 0
-      : selection.needsItems(hasValueIcon())
-
   // Values whose items never mounted, like from a controller: mount the list hidden so they say their labels.
   let previousValue = store.get().value
   store.subscribe(() => {
@@ -465,7 +457,6 @@ function selectApiBody(
       show,
       hide,
       choose,
-      needsList,
       prepare,
       initialFocus,
       searchElement,

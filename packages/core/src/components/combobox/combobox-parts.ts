@@ -272,14 +272,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
       bindFieldName(el, store, id)
       // A value whose label or icon only its item knows: render the list
       // hidden so the item says it, once the parts that render now have.
-      const { items, itemToLabel } = api.internal.options()
-      if (!items && !itemToLabel) {
-        queueMicrotask(
-          () =>
-            api.internal.selection.needsItems(api.internal.hasValueIcon()) &&
-            api.internal.prepare()
-        )
-      }
+      queueMicrotask(() => api.internal.needsList() && api.internal.prepare())
       // The DOM property, since an input's value attribute stops applying once someone types.
       const input = el as HTMLInputElement
       // Only a query that changed. Text on its way into the store, or to the owner of a

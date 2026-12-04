@@ -267,6 +267,13 @@ function createListControl<
   }
 
   const hasValueIcon = () => context.props("value-icon") !== undefined
+  // Whether the closed list must mount hidden for the value: for a label only
+  // its item knows, or for a value icon, which copies its item's icon.
+  // `items` and `itemToLabel` know every label, but not an icon.
+  const needsList = () =>
+    store.get().items || options().itemToLabel
+      ? hasValueIcon() && selection.keys().length > 0
+      : selection.needsItems(hasValueIcon())
 
   const internal = {
     options,
@@ -275,6 +282,7 @@ function createListControl<
     store,
     changeValue: setValue,
     hasValueIcon,
+    needsList,
     loadMore,
     matchMode: () => matchMode(options().filter ?? "contains"),
     // Whether no item matches. Composed items register once the content binds.
@@ -325,6 +333,7 @@ function createListControl<
     formElement,
     setValue,
     hasValueIcon,
+    needsList,
     internal,
   }
 }
