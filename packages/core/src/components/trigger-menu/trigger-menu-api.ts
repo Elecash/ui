@@ -507,6 +507,7 @@ function triggerMenuApiBody(
     choose: select.choose,
     accept: select.accept,
     dismiss: (event) => levels.end("escape-key", event, { dismiss: true }),
+    escape: popup.keydown,
     caretMove: (event) => levels.end("caret-move", event),
   })
 
