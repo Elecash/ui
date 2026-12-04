@@ -272,6 +272,16 @@ archive
     expect(shown()).toBe(outlineOf(notes))
   })
 
+  test("focus moving to another row puts the picked-up row back", () => {
+    const { instance, els, press, shown } = render({ defaultRows: notes })
+    els.get("app")!.focus()
+    press(" ")
+    press("ArrowLeft")
+    els.get("inbox")!.focus()
+    expect(instance.get().moving).toBeNull()
+    expect(shown()).toBe(outlineOf(notes))
+  })
+
   test("an item never takes another's children: above a deeper row it goes in as deep", () => {
     const { els, press, shown } = render({ defaultRows: notes })
     els.get("inbox")!.focus()

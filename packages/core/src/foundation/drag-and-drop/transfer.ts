@@ -222,7 +222,15 @@ function createTransfer<State extends object>(
   ) =>
     !accepts ||
     keys.every((key) => current[list]?.includes(key) || accepts(key, list))
-  const { draft, value, setDraft, focusLater, drop, cancel } = createDraftMove({
+  const {
+    draft,
+    value,
+    setDraft,
+    focusLater,
+    cancelWhenFocusLeaves,
+    drop,
+    cancel,
+  } = createDraftMove({
     store,
     draft: options.draft,
     value: options.key,
@@ -281,6 +289,7 @@ function createTransfer<State extends object>(
     say: (type, current, lists) =>
       say(type, current.key, lists, current.keys.length),
     element: (key) => items.get(key),
+    onDestroy: context.onDestroy,
   })
   const order = () => options.order?.() ?? Object.keys(value())
 
@@ -502,7 +511,8 @@ function createTransfer<State extends object>(
      * Enter picks the item up; while it's up, Up and Down move it in its
      * list, Home and End to its ends, Left and Right to the next list that
      * takes it, Space or Enter drops it, Escape puts it back and Tab puts it
-     * back and moves on. Every other key is swallowed while it's up.
+     * back and moves on, as does focus moving anywhere else. Every other key
+     * is swallowed while it's up.
      */
     keydown(event: KeyboardEvent, key: string) {
       const current = draft()
@@ -519,6 +529,7 @@ function createTransfer<State extends object>(
           return false
         }
         event.preventDefault()
+        cancelWhenFocusLeaves(key)
         return true
       }
       if (event.key === "Tab") {

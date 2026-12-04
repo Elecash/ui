@@ -341,7 +341,15 @@ function createTreeReorder<State extends object>(
 ) {
   const { store } = context
   const elements = new Map<string, HTMLElement>()
-  const { draft, value, setDraft, focusLater, drop, cancel } = createDraftMove({
+  const {
+    draft,
+    value,
+    setDraft,
+    focusLater,
+    cancelWhenFocusLeaves,
+    drop,
+    cancel,
+  } = createDraftMove({
     store,
     draft: options.draft,
     value: options.key,
@@ -387,6 +395,7 @@ function createTreeReorder<State extends object>(
     commit: (current, details) => commit(current.rows, current.key, details),
     say: (type, current, rows) => say(type, current.key, rows),
     element: (key) => elements.get(key),
+    onDestroy: context.onDestroy,
   })
   const shown = (row: TreeReorderRow) => !!elements.get(row.key)?.isConnected
 
@@ -622,8 +631,9 @@ function createTreeReorder<State extends object>(
      * Handles a key pressed on a row and returns whether it did. Space or
      * Enter picks the row up; while it's up, Up and Down move it between the
      * rows on screen, Left and Right out a level and in one, Space or Enter
-     * drops it, Escape puts it back, and Tab puts it back and moves on.
-     * Every other key is swallowed while it's up.
+     * drops it, Escape puts it back, and Tab puts it back and moves on, as
+     * does focus moving anywhere else. Every other key is swallowed while
+     * it's up.
      */
     keydown(event: KeyboardEvent, key: string) {
       const current = draft()
@@ -640,6 +650,7 @@ function createTreeReorder<State extends object>(
           return false
         }
         event.preventDefault()
+        cancelWhenFocusLeaves(key)
         return true
       }
       if (event.key === "Tab") {

@@ -295,6 +295,50 @@ describe("createReorder with the keyboard", () => {
     expect(document.activeElement).toBe(els.get("a"))
   })
 
+  test("focus moving to another control puts the item back, as Tab does", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press, shownOrder } = render({
+      defaultValue: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const elsewhere = document.body.appendChild(
+      document.createElement("button")
+    )
+    await tick()
+    els.get("a")!.focus()
+    press(" ")
+    press("ArrowDown")
+    await tick()
+    expect(document.activeElement).toBe(els.get("a"))
+    elsewhere.focus()
+    await tick()
+    expect(instance.get().moving).toBeNull()
+    expect(shownOrder()).toEqual(["a", "b", "c", "d"])
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(elsewhere)
+  })
+
+  test("an item picked up from code after the app removed the one the keyboard held stays picked up when focus moves", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const elsewhere = document.body.appendChild(
+      document.createElement("button")
+    )
+    await tick()
+    els.get("a")!.focus()
+    press(" ")
+    instance.setOptions({ value: ["b", "c", "d"], onValueChange })
+    await tick()
+    expect(instance.get().moving).toBeNull()
+    instance.api.reorder.grab("b")
+    elsewhere.focus()
+    await tick()
+    expect(instance.get().moving).toMatchObject({ key: "b" })
+  })
+
   test("arrows move focus between items until one is picked up", async () => {
     const { els, press } = render({ defaultValue: ["a", "b", "c", "d"] })
     await tick()
