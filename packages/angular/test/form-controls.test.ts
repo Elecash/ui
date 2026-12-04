@@ -127,6 +127,15 @@ import { mount } from "./mount"
           }
         </div>
       </div>
+      <div uiField name="pin" id="pin-field">
+        <label uiFieldLabel>PIN</label>
+        <div
+          uiOTPInput
+          id="pin"
+          [aria-busy]="busy()"
+          [aria-required]="required()"
+        ></div>
+      </div>
     </form>
   `,
 })
@@ -139,6 +148,8 @@ class Page {
   readonly secret = signal("hunter2")
   readonly code = signal("")
   readonly committed = signal<OTPInputValueCommit | undefined>(undefined)
+  readonly busy = signal(true)
+  readonly required = signal(true)
 }
 
 const el = <T extends HTMLElement = HTMLElement>(
@@ -264,5 +275,21 @@ describe("form controls", () => {
     await settle()
     expect(instance.committed()?.value).toBe("1234")
     expect(data(host)).toContainEqual(["code", "1234"])
+  })
+
+  test("an OTP input's input takes the busy and required states bound on it", async () => {
+    const { host, instance, settle } = await mount(Page)
+    const input = el<HTMLInputElement>(host, "input#pin")
+    const root = el(host, "#pin-field [uiOTPInput]")
+    expect(el<HTMLLabelElement>(host, "#pin-field label").htmlFor).toBe("pin")
+    expect(input.getAttribute("aria-busy")).toBe("true")
+    expect(input.getAttribute("aria-required")).toBe("true")
+    instance.busy.set(false)
+    instance.required.set(false)
+    await settle()
+    expect(input.getAttribute("aria-busy")).toBe("false")
+    expect(input.getAttribute("aria-required")).toBe("false")
+    expect(root.hasAttribute("aria-busy")).toBe(false)
+    expect(root.hasAttribute("aria-required")).toBe(false)
   })
 })

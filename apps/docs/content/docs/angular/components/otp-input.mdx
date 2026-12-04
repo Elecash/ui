@@ -205,7 +205,7 @@ Each part has a `data-slot`, such as `otp-input-slot`, and its state attributes 
 ## API Reference
 
 Each option below is an input on the directive, and each callback an output. A change callback is two outputs: `(beforeValueChange)`, with the details and `cancel()`, then `(valueChange)` with the new value alone. Bind `value` with `[(value)]`. `id`, `autofocus`, `aria-label`,
-`aria-labelledby`, `aria-describedby`, `aria-invalid`, `aria-busy`, `aria-required`, `aria-errormessage` and `aria-details` go to the input. When a name comes from your component, bind it with `[aria-label]="name"`.
+`aria-labelledby`, `aria-describedby`, `aria-invalid`, `aria-busy`, `aria-required`, `aria-errormessage` and `aria-details` go to the input. When a value comes from your component, bind it, like `[aria-label]="name"` or `[aria-busy]="checking()"`.
 
 ### OTPInput
 

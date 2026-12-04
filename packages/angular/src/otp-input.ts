@@ -86,11 +86,34 @@ class OTPInput {
   readonly ariaDescribedby = input<string>(undefined, {
     alias: "aria-describedby",
   })
-  /** The names the author bound on the root, which its input takes. */
+  /** Marks the code invalid, outside a field. Bind it with `[aria-invalid]`. */
+  readonly ariaInvalid = input<boolean | string>(undefined, {
+    alias: "aria-invalid",
+  })
+  /** Tells screen readers to wait, like while the code is checked. Bind it with `[aria-busy]`. */
+  readonly ariaBusy = input<boolean | string>(undefined, {
+    alias: "aria-busy",
+  })
+  /** Tells screen readers a code is required. Bind it with `[aria-required]`. */
+  readonly ariaRequired = input<boolean | string>(undefined, {
+    alias: "aria-required",
+  })
+  /** The id of the element that says why the code is invalid. Bind it with `[aria-errormessage]`. */
+  readonly ariaErrormessage = input<string>(undefined, {
+    alias: "aria-errormessage",
+  })
+  /** The id of the element with more about the code. Bind it with `[aria-details]`. */
+  readonly ariaDetails = input<string>(undefined, { alias: "aria-details" })
+  /** The attributes the author bound on the root, which its input takes. */
   readonly named = computed(() => ({
     "aria-label": this.ariaLabel(),
     "aria-labelledby": this.ariaLabelledby(),
     "aria-describedby": this.ariaDescribedby(),
+    "aria-invalid": this.ariaInvalid()?.toString(),
+    "aria-busy": this.ariaBusy()?.toString(),
+    "aria-required": this.ariaRequired()?.toString(),
+    "aria-errormessage": this.ariaErrormessage(),
+    "aria-details": this.ariaDetails(),
   }))
   /** Logs every state change with its reason to the console, in development builds. */
   readonly debug = input(undefined, { transform: optionalBoolean })
