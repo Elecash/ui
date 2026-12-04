@@ -566,6 +566,35 @@ describe("createFocusRecovery", () => {
     await tick()
     expect(document.activeElement).toBe(other)
   })
+
+  function rebound() {
+    const fallback = document.createElement("button")
+    const el = document.createElement("button")
+    document.body.append(fallback, el)
+    const recovery = createFocusRecovery({ fallback: () => fallback })
+    const part = { key: "a", props: {} }
+    el.focus()
+    // Like StrictMode's second mount: the cleanup runs, then `bind` again.
+    recovery.bind(el, part)()
+    return { fallback, el, unbind: recovery.bind(el, part) }
+  }
+
+  test("a part bound again with focus inside keeps focus", async () => {
+    const { el, unbind } = rebound()
+    cleanups.push(unbind)
+    await tick()
+    expect(document.activeElement).toBe(el)
+  })
+
+  test("a part bound again with focus inside sends focus to the fallback when it leaves", async () => {
+    const { fallback, el, unbind } = rebound()
+    await tick()
+    expect(document.activeElement).toBe(el)
+    el.remove()
+    unbind()
+    await tick()
+    expect(document.activeElement).toBe(fallback)
+  })
 })
 
 describe("bindPanel", () => {

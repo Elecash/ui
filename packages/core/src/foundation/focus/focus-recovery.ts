@@ -57,6 +57,9 @@ function createFocusRecovery<Props = any>(options: {
     /** Tracks a bound part. Call it from the slot's `bind` and return its cleanup. */
     bind(el: HTMLElement, part: { key: string; props: Props }) {
       bound.set(el, part)
+      if (innermost(el.ownerDocument.activeElement) === el) {
+        holder = el
+      }
       const focusin = (event: FocusEvent) => {
         if (innermost(event.target) === el) {
           holder = el
@@ -94,6 +97,11 @@ function createFocusRecovery<Props = any>(options: {
         const lost = { key: part.key, props: part.props, el }
         queueMicrotask(() => {
           const now = document.activeElement
+          // Bound again meanwhile with focus still inside, like StrictMode's
+          // second mount or an item whose value changed: it keeps focus.
+          if (bound.has(el) && el.contains(now)) {
+            return
+          }
           // Something else took focus meanwhile, like a dialog the removal opened.
           if (
             now &&
