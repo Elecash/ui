@@ -184,7 +184,7 @@ Keep the header and actions outside the scrolling area. A viewport height limit,
 
 ## Forms
 
-A form with `method="dialog"` closes the dialog on a valid submission. The submit button’s `value` becomes the `returnValue`, just like a Close part’s `value`. An ordinary form stays open until you close the dialog yourself.
+A form with `method="dialog"` closes the dialog on a valid submission that no `submit` handler prevents. The submit button’s `value` becomes the `returnValue`, just like a Close part’s `value`. An ordinary form stays open until you close the dialog yourself.
 
 <ComponentExample
   name="dialog/form"

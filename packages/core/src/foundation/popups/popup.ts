@@ -1448,13 +1448,18 @@ function createPopupLayer<
         })
       }
     }
-    const onSubmit = (event: Event) => {
-      const form = event.target as HTMLFormElement
+    let seen: Event | undefined
+    const onSubmit = (event: Event, form = event.target as HTMLFormElement) => {
+      seen = event
       const submitter = (event as SubmitEvent)
         .submitter as HTMLButtonElement | null
       const method =
         submitter?.getAttribute("formmethod") ?? form.getAttribute("method")
-      if (method?.toLowerCase() !== "dialog" || findLayer(form) !== own) {
+      if (
+        event.defaultPrevented ||
+        method?.toLowerCase() !== "dialog" ||
+        findLayer(form) !== own
+      ) {
         return
       }
       event.preventDefault()
@@ -1464,8 +1469,22 @@ function createPopupLayer<
         returnValue: submitter?.value || undefined,
       })
     }
-    el.addEventListener("submit", onSubmit)
-    cleanups.push(() => el.removeEventListener("submit", onSubmit))
+    // On the root, so the page's submit handlers run first, like React's on
+    // its container, and a form whose submit one prevents stays open. A submit
+    // stopped before the root is checked once it has finished, as natively.
+    let late: ReturnType<typeof setTimeout> | undefined
+    const onOwnSubmit = (event: Event) => {
+      const form = event.target as HTMLFormElement
+      late = setTimeout(() => seen !== event && onSubmit(event, form))
+    }
+    const root = el.getRootNode()
+    root.addEventListener("submit", onSubmit)
+    el.addEventListener("submit", onOwnSubmit, true)
+    cleanups.push(() => {
+      root.removeEventListener("submit", onSubmit)
+      el.removeEventListener("submit", onOwnSubmit, true)
+      clearTimeout(late)
+    })
 
     // A trapping popup that binds again while open, like when the page a
     // framework kept away comes back, has to hold focus again. Focus left
