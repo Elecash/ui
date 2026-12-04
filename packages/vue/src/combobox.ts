@@ -251,11 +251,14 @@ const Combobox = /* @__PURE__ */ renderless(
       return () => {
         const children = slots.default?.() ?? []
         learnLabels(combobox.api.internal, children)
-        // A data combobox renders its list, unless the app placed a ComboboxContent:
-        // in the markup, or inside a component of its own.
+        // A data combobox renders its list, unless the app placed a ComboboxContent
+        // or a ComboboxList: in the markup, or inside a component of its own.
         // Only a data one asks, so a composed one never renders again when its content mounts.
         const own =
-          !props.items || placed() || hasChild(children, ComboboxContent)
+          !props.items ||
+          placed() ||
+          hasChild(children, ComboboxContent) ||
+          hasChild(children, ComboboxList)
         return [
           children,
           props.items && !own && h(NotPlaced, () => h(ComboboxContent)),
@@ -428,6 +431,7 @@ const ComboboxList = withElement(
     inheritAttrs: false,
     slots: Object as PartSlots<typeof comboboxPrimitive, "list">,
     setup(_, { slots }) {
+      usePlaceContent()
       const combobox = useCombobox()
       return usePart(combobox, "list", undefined, undefined, {
         tag: "div",

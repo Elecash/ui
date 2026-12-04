@@ -8,8 +8,8 @@ const ContainerKey = Symbol("combobox-container")
 const GroupKey = Symbol("combobox-group")
 const ItemKey = Symbol("combobox-item")
 const ChipKey = Symbol("combobox-chip")
-// Whether a ComboboxContent is among the root's children, so a data combobox
-// knows whether to render its own.
+// Whether a ComboboxContent or a ComboboxList is among the root's children, so
+// a data combobox knows whether to render its own.
 const OwnContentKey = Symbol("combobox-own-content")
 
 type ContainerContext = () => PopupContainer

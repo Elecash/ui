@@ -213,7 +213,8 @@ list are its parts.
   useControllerEntry(() => options.controller, combobox)
   provideInstance(comboboxPrimitive, combobox)
   provideSheetHeader()
-  // A data combobox renders its list, unless a ComboboxContent is among the children.
+  // A data combobox renders its list, unless a ComboboxContent or a
+  // ComboboxList is among the children.
   const own = useOwnPart(OwnContentKey)
   // The hidden inputs that take part in a form: one for the value, or one
   // more per value with `multiple`. The input's attributes change with the

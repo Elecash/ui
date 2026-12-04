@@ -392,13 +392,20 @@ function renderData(el: ComboboxElement, api: ComboboxApi) {
   }
   const visible = api.internal.listbox.visibleData()?.list ?? items
   const toKey = api.internal.keyOf
-  // Markup content wins over data, but a list in it without items of its own
-  // renders them. Remembered, since a container may move the content away.
-  const markup = [...el.querySelectorAll("ui-combobox-content")].find(
-    (found) => found !== content && found.closest("ui-combobox") === el
+  // Markup content or a list wins over data, but a list without items of its
+  // own renders them. Remembered, since a container may move the content away.
+  const markup = [
+    ...el.querySelectorAll("ui-combobox-content, ui-combobox-list"),
+  ].find(
+    (found) => !content?.contains(found) && found.closest("ui-combobox") === el
   )
   if (markup && !markupLists.has(el)) {
-    markupLists.set(el, markup.querySelector("ui-combobox-list"))
+    markupLists.set(
+      el,
+      markup.localName === "ui-combobox-list"
+        ? markup
+        : markup.querySelector("ui-combobox-list")
+    )
   }
   const list = markupLists.has(el)
     ? (markupLists.get(el) ?? null)

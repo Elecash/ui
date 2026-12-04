@@ -1848,21 +1848,21 @@ function createParts<
   return parts as unknown as Parts<P, Tags>
 }
 
-// Whether a part among the children said it's there, like a data select's
+// How many parts among the children said they're there, like a data select's
 // own content. Plain, so the render that wrote it reads it, on the server too,
 // where writing a signal is deprecated. The signal carries later changes.
 function createChildFlag() {
-  let present = false
+  let present = 0
   const [version, setVersion] = createSignal(0, { ownedWrite: true })
   return [
     () => {
       if (!isServer) {
         version()
       }
-      return present
+      return present > 0
     },
     (next: boolean) => {
-      present = next
+      present += next ? 1 : -1
       if (!isServer) {
         setVersion((count) => count + 1)
       }

@@ -334,6 +334,11 @@ function ComboboxContent(
  * @stable
  */
 function ComboboxList(props: ComponentProps<typeof parts.List>) {
+  const register = useContext(OwnContentContext)
+  if (register) {
+    register(true)
+    onCleanup(() => register(false))
+  }
   // From the part's state, so new items render the list again. Without items it's empty.
   return (
     <parts.List {...props}>
