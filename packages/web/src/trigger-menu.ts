@@ -146,16 +146,17 @@ function renderData(el: HTMLElement, api: TriggerMenuApi) {
       return !generatedItems.has(item) && !(group && generatedItems.has(group))
     }
   )
+  if (own) {
+    removeGenerated(list)
+    rendered.delete(list)
+    return
+  }
   const visible = api.internal.listbox.visibleData()?.list ?? []
-  if (own || rendered.get(list) === visible) {
+  if (rendered.get(list) === visible) {
     return
   }
   rendered.set(list, visible)
-  for (const child of Array.from(list.children)) {
-    if (generatedItems.has(child)) {
-      child.remove()
-    }
-  }
+  removeGenerated(list)
   const fresh = renderListItems(
     "ui-trigger-menu",
     visible,
@@ -164,6 +165,14 @@ function renderData(el: HTMLElement, api: TriggerMenuApi) {
   )
   fresh.forEach((item) => generatedItems.add(item))
   list.prepend(...fresh)
+}
+
+function removeGenerated(list: Element) {
+  for (const child of Array.from(list.children)) {
+    if (generatedItems.has(child)) {
+      child.remove()
+    }
+  }
 }
 
 export { defineTriggerMenuElements }

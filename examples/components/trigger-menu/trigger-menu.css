@@ -2,7 +2,8 @@
   /* Room below the field for the open list, above the console. */
   :scope:is(
     [data-example="trigger-menu/controlled"],
-    [data-example="trigger-menu/controller"]
+    [data-example="trigger-menu/controller"],
+    [data-example="trigger-menu/virtualized"]
   ) {
     min-height: 24rem;
   }
@@ -69,6 +70,30 @@
     &[data-trigger="/"] [data-slot="trigger-menu-item"] {
       font-family: var(--mono);
       font-size: var(--text-sm);
+    }
+  }
+
+  /* `--available-height` doesn't inherit, so the scroller reads a copy. */
+  [data-slot="trigger-menu-content"]:has(
+    > div > [data-slot="trigger-menu-list"]
+  ) {
+    --list-height: calc(min(16rem, var(--available-height)) - 10px);
+    overflow: hidden;
+
+    & > div {
+      max-height: var(--list-height);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    & [data-slot="trigger-menu-list"] {
+      position: relative;
+    }
+
+    & [data-slot="trigger-menu-item"] {
+      position: absolute;
+      inset-inline: 0;
+      box-sizing: border-box;
     }
   }
 

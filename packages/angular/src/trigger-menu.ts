@@ -70,6 +70,17 @@ type TriggerMenuQueryChange = Parameters<
 }
 
 /**
+ * What `(highlight)` emits: the value and what came with it.
+ * @experimental
+ */
+type TriggerMenuHighlight = Parameters<
+  NonNullable<TriggerMenuOptions["onHighlight"]>
+>[1] & {
+  /** The value it reports. */
+  value: Parameters<NonNullable<TriggerMenuOptions["onHighlight"]>>[0]
+}
+
+/**
  * What `(itemSelect)` and an item's `(select)` emit: the chosen item's value and what came with it. `preventDefault()` skips the default insertion, and `waitUntil(promise)` inserts the token as pending until the Promise settles.
  * @experimental
  */
@@ -123,6 +134,8 @@ class TriggerMenu {
   readonly status: InputSignal<TriggerMenuOptions["status"]> = input()
   /** Whether the first match is highlighted so Enter and Tab choose it. */
   readonly autoHighlight = input(undefined, { transform: optionalBoolean })
+  /** Runs when the highlight moves to another item. */
+  readonly highlight = output<TriggerMenuHighlight>()
   /** Whether arrow keys wrap from the last item to the first. */
   readonly loop = input(undefined, { transform: optionalBoolean })
   /** Reopens a match dismissed with Escape, with the caret in it. */
@@ -152,6 +165,7 @@ class TriggerMenu {
     pendingAnnouncement: this.pendingAnnouncement(),
     status: this.status(),
     autoHighlight: this.autoHighlight(),
+    onHighlight: (value, details) => this.highlight.emit({ ...details, value }),
     loop: this.loop(),
     shortcut: this.shortcut(),
     controller: this.controller(),
@@ -265,6 +279,8 @@ class TriggerMenuItem {
   readonly keywords: InputSignal<TriggerMenuItemProps["keywords"]> = input()
   /** Keeps the item from being chosen. It can still be highlighted, as the listbox pattern asks. */
   readonly disabled = input(undefined, { transform: optionalBoolean })
+  /** The item's position among all items, for virtualized lists that render only some. Sets `aria-posinset` and `aria-setsize`. */
+  readonly index = input(undefined, { transform: optionalNumber })
   /** Runs before the menu's `(itemSelect)`. `$event.preventDefault()` skips the default insertion. */
   readonly select = new ListenedEmitter<TriggerMenuSelect>()
 
@@ -279,6 +295,7 @@ class TriggerMenuItem {
     label: this.label(),
     keywords: this.keywords(),
     disabled: this.disabled(),
+    index: this.index(),
     onSelect: this.select.listened() ? this.#select : undefined,
     group: this.#group?.id,
   })).state
@@ -494,6 +511,7 @@ export type {
   EditorChange,
   EditorReplaceOptions,
   ListFilter,
+  ListHighlightDetails,
   ListItem,
   ListSeparator,
   TextEditorAdapter,
@@ -538,6 +556,7 @@ export {
   TriggerMenuEmpty,
   TriggerMenuGroup,
   TriggerMenuGroupLabel,
+  type TriggerMenuHighlight,
   TriggerMenuHint,
   TriggerMenuInput,
   TriggerMenuItem,

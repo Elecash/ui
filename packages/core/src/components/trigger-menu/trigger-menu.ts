@@ -22,6 +22,7 @@ import {
   type ListData,
   type ListFilter,
   type ListGroup,
+  type ListHighlightDetails,
   type ListItem,
 } from "../../foundation/lists/listbox"
 import { createController } from "../../foundation/kernel/controller"
@@ -312,6 +313,8 @@ type TriggerMenuOptions<T = string> = PortalProps & {
    * @defaultValue true
    */
   autoHighlight?: boolean
+  /** Runs when the highlight moves, with the item's index among the visible items, so a virtualized list can scroll to it. */
+  onHighlight?: (value: T | null, details: ListHighlightDetails) => void
   /**
    * Whether arrow keys wrap from the last item to the first.
    * @defaultValue true
@@ -373,6 +376,8 @@ type TriggerMenuItemProps<T = string> = {
   keywords?: string[]
   /** Keeps the item from being chosen. It can still be highlighted, as the listbox pattern asks. */
   disabled?: boolean
+  /** The item's position among all items, for virtualized lists that render only some. Sets `aria-posinset` and `aria-setsize`. */
+  index?: number
   /** Runs before the menu's `onSelect`. `details.preventDefault()` skips the default insertion. */
   onSelect?: (
     value: T,
@@ -489,6 +494,7 @@ const triggerMenuPrimitive = /* @__PURE__ */ definePrimitive({
     pendingAnnouncement: "string",
     status: "string",
     autoHighlight: "boolean",
+    onHighlight: "callback",
     loop: "boolean",
     shortcut: "string",
     controller: "value",
@@ -568,6 +574,7 @@ export type {
 } from "../../foundation/text/text-editor"
 export type {
   ListFilter,
+  ListHighlightDetails,
   ListItem,
   ListSeparator,
 } from "../../foundation/lists/listbox"

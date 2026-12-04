@@ -106,6 +106,41 @@ testExamples("trigger-menu", {
     await page.keyboard.press("Enter")
     await expect(field).toHaveValue("#design-reviews ")
   }),
+  virtualized: example("virtualized", async (preview) => {
+    const page = preview.page()
+    const field = preview.getByRole("textbox", { name: "Message" })
+    const options = listIn(preview).getByRole("option")
+    await field.click()
+    await page.keyboard.type("#")
+    await expect(option(preview, "Issue 1")).toHaveAttribute(
+      "aria-setsize",
+      "10000"
+    )
+    expect(await options.count()).toBeLessThan(30)
+    await contentIn(preview)
+      .locator("> div")
+      .evaluate((el) => (el.scrollTop = 3200))
+    await expect(option(preview, "Issue 101")).toBeInViewport()
+    await page.keyboard.press("Escape")
+    await field.fill("")
+    await page.keyboard.type("#")
+    await expect(option(preview, "Issue 1")).toBeInViewport()
+    await page.keyboard.press("ArrowUp")
+    const last = option(preview, "Issue 10000")
+    await expect(last).toHaveAttribute("data-highlighted", "")
+    await expect(last).toHaveAttribute("aria-posinset", "10000")
+    await expect(field).toHaveAttribute(
+      "aria-activedescendant",
+      (await last.getAttribute("id"))!
+    )
+    await page.keyboard.type("9999")
+    await expect(option(preview, "Issue 9999")).toHaveAttribute(
+      "aria-setsize",
+      "1"
+    )
+    await page.keyboard.press("Enter")
+    await expect(field).toHaveValue("#Issue 9999 ")
+  }),
   "custom-items": example("custom-items", async (preview) => {
     const page = preview.page()
     const field = preview.getByRole("textbox", { name: "Message" })

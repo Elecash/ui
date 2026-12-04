@@ -7,6 +7,7 @@ import type {
 import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
 import {
   triggerMenu as triggerMenuPrimitive,
+  type ListHighlightDetails,
   type TextEditorAdapter,
   type TokenInsert,
   type TriggerDefinition,
@@ -115,6 +116,7 @@ const TriggerMenu = /* @__PURE__ */ renderless(
       dismissAttempt: (
         _details: DismissAttemptDetails<TriggerMenuDismissReason>
       ) => true,
+      highlight: (_value: unknown, _details: ListHighlightDetails) => true,
       queryChange: (_query: string, _details: QueryDetails) => true,
     },
     setup(props, { slots, emit }) {
@@ -139,6 +141,8 @@ const TriggerMenu = /* @__PURE__ */ renderless(
         onDismissAttempt: (
           details: DismissAttemptDetails<TriggerMenuDismissReason>
         ) => emit("dismissAttempt", details),
+        onHighlight: (value: unknown, details: ListHighlightDetails) =>
+          emit("highlight", value, details),
         onQueryChange: (query: string, details: QueryDetails) =>
           emit("queryChange", query, details),
       }))
@@ -350,6 +354,7 @@ export type {
   EditorChange,
   EditorReplaceOptions,
   ListFilter,
+  ListHighlightDetails,
   ListItem,
   ListSeparator,
   TextEditorAdapter,

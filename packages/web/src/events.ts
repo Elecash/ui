@@ -1850,6 +1850,7 @@ type TriggerMenuEvents = {
       argument?: string
     }
   >
+  highlight: UiHighlightEvent
   /**
    * An item was chosen. `preventDefault()` skips the insertion, and `detail.waitUntil(promise)` inserts a pending token.
    * Not `select`, which the field fires for selected text.
@@ -2866,7 +2867,7 @@ declare global {
     "ui-trigger-menu-item": UiPartElement<
       typeof triggerMenu,
       "item",
-      "value" | "label" | "keywords" | "disabled",
+      "value" | "label" | "keywords" | "disabled" | "index",
       never,
       {}
     >

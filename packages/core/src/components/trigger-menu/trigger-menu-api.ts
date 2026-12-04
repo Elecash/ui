@@ -199,6 +199,11 @@ function triggerMenuApiBody(
     query: () => store.get().query,
     loop: () => options().loop ?? true,
     active: () => store.get().open,
+    onHighlight: (key, index, event) =>
+      options().onHighlight?.(
+        key === null ? null : (listbox.valueOf(key) ?? null),
+        { index, event }
+      ),
     container: () => element("list") ?? popup.element() ?? element("content"),
     scrollRoot: () => popup.element() ?? element("content"),
     onRegister() {

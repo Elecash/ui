@@ -11,6 +11,8 @@ import { textFieldAdapter } from "../../foundation/text/caret"
 import {
   groupLabelledBy,
   groupLabelPart,
+  positionAttrs,
+  registerItem,
   stashContent,
 } from "../../foundation/lists/listbox-parts"
 import { flagWhileBound } from "../../foundation/kernel/bound-keys"
@@ -243,6 +245,7 @@ const triggerMenuSlots = (
       label: "string",
       keywords: "list",
       disabled: "boolean",
+      index: "number",
       onSelect: "action",
       // Internal: passed by renderers, from the group it's inside.
       group: { kind: "string", from: "group.id" },
@@ -263,6 +266,7 @@ const triggerMenuSlots = (
       "aria-disabled": props.disabled ? "true" : undefined,
       // Written by `live`, so moving the highlight doesn't render every option.
       "aria-selected": undefined,
+      ...positionAttrs(props.index, api.internal.listbox),
       hidden: api.internal.listbox.matches(key, props) ? undefined : "",
       "data-disabled": props.disabled ? "" : undefined,
     }),
@@ -284,19 +288,7 @@ const triggerMenuSlots = (
       },
     },
     press: ({ api, key }, event) => api.internal.choose(key, event),
-    bind(el, { api, key, props }) {
-      const unregister = api.internal.listbox.register(key, el, () => {
-        const latest = api.internal.itemProps(key) ?? props
-        return {
-          value: latest.value,
-          label: latest.label,
-          keywords: latest.keywords,
-          disabled: latest.disabled,
-          group: latest.group,
-        }
-      })
-      return unregister
-    },
+    bind: (el, { api, key, props }) => registerItem(el, { api, key, props }),
   }),
 
   // An icon inside a suggestion.

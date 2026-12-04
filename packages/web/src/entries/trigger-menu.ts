@@ -7,6 +7,7 @@ export type {
   EditorChange,
   EditorReplaceOptions,
   ListFilter,
+  ListHighlightDetails,
   ListItem,
   ListSeparator,
   TextEditorAdapter,

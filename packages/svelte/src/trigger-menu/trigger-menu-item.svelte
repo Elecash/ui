@@ -20,6 +20,7 @@ A suggestion. Choosing it inserts it into the text.
     label,
     keywords,
     disabled,
+    index,
     onSelect,
     ...rest
   }: PartProps<"div", TriggerMenuItemState> & TriggerMenuItemProps<any> =
@@ -33,6 +34,7 @@ A suggestion. Choosing it inserts it into the text.
     label,
     keywords,
     disabled,
+    index,
     onSelect,
     group,
   }))

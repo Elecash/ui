@@ -19,3 +19,17 @@ declare const ada: Person
   }}
 />
 ;<TriggerMenuItem value={ada} onSelect={(value) => void value.name} />
+
+// `onHighlight` hears `T` or null, and an item takes its place in the whole list.
+;<TriggerMenu
+  triggers={[{ char: "@", items: [{ value: ada, label: "Ada" }] }]}
+  onHighlight={(value, { index }) => {
+    const known: Person | null = value
+    // @ts-expect-error `value` can be null.
+    const person: Person = value
+    void known
+    void person
+    void index
+  }}
+/>
+;<TriggerMenuItem value={ada} index={500} />

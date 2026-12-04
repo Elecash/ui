@@ -10,6 +10,7 @@ pass `editor`.
   import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
   import {
     triggerMenu as triggerMenuPrimitive,
+    type ListHighlightDetails,
     type TextEditorAdapter,
     type TokenInsert,
     type TriggerDefinition,
@@ -54,6 +55,7 @@ pass `editor`.
     onOpenChange,
     onOpenChangeComplete,
     onQueryChange,
+    onHighlight,
     onDismissAttempt,
     children,
   }: {
@@ -92,6 +94,8 @@ pass `editor`.
     onOpenChangeComplete?: (open: boolean) => void
     /** Runs when the text after the trigger changes. `details.argument` names the argument being typed. */
     onQueryChange?: (query: string, details: QueryDetails) => void
+    /** Runs when the highlight moves to another item. */
+    onHighlight?: (value: any, details: ListHighlightDetails) => void
     /** Runs when `dismissible` refused a dismissal made on purpose: Escape, an outside press or the screen reader's escape. Focus or the window leaving is refused without it. */
     onDismissAttempt?: (
       details: DismissAttemptDetails<TriggerMenuDismissReason>
@@ -128,6 +132,7 @@ pass `editor`.
     },
     onOpenChangeComplete,
     onQueryChange,
+    onHighlight,
     onDismissAttempt,
   }))
   useControllerEntry(() => controller, menu)

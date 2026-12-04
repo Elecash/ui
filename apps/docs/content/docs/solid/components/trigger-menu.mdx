@@ -118,6 +118,17 @@ A trigger's `items` can be a loader, called with the query and an `AbortSignal` 
   caption="Type # and a channel name. The list says it's loading, and older results fade while newer ones load."
 />
 
+## Virtualized
+
+For a long list, pass every suggestion through the trigger's `items` and render only the rows in view. The arrow keys can move the highlight onto a row that isn't rendered, so `onHighlight` tells your virtualizer which row to bring into view. Render the rows from the list's `items`, the suggestions that match the query, and give each one its `index` there so the accessibility attributes describe its position in the whole list.
+
+The example includes its own small row-windowing helpers. You can use the same props with a virtualizer of your choice.
+
+<ComponentExample
+  name="trigger-menu/virtualized"
+  caption="Type # to list 10,000 issues, then press ArrowUp to wrap to Issue 10000. Type 42 to narrow the list. Only the nearby rows render."
+/>
+
 ## Custom Items
 
 Compose `TriggerMenuItem`s with any content, in groups. `label` is what's matched and inserted, `keywords` adds words to match, and `disabled` keeps an item in the list without letting it be chosen. A trigger's `spaces`, `pattern` and `maxLength` decide what its query may hold, `filter` how it narrows the items, and `insert` what replaces the trigger and query. An item's own `onSelect` runs first and can insert something else with `details.insert()`.
@@ -395,6 +406,7 @@ Callbacks get the new state first, then the details.
 | ---------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
 | `onOpenChange`         | `TriggerMenu`                    | `(open, details)`: the new state, the [reason](#reasons) and the `trigger`       |
 | `onOpenChangeComplete` | `TriggerMenu`                    | `(open)`, after the animation                                                    |
+| `onHighlight`          | `TriggerMenu`                    | `(value, { index, event })`: the highlighted item and its row                    |
 | `onQueryChange`        | `TriggerMenu`                    | `(query, details)`: the text after the trigger, and the `argument` being typed   |
 | `onDismissAttempt`     | `TriggerMenu`                    | `({ reason, event })`, when a dismissal was refused                              |
 | `onSelect`             | `TriggerMenu`, `TriggerMenuItem` | `(value, details)`: the item, its `arguments`, `insert()` and `preventDefault()` |
