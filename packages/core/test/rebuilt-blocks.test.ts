@@ -800,6 +800,31 @@ describe("createTransfer", () => {
     })
   })
 
+  test("without a group, the draft and the details name only the card picked up", () => {
+    const instance = board({ id: "k", lists: { todo: ["a", "b"], done: [] } })
+    cleanups.push(() => instance.destroy())
+    const { transfer, set } = instance.api
+    transfer.grab("a")
+    expect(instance.get().moving).toMatchObject({ key: "a", keys: ["a"] })
+    expect(instance.get().moving?.lists).toBe(instance.get().lists)
+    expect(transfer.moving(instance.get(), "b")).toBe(false)
+    transfer.moveTo("done", 0)
+    transfer.drop()
+    expect(set.mock.calls[0][1]).toEqual({
+      reason: "move-key",
+      key: "a",
+      from: "todo",
+      to: "done",
+      index: 0,
+      moved: [{ key: "a", from: "todo" }],
+    })
+    transfer.move("b", "done", 1)
+    expect(set.mock.calls[1][1]).toMatchObject({
+      key: "b",
+      moved: [{ key: "b", from: "todo" }],
+    })
+  })
+
   test("focus on a card's handle follows the card into another list, where a framework renders it as a new element", async () => {
     const instance = board({ id: "k", lists: { todo: ["a"], doing: [] } })
     cleanups.push(() => instance.destroy())
@@ -959,6 +984,274 @@ describe("createTransfer", () => {
     expect(document.querySelector("[data-drag-preview]")).toBeNull()
     expect(set).toHaveBeenCalledTimes(1)
     expect(instance.get().lists).toEqual({ todo: ["b"], doing: ["c", "a"] })
+  })
+})
+
+describe("createTransfer with a group", () => {
+  type BoardState = { lists: TransferLists; moving: TransferDraft | null }
+  const board = definePrimitive({
+    name: "kanban",
+    options: { lists: "value", group: "list", blocked: "list", locked: "list" },
+    state: (options: {
+      lists: TransferLists
+      group?: string[]
+      blocked?: string[]
+      locked?: string[]
+    }): BoardState => ({ lists: options.lists, moving: null }),
+    sync: (options) => ({ lists: options.lists }),
+    api: (context) => {
+      const set = vi.fn((value: TransferLists, _details: object) => {
+        context.store.set({ lists: value })
+        return true
+      })
+      const transfer = createTransfer<BoardState>(context, {
+        key: "lists",
+        draft: "moving",
+        set,
+        group: (key) => {
+          const group = context.options().group ?? []
+          return group.includes(key) ? group : [key]
+        },
+        accepts: (key, list) =>
+          list !== "done" || !context.options().blocked?.includes(key),
+        disabled: (key) => !!context.options().locked?.includes(key),
+      })
+      return { transfer, set }
+    },
+    slots: (slot) => ({
+      card: slot<{ value: string }>({ props: { value: "string" } }),
+    }),
+  })
+
+  test("Space gathers the group from every list under the card picked up, arrows carry it as one block, and Space drops it in one change", () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a", "b", "c"], doing: ["d", "e"], done: [] },
+      group: ["a", "e"],
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer, set } = instance.api
+    transfer.keydown(key(" "), "e")
+    expect(instance.get().moving).toMatchObject({
+      key: "e",
+      keys: ["a", "e"],
+      from: "doing",
+    })
+    expect(transfer.lists(instance.get())).toEqual({
+      todo: ["b", "c"],
+      doing: ["d", "a", "e"],
+      done: [],
+    })
+    expect(transfer.moving(instance.get(), "a")).toBe(true)
+    expect(transfer.moving(instance.get(), "b")).toBe(false)
+    transfer.keydown(key("ArrowUp"), "e")
+    expect(transfer.lists(instance.get()).doing).toEqual(["a", "e", "d"])
+    transfer.keydown(key("ArrowRight"), "e")
+    expect(transfer.lists(instance.get())).toEqual({
+      todo: ["b", "c"],
+      doing: ["d"],
+      done: ["a", "e"],
+    })
+    expect(set).not.toHaveBeenCalled()
+    transfer.keydown(key(" "), "e")
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(set.mock.calls[0][1]).toEqual({
+      reason: "move-key",
+      event: expect.any(KeyboardEvent),
+      key: "e",
+      from: "doing",
+      to: "done",
+      index: 1,
+      moved: [
+        { key: "a", from: "todo" },
+        { key: "e", from: "doing" },
+      ],
+    })
+    expect(instance.get().lists).toEqual({
+      todo: ["b", "c"],
+      doing: ["d"],
+      done: ["a", "e"],
+    })
+  })
+
+  test("a list that doesn't take every card in the group is skipped", () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a", "b"], done: [], later: [] },
+      group: ["a", "b"],
+      blocked: ["a"],
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer } = instance.api
+    transfer.keydown(key(" "), "b")
+    expect(transfer.moveTo("done", 0)).toBe(false)
+    transfer.keydown(key("ArrowRight"), "b")
+    expect(transfer.lists(instance.get())).toEqual({
+      todo: [],
+      done: [],
+      later: ["a", "b"],
+    })
+    transfer.keydown(key("Escape"), "b")
+    expect(instance.get().lists.todo).toEqual(["a", "b"])
+  })
+
+  test("cards in the group that are disabled, or that the picked-up card's list doesn't take, stay behind", () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a", "b"], done: ["c"] },
+      group: ["a", "b", "c"],
+      blocked: ["a"],
+      locked: ["b"],
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer } = instance.api
+    transfer.grab("c")
+    expect(instance.get().moving).toMatchObject({ keys: ["c"] })
+    expect(transfer.lists(instance.get())).toEqual({
+      todo: ["a", "b"],
+      done: ["c"],
+    })
+  })
+
+  test("lists the owner changes mid-move stay changed, with the group where the user put it", () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a", "b"], doing: ["c"], later: [] },
+      group: ["a", "c"],
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer, set } = instance.api
+    transfer.grab("a")
+    transfer.moveTo("later", 0)
+    instance.setOptions({
+      id: "k",
+      lists: { todo: ["a", "b", "z"], doing: ["c"], later: ["y"] },
+      group: ["a", "c"],
+    })
+    transfer.drop()
+    expect(set.mock.calls[0][0]).toEqual({
+      todo: ["b", "z"],
+      doing: [],
+      later: ["a", "c", "y"],
+    })
+  })
+
+  test("announcements count the cards that move together", async () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a"], doing: ["b", "c"] },
+      group: ["a", "b"],
+    })
+    cleanups.push(() => instance.destroy())
+    instance.api.transfer.grab("b")
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(document.body.textContent).toContain(
+      "Picked up 2 items, doing, position 2 of 3."
+    )
+    expect(
+      transferMessage({
+        type: "grab",
+        key: "a",
+        label: "Write tests",
+        count: 3,
+        list: "Done",
+        position: 1,
+        total: 3,
+      })
+    ).toBe("Picked up 3 items, Done, position 1 of 3.")
+  })
+
+  test("a copy stays under the pointer when the app renders the gathered group at once", async () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a"], doing: ["d", "e"] },
+      group: ["a", "e"],
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer } = instance.api
+    const todo = rectBox(0, 0, 100, 200)
+    const doing = rectBox(120, 0, 100, 200)
+    cleanups.push(
+      transfer.bindList(todo, "todo"),
+      transfer.bindList(doing, "doing")
+    )
+    const card = rectBox(120, 50, 100, 40, doing)
+    let top = 50
+    card.getBoundingClientRect = () => new DOMRect(120, top, 100, 40)
+    cleanups.push(
+      transfer.bindItem(rectBox(0, 0, 100, 40, todo), "a"),
+      transfer.bindItem(rectBox(120, 0, 100, 40, doing), "d"),
+      transfer.bindItem(card, "e"),
+      instance.subscribe(() => {
+        top = transfer.lists(instance.get()).doing.indexOf("e") * 50
+      })
+    )
+    document.elementsFromPoint = () => []
+    cleanups.push(
+      () => delete (document as Partial<Document>).elementsFromPoint
+    )
+    transfer.pointerdown(pointer("pointerdown", 170, 70), "e")
+    document.dispatchEvent(pointer("pointermove", 170, 80))
+    await frame()
+    const preview = document.querySelector<HTMLElement>("[data-drag-preview]")!
+    expect(preview.style.top).toBe("100px")
+    expect(preview.style.translate).toBe("0px -40px")
+    document.dispatchEvent(pointer("pointerup", 170, 80))
+  })
+
+  test("a pointer drag carries the group to another list, with the count on the copy, and drops once", async () => {
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a", "b", "c"], doing: ["d"] },
+      group: ["a", "c"],
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer, set } = instance.api
+    const todo = rectBox(0, 0, 100, 200)
+    const doing = rectBox(120, 0, 100, 200)
+    cleanups.push(
+      transfer.bindList(todo, "todo"),
+      transfer.bindList(doing, "doing")
+    )
+    const cards = {
+      a: rectBox(0, 0, 100, 40, todo),
+      b: rectBox(0, 50, 100, 40, todo),
+      c: rectBox(0, 100, 100, 40, todo),
+      d: rectBox(120, 0, 100, 40, doing),
+    }
+    for (const [value, el] of Object.entries(cards)) {
+      cleanups.push(transfer.bindItem(el, value))
+    }
+    document.elementsFromPoint = () => []
+    cleanups.push(
+      () => delete (document as Partial<Document>).elementsFromPoint
+    )
+    transfer.pointerdown(pointer("pointerdown", 50, 20), "a")
+    document.dispatchEvent(pointer("pointermove", 60, 20))
+    await frame()
+    const preview = document.querySelector<HTMLElement>("[data-drag-preview]")!
+    expect(preview.getAttribute("data-drag-count")).toBe("2")
+    expect(preview.style.getPropertyValue("--drag-count")).toBe("2")
+    expect(transfer.dragging(instance.get(), "c")).toBe(true)
+    document.dispatchEvent(pointer("pointermove", 170, 60))
+    await frame()
+    expect(transfer.lists(instance.get())).toEqual({
+      todo: ["b"],
+      doing: ["d", "a", "c"],
+    })
+    document.dispatchEvent(pointer("pointerup", 170, 60))
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(set.mock.calls[0][1]).toMatchObject({
+      reason: "drag",
+      key: "a",
+      from: "todo",
+      to: "doing",
+      index: 1,
+      moved: [
+        { key: "a", from: "todo" },
+        { key: "c", from: "todo" },
+      ],
+    })
   })
 })
 

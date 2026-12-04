@@ -19,7 +19,7 @@ You keep every list's items in state. `createTransfer` moves them for you:
 - **One change per move.** The lists you render show each step while the item moves. Your callback hears about the move once, on drop, and a drop that changes nothing commits nothing.
 - **Focus.** An item that lands in another list is a new element there. Focus follows it.
 - **Announcements.** Screen readers hear the pickup, every step, and where the item landed.
-- **Rules.** Lists that refuse an item, items that stay put, and the order the keyboard goes through the lists are each one option.
+- **Rules.** Lists that refuse an item, items that stay put, groups that move together, and the order the keyboard goes through the lists are each one option.
 
 ## Use It
 
@@ -37,7 +37,7 @@ type PackingState = {
 }
 ```
 
-`focused` is for the roving focus that moves between items with the arrow keys. A `TransferDraft` holds the item being moved, the list it came from, every list as it shows right now, and whether a pointer is moving it.
+`focused` is for the roving focus that moves between items with the arrow keys. A `TransferDraft` holds the item being moved and the `keys` moving with it, the list it came from, every list as it shows right now, and whether a pointer is moving it.
 
 ### Add the Behavior
 
@@ -142,6 +142,21 @@ disabled: (key) => key === "Billing",
 
 It still has its place in its list, and other items can move past it, like Billing on the board above. Give it `aria-disabled` so screen readers know too.
 
+## Move Several at Once
+
+Add `group` to move a selection together, like several cards on a board. It receives the picked-up item's key and returns every key that moves with it:
+
+```ts
+group: (key) => {
+  const { selected } = context.store.get()
+  return selected.includes(key) ? selected : [key]
+},
+```
+
+The group is read when the item is picked up, and it can come from several lists. It gathers into one block where the picked-up item is, in the order of your lists, and moves as one from there. Disabled items stay behind, and so do items the picked-up item's list doesn't take. `transfer.moving(state, key)` and `transfer.dragging(state, key)` are true for every item in the group, and the dragged copy gets `data-drag-count` and `--drag-count` for a count badge.
+
+`accepts` is asked for every item that would change lists, and a list takes the group only when it takes all of them. A list that doesn't is skipped, as it is for a single item. While the group moves, the draft's `keys` holds all of it, so a list with a limit can count the whole group.
+
 ## Move from Code
 
 `move` moves an item at once, like a **Move to Done** menu item:
@@ -156,7 +171,7 @@ For controls that work one step at a time, use `grab(key)`, then `moveTo(list, i
 
 ## Respond to a Move
 
-`set` receives the new lists and a `details` object. It names the item's `key`, the list it came `from`, the list it went `to`, and its new `index` there. Its `reason` says what moved it:
+`set` receives the new lists and a `details` object. It names the picked-up item's `key`, the list it came `from`, the list it went `to`, and its new `index` there. `moved` lists every item that moved, each with its `key` and the list it came `from`, since a group can start in several lists. Its `reason` says what moved it:
 
 | Reason       | When                                         |
 | ------------ | -------------------------------------------- |
@@ -196,7 +211,7 @@ listLabel: (list) => teams[list],
 | `drop`   | Dropped Ben in Design, position 3 of 3.        |
 | `cancel` | Moved Ben back to Unassigned, position 2 of 4. |
 
-Pass `message` to write your own. It receives the `type`, the item's `key` and `label`, the `list`'s name, and the item's `position` in it from 1 out of its `total`. Return `transferMessage(message)` for the sentences you want to keep:
+Pass `message` to write your own. It receives the `type`, the item's `key` and `label`, how many items move together as `count`, the `list`'s name, and the item's `position` in it from 1 out of its `total`. A group reads as "3 items". Return `transferMessage(message)` for the sentences you want to keep:
 
 ```ts
 message: (message) =>
@@ -253,6 +268,7 @@ In a right-to-left layout, Left and Right swap. While an item is up, `keydown` h
     set: "Respond to a Move",
     order: "Choose Where Items Can Go",
     accepts: "Choose Where Items Can Go",
+    group: "Move Several at Once",
     disabled: "Keep an Item in Place",
     label: "What's Read Out",
     listLabel: "What's Read Out",
@@ -270,8 +286,8 @@ In a right-to-left layout, Left and Right swap. While an item is up, `keydown` h
 | `bindList(el, list)`      | Joins a list's element, so drags find it. Returns its cleanup.               |
 | `bindItem(el, key)`       | Joins an item's element. Returns its cleanup.                                |
 | `lists(state)`            | The lists to render: the draft's while an item moves, else your saved lists. |
-| `moving(state, key)`      | Whether the item is picked up.                                               |
-| `dragging(state, key)`    | Whether a pointer is dragging the item.                                      |
+| `moving(state, key)`      | Whether the item is picked up, by itself or with its group.                  |
+| `dragging(state, key)`    | Whether a pointer is dragging the item, by itself or with its group.         |
 | `keydown(event, key)`     | Handles a key on an item. Returns whether it did.                            |
 | `pointerdown(event, key)` | Starts a drag of the item once the pointer travels 3 pixels.                 |
 | `grab(key)`               | Picks an item up, as Space does. Returns whether it did.                     |

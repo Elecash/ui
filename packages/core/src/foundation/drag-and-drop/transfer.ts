@@ -25,11 +25,13 @@ type TransferLists = Record<string, string[]>
  * @experimental
  */
 type TransferDraft = {
-  /** The key of the item being moved. */
+  /** The key of the item picked up. */
   key: string
-  /** The list it started in. */
+  /** Every key moving together, in the order they show, the picked-up item included. */
+  keys: string[]
+  /** The list the picked-up item started in. */
   from: string
-  /** Every list as it shows now, the moving item included. */
+  /** Every list as it shows now, the moving items included. */
   lists: TransferLists
   /** Whether a pointer is dragging it, rather than the keyboard moving it. */
   pointer: boolean
@@ -52,6 +54,8 @@ type TransferMessage = {
   key: string
   /** What the item is called, from `label`, else its text. */
   label: string
+  /** How many items move together. Read as 1 when it's left out. */
+  count?: number
   /** What the list it's in is called, from `listLabel`, else its key. */
   list: string
   /** Its position in that list, from 1. */
@@ -72,7 +76,7 @@ type TransferOptions<State extends object> = {
   /**
    * Asks for the new lists and returns whether they went through. Pass the
    * primitive's change: `set: (value, details) => change("lists", value, details)`.
-   * `details` says what moved, from where to where.
+   * `details` says where the picked-up item went, from where to where.
    */
   set: (
     value: TransferLists,
@@ -83,12 +87,19 @@ type TransferOptions<State extends object> = {
       from: string
       to: string
       index: number
+      /** Every item that moved, the picked-up one included, with the list it came from. */
+      moved: { key: string; from: string }[]
     }
   ) => boolean
   /** The lists in the order Left and Right go through them. Defaults to the order of the value's keys. */
   order?: () => string[]
-  /** Whether a list takes an item, like a column at its limit. Lists that don't are skipped. */
+  /**
+   * Whether a list takes an item, like a column at its limit. Lists that
+   * don't are skipped, as is a list that doesn't take every item of a group.
+   */
   accepts?: (key: string, list: string) => boolean
+  /** The keys that move with the one picked up, like the selection when it holds it. Defaults to that one key. */
+  group?: (key: string) => string[]
   /** Whether an item can't be picked up. */
   disabled?: (key: string) => boolean
   /** The name screen readers hear for an item. Defaults to its text. */
@@ -107,12 +118,14 @@ type TransferOptions<State extends object> = {
  */
 function transferMessage({
   type,
-  label,
+  label: name,
+  count = 1,
   list,
   position,
   total,
 }: TransferMessage) {
   const at = `${list}, position ${position} of ${total}`
+  const label = count > 1 ? `${count} items` : name
   if (type === "grab") {
     return `Picked up ${label}, ${at}.`
   }
@@ -125,19 +138,19 @@ function transferMessage({
   return `Moved ${label} back to ${at}.`
 }
 
-// The lists with `key` taken out and put in `list` at `index`.
+// The lists with `keys` taken out and put in `list` at `index`, as one block.
 function transferred(
   lists: TransferLists,
-  key: string,
+  keys: readonly string[],
   list: string,
   index: number
 ) {
   const next: TransferLists = {}
-  for (const [name, keys] of Object.entries(lists)) {
-    next[name] = keys.filter((k) => k !== key)
+  for (const [name, items] of Object.entries(lists)) {
+    next[name] = items.filter((k) => !keys.includes(k))
   }
   const target = [...(next[list] ?? [])]
-  target.splice(Math.max(0, Math.min(target.length, index)), 0, key)
+  target.splice(Math.max(0, Math.min(target.length, index)), 0, ...keys)
   next[list] = target
   return next
 }
@@ -155,6 +168,22 @@ const sameLists = (a: TransferLists, b: TransferLists) => {
         a[list].every((key, i) => b[list][i] === key)
     )
   )
+}
+
+// The lists with `keys` gathered into one block where `key` is in `list`.
+function gathered(
+  lists: TransferLists,
+  list: string,
+  key: string,
+  keys: readonly string[]
+) {
+  if (keys.length < 2) {
+    return lists
+  }
+  const before = lists[list]
+    .slice(0, lists[list].indexOf(key))
+    .filter((k) => !keys.includes(k)).length
+  return transferred(lists, keys, list, before)
 }
 
 /**
@@ -183,8 +212,16 @@ function createTransfer<State extends object>(
   options: TransferOptions<State>
 ) {
   const { store } = context
+  const { accepts } = options
   const items = new Map<string, HTMLElement>()
   const lists = new Map<string, HTMLElement>()
+  const takes = (
+    current: TransferLists,
+    list: string,
+    keys: readonly string[]
+  ) =>
+    !accepts ||
+    keys.every((key) => current[list]?.includes(key) || accepts(key, list))
   const { draft, value, setDraft, focusLater, drop, cancel } = createDraftMove({
     store,
     draft: options.draft,
@@ -196,40 +233,53 @@ function createTransfer<State extends object>(
       if (from === undefined) {
         return null
       }
+      const keys = Object.values(now)
+        .flat()
+        .filter((key) => current.keys.includes(key))
       if (!moved) {
-        return { ...current, from, lists: now }
+        return {
+          ...current,
+          keys,
+          from,
+          lists: gathered(now, from, current.key, keys),
+        }
       }
       const list = listWith(current.lists, current.key)!
-      if (
-        !now[list] ||
-        (list !== from &&
-          options.accepts &&
-          !options.accepts(current.key, list))
-      ) {
+      if (!now[list] || !takes(now, list, keys)) {
         return null
       }
-      const keys = current.lists[list]
-      const index = keys
-        .slice(0, keys.indexOf(current.key))
+      const shown = current.lists[list]
+      const index = shown
+        .slice(0, shown.indexOf(current.keys[0]))
         .filter((key) => now[list].includes(key)).length
       return {
         ...current,
+        keys,
         from,
-        lists: transferred(now, current.key, list, index),
+        lists: transferred(now, keys, list, index),
       }
     },
     commit(current, details) {
       const to = listWith(current.lists, current.key) ?? current.from
       const index = current.lists[to]?.indexOf(current.key) ?? 0
+      // `value` comes from this same call, so TypeScript can't infer it here.
+      const before = store.get()[options.key] as TransferLists
+      const moved = Object.entries(before).flatMap(([from, keys]) =>
+        keys
+          .filter((key) => current.keys.includes(key))
+          .map((key) => ({ key, from }))
+      )
       return options.set(current.lists, {
         ...details,
         key: current.key,
         from: current.from,
         to,
         index,
+        moved,
       })
     },
-    say: (type, current, lists) => say(type, current.key, lists),
+    say: (type, current, lists) =>
+      say(type, current.key, lists, current.keys.length),
     element: (key) => items.get(key),
   })
   const order = () => options.order?.() ?? Object.keys(value())
@@ -237,7 +287,8 @@ function createTransfer<State extends object>(
   function say(
     type: TransferMessage["type"],
     key: string,
-    current: TransferLists
+    current: TransferLists,
+    count = 1
   ) {
     const el = items.get(key)
     const list = listWith(current, key) ?? ""
@@ -245,6 +296,7 @@ function createTransfer<State extends object>(
       type,
       key,
       label: options.label?.(key) ?? (el ? labelOf(el) : key),
+      count,
       list: options.listLabel?.(list) ?? list,
       position: (current[list]?.indexOf(key) ?? 0) + 1,
       total: current[list]?.length ?? 0,
@@ -254,31 +306,42 @@ function createTransfer<State extends object>(
     })
   }
 
+  // Picks up an item and its group, gathered into one block where the item
+  // is. Keys that are disabled or that its list doesn't take stay behind.
   function grab(key: string, pointer: boolean) {
-    const from = listWith(value(), key)
+    const current = value()
+    const from = listWith(current, key)
     if (draft() || from === undefined || options.disabled?.(key)) {
       return false
     }
-    setDraft({ key, from, lists: value(), pointer })
-    say("grab", key, value())
+    const group = new Set(options.group?.(key) ?? [])
+    const keys = Object.values(current)
+      .flat()
+      .filter(
+        (k) =>
+          k === key ||
+          (group.has(k) && !options.disabled?.(k) && takes(current, from, [k]))
+      )
+    const lists = gathered(current, from, key, keys)
+    setDraft({ key, keys, from, lists, pointer })
+    say("grab", key, lists, keys.length)
+    if (!pointer && keys.length > 1) {
+      focusLater(key)
+    }
     return true
   }
 
   function moveTo(list: string, index: number) {
     const current = draft()
-    if (!current) {
+    if (!current || !takes(current.lists, list, current.keys)) {
       return false
     }
-    const changesList = list !== listWith(current.lists, current.key)
-    if (changesList && options.accepts && !options.accepts(current.key, list)) {
-      return false
-    }
-    const next = transferred(current.lists, current.key, list, index)
+    const next = transferred(current.lists, current.keys, list, index)
     if (sameLists(next, current.lists)) {
       return false
     }
     setDraft({ ...current, lists: next })
-    say("move", current.key, next)
+    say("move", current.key, next, current.keys.length)
     if (!current.pointer) {
       focusLater(current.key)
     }
@@ -324,7 +387,9 @@ function createTransfer<State extends object>(
       if (!current || list === undefined) {
         return
       }
-      const others = (current.lists[list] ?? []).filter((k) => k !== key)
+      const others = (current.lists[list] ?? []).filter(
+        (k) => !current.keys.includes(k)
+      )
       const middles = others.map((k) => {
         const rect = items.get(k)?.getBoundingClientRect()
         return rect ? rect.top + rect.height / 2 : 0
@@ -343,13 +408,25 @@ function createTransfer<State extends object>(
       threshold: dragThreshold,
       cancelOnEscape: true,
       onStart: () => {
+        const before = start.getBoundingClientRect()
         if (!grab(key, true)) {
           return false
         }
-        preview = bindDragPreview(start, { x: event.clientX, y: event.clientY })
+        // An app that renders the gathered group at once has moved the item,
+        // so the copy starts from where it is now and stays under the pointer.
+        const after = start.getBoundingClientRect()
+        preview = bindDragPreview(start, {
+          x: event.clientX + after.left - before.left,
+          y: event.clientY + after.top - before.top,
+        })
         // The copy is the item in flight, not the place it would drop.
         preview.el.removeAttribute("data-moving")
         preview.el.removeAttribute("data-dragging")
+        const count = draft()?.keys.length ?? 1
+        if (count > 1) {
+          preview.el.setAttribute("data-drag-count", String(count))
+          preview.el.style.setProperty("--drag-count", String(count))
+        }
         dragging = true
         focused = start.contains(start.ownerDocument.activeElement)
       },
@@ -409,14 +486,16 @@ function createTransfer<State extends object>(
         (state[options.key] as TransferLists)
       )
     },
-    /** Whether an item is being moved. */
+    /** Whether an item is being moved, by itself or with its group. */
     moving(state: State, key: string) {
-      return (state[options.draft] as TransferDraft | null)?.key === key
+      return !!(state[options.draft] as TransferDraft | null)?.keys.includes(
+        key
+      )
     },
-    /** Whether a pointer is dragging the item. */
+    /** Whether a pointer is dragging the item, by itself or with its group. */
     dragging(state: State, key: string) {
       const current = state[options.draft] as TransferDraft | null
-      return current?.key === key && current.pointer
+      return !!current?.pointer && current.keys.includes(key)
     },
     /**
      * Handles a key pressed on an item and returns whether it did. Space or
@@ -447,7 +526,8 @@ function createTransfer<State extends object>(
         return true
       }
       const list = listWith(current.lists, current.key) ?? current.from
-      const index = current.lists[list].indexOf(current.key)
+      // The block's place among the other items in its list.
+      const index = current.lists[list].indexOf(current.keys[0])
       const rtl = event.target instanceof Element && isRTL(event.target)
       const across =
         event.key === "ArrowLeft"
@@ -501,13 +581,10 @@ function createTransfer<State extends object>(
     /** Moves an item to `index` in `list` at once, like a "Move to Done" menu item. Returns whether it went through. */
     move(key: string, list: string, index: number) {
       const from = listWith(value(), key)
-      if (
-        from === undefined ||
-        (from !== list && options.accepts && !options.accepts(key, list))
-      ) {
+      if (from === undefined || !takes(value(), list, [key])) {
         return false
       }
-      const next = transferred(value(), key, list, index)
+      const next = transferred(value(), [key], list, index)
       if (sameLists(next, value())) {
         return false
       }
@@ -517,6 +594,7 @@ function createTransfer<State extends object>(
         from,
         to: list,
         index,
+        moved: [{ key, from }],
       }
       return keepingFocus(
         () => items.get(key),
