@@ -74,6 +74,33 @@ The examples below each call `createToaster()` for a queue of their own and set 
 
 `toast.success`, `.info`, `.warning`, `.error` and `.loading` set the toast's type, which the toast exposes as `data-type` for an icon or a color. Errors are announced right away and other types wait for a pause; set `priority` to change that. A loading toast stays until it's updated or dismissed.
 
+To show an icon for each type, put every type's icon in the toast and mark each with its type, like `data-show="success"`. Then hide the ones that don't match with one CSS rule, or use Tailwind's `not-in-data-[type=…]` variant:
+
+<StyleTabs>
+
+```css
+[data-slot="toast"]:not([data-type="success"]) [data-show="success"],
+[data-slot="toast"]:not([data-type="info"]) [data-show="info"],
+[data-slot="toast"]:not([data-type="warning"]) [data-show="warning"],
+[data-slot="toast"]:not([data-type="error"]) [data-show="error"],
+[data-slot="toast"]:not([data-type="loading"]) [data-show="loading"] {
+  display: none;
+}
+```
+
+```html
+<ui-toast>
+  <svg class="not-in-data-[type=success]:hidden">…</svg>
+  <svg class="not-in-data-[type=info]:hidden">…</svg>
+  <svg class="not-in-data-[type=warning]:hidden">…</svg>
+  <svg class="not-in-data-[type=error]:hidden">…</svg>
+  <svg class="not-in-data-[type=loading]:hidden">…</svg>
+  <ui-toast-title></ui-toast-title>
+</ui-toast>
+```
+
+</StyleTabs>
+
 <ComponentExample
   name="toast/types"
   caption="Choose a type. Each toast shows its type's icon, and Loading turns into Photos uploaded when it finishes."
