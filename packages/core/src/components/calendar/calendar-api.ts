@@ -986,6 +986,7 @@ export {
   calendarSlots,
   calendarState,
   calendarSync,
+  initialMonth,
   isDisabled,
   isPickable,
   localeOf,

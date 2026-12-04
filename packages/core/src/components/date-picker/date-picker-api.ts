@@ -6,6 +6,7 @@ import {
   calendarApi,
   calendarState,
   calendarSync,
+  initialMonth,
   isPickable,
   localeOf,
   preferredDate,
@@ -14,6 +15,7 @@ import {
 } from "../calendar/calendar-api"
 import {
   isAllowedRange,
+  isISOMonth,
   normalizeValue,
   selectedDates,
   type ISOMonth,
@@ -173,8 +175,11 @@ function datePickerApiBody(
   let awaited = false
   let last = store.get().value
   let opened = store.get().open
-  // With nothing selected, an open goes back to the month the picker started on, like `defaultMonth`.
-  const firstMonth = store.get().month
+  // With nothing selected, an open goes back to the month the picker started
+  // on, like `defaultMonth`, else to today's within the current `min` and `max`.
+  const { month, defaultMonth } = context.options()
+  const firstMonth =
+    isISOMonth(month) || isISOMonth(defaultMonth) ? store.get().month : null
   store.subscribe(() => {
     const state = store.get()
     // Each open shows the selected date, wherever browsing left the months.
@@ -183,8 +188,12 @@ function datePickerApiBody(
       const [date] = selectedDates(state.value)
       if (opened && date) {
         reveal(clampDate(date, state.min, state.max), "imperative")
-      } else if (opened && state.month !== firstMonth) {
-        setMonth(firstMonth, "imperative")
+      } else if (opened) {
+        const startMonth =
+          firstMonth ?? initialMonth(context.options() as CalendarOptions, null)
+        if (startMonth !== state.month) {
+          setMonth(startMonth, "imperative")
+        }
       }
     }
     if (state.value === last) {

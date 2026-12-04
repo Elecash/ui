@@ -144,3 +144,29 @@ test("with nothing selected, each open shows defaultMonth", async () => {
   await open(trigger)
   expect(label()).toBe("October 2025")
 })
+
+test.each([
+  ["min", { min: "2026-03-15" }, "2026-03-15"],
+  ["max", { max: "2025-11-20" }, "2025-11-01"],
+] as const)(
+  "with nothing selected, an open after %s moves focuses the first date it can pick",
+  async (_, bounds, focused) => {
+    const container = document.body.appendChild(document.createElement("div"))
+    root = createRoot(container)
+    const picker = (props: { min?: string; max?: string }) => (
+      <DatePicker today="2026-01-10" {...props}>
+        <DatePickerInput aria-label="Date" />
+        <DatePickerTrigger />
+        <DatePickerContent>
+          <CalendarGrid />
+        </DatePickerContent>
+      </DatePicker>
+    )
+    await act(async () => root!.render(picker({})))
+    await act(async () => root!.render(picker(bounds)))
+    const trigger = container.querySelector<HTMLElement>(
+      "[data-slot=date-picker-trigger]"
+    )!
+    expect(await open(trigger)).toBe(focused)
+  }
+)

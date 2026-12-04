@@ -380,6 +380,23 @@ describe("datePicker", () => {
     expect(picker.instance.get().open).toBe(false)
   })
 
+  test.each([
+    ["min", { min: "2027-03-15" }, "2027-03"],
+    ["max", { max: "2026-07-20" }, "2026-07"],
+  ] as const)(
+    "with nothing selected, an open after %s moves shows today's month within the bounds",
+    (_, bounds, month) => {
+      const picker = mount()
+      picker.instance.setOptions({ id: "d", today: "2026-10-16", ...bounds })
+      picker.instance.api.setOpen(true)
+      expect(picker.instance.get().month).toBe(month)
+      picker.instance.api.setOpen(false)
+      picker.instance.setOptions({ id: "d", today: "2026-10-16" })
+      picker.instance.api.setOpen(true)
+      expect(picker.instance.get().month).toBe("2026-10")
+    }
+  )
+
   test("Alt+ArrowDown in the input opens the popup, and Enter commits", async () => {
     const picker = mount()
     const input = picker.input()
