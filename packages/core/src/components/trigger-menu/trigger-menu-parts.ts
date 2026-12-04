@@ -61,7 +61,7 @@ function contentState(
     trigger: state.trigger,
     query: state.query,
     argument: state.argument,
-    status: api.internal.options().status ?? state.loading,
+    status: state.status ?? state.loading,
     items:
       (api.internal.listbox.visibleData()?.list as TriggerMenuData<unknown>) ??
       noItems,
@@ -81,6 +81,7 @@ const unreadByItems = {
   hint: [],
   items: [],
   loading: [],
+  status: [],
   editor: [],
   field: [],
   listed: [],
@@ -326,7 +327,7 @@ const triggerMenuSlots = (
     props: { stash: "boolean" },
     role: "status",
     state: (state, { api }) => ({
-      loading: (api.internal.options().status ?? state.loading) === "loading",
+      loading: (state.status ?? state.loading) === "loading",
       empty: api.internal.isEmpty(state),
       query: state.query,
     }),
@@ -359,8 +360,8 @@ const triggerMenuSlots = (
     props: { text: "boolean" },
     state: (state, { api }) => ({
       open: state.open,
-      status: api.internal.options().status ?? state.loading,
-      loading: (api.internal.options().status ?? state.loading) === "loading",
+      status: state.status ?? state.loading,
+      loading: (state.status ?? state.loading) === "loading",
       count: api.internal.itemCount(),
       argument: state.argument,
     }),

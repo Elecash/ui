@@ -73,6 +73,7 @@ type TriggerMenuState = PopupState & {
   items: ListData<unknown> | undefined
   // A loader's state, unless the `status` option says otherwise.
   loading: AsyncOptionsStatus
+  status: AsyncOptionsStatus | undefined
   editor: TextEditorAdapter | undefined
   // What kind of field the menu writes ARIA to: an <input> takes the combobox role.
   field: "input" | "multiline"
@@ -105,6 +106,7 @@ function initialTriggerMenuState(
     hint: "",
     items: undefined,
     loading: "idle",
+    status: options.status,
     editor: options.editor,
     field: "multiline",
     listed: false,
@@ -120,6 +122,7 @@ function initialTriggerMenuState(
 function syncTriggerMenuState(options: TriggerMenuOptions<any>) {
   return {
     editor: options.editor,
+    status: options.status,
     ...(options.open === undefined ? {} : { open: options.open }),
   }
 }
@@ -169,7 +172,7 @@ function triggerMenuApiBody(
   const toKey = (value: unknown) => itemKey(value)
   const editor = () => ownEditor ?? store.get().editor
   const rules = () => options().triggers ?? []
-  const loadingStatus = () => options().status ?? store.get().loading
+  const loadingStatus = () => store.get().status ?? store.get().loading
   // What the current level lists: an argument's items, else the trigger's.
   const levelItems = () => {
     const level = levels.current()
@@ -628,6 +631,18 @@ function triggerMenuApiBody(
     settleHighlight()
   })
 
+  let lastStatus = store.get().status
+  store.subscribe(() => {
+    const { status } = store.get()
+    if (status === lastStatus) {
+      return
+    }
+    lastStatus = status
+    if (levels.current()) {
+      settle("input-change")
+    }
+  })
+
   // The id the field's aria-activedescendant points at, after an arrow key.
   function activeDescendant(state: TriggerMenuState) {
     const { highlighted } = state
@@ -819,7 +834,7 @@ function triggerMenuApiBody(
         })
       },
       isEmpty: (state: TriggerMenuState) =>
-        (options().status ?? state.loading) !== "loading" &&
+        (state.status ?? state.loading) !== "loading" &&
         (!!state.items || state.settled) &&
         !listbox.entries().length,
       itemProps: (key: string) => context.props<ItemMeta>("item", key),
