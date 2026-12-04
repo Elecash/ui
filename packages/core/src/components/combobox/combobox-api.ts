@@ -629,8 +629,15 @@ function comboboxApiBody(
       input.value = store.get().query
     }
     const selected = selection.values()[0]
+    // An input in the popup searches instead of showing the value, unless a
+    // sheet moved it into its header.
+    const searches =
+      !!input &&
+      !!contentElement()?.contains(input) &&
+      !element("header")?.contains(input)
     if (
       !state.multiple &&
+      !searches &&
       text === "" &&
       selected !== undefined &&
       setValue(null, { reason: "input-change", event })
