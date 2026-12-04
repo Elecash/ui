@@ -118,3 +118,25 @@ test("typing the text a form reset replaced reports it again", async () => {
   await enter("04/01/2026")
   expect(changes).toEqual(["2026-04-01", "2026-03-14", "2026-04-01"])
 })
+
+test.each([
+  ["before min", { min: "2027-03-15" }],
+  ["after max", { max: "2027-03-09" }],
+  ["unavailable", { unavailable: ["2027-03-10"] }],
+] as const)(
+  "a date it holds %s is invalid and blocks its form",
+  async (_, rules) => {
+    const form = document.body.appendChild(document.createElement("form"))
+    root = createRoot(form)
+    await React.act(async () =>
+      root!.render(
+        <DatePicker name="end" defaultValue="2027-03-10" {...rules}>
+          <DatePickerInput aria-label="End" />
+        </DatePicker>
+      )
+    )
+    const input = form.querySelector("[data-slot=date-picker-input]")!
+    expect(input.hasAttribute("data-invalid")).toBe(true)
+    expect(form.checkValidity()).toBe(false)
+  }
+)

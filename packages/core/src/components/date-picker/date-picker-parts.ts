@@ -113,10 +113,12 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
           valueMissing: () => false,
           message: () => "",
           // Text that isn't a date is a bad input, like a native date input's.
+          // Read-only, it's barred from validation, as its inputs are.
           invalid: () => {
             const state = store.get()
             if (
               isDisabled(state) ||
+              state.readOnly ||
               (!invalidAt(state, 0) && !invalidAt(state, 1))
             ) {
               return undefined

@@ -279,7 +279,7 @@ type DatePickerState = {
  * @stable
  */
 type DatePickerInputState = {
-  /** Whether its text isn't a date that can be picked, after Enter or blur. */
+  /** Whether its text isn't a date that can be picked, after Enter or blur, or the date it holds can't be picked. */
   invalid: boolean
   /** Whether it can't be used. */
   disabled: boolean

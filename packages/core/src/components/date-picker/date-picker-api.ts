@@ -100,8 +100,22 @@ function textOf(state: State, index: number) {
   return date ? shortDate(date, localeOf(state)) : ""
 }
 
-const invalidAt = (state: State, index: number) =>
-  state.draftFor === valueKey(state.value) && state.invalid[index]
+// The date the value holds for an input, which the form submits, even while a
+// new range waits for its end.
+function heldAt(state: State, index: number) {
+  if (state.mode !== "range") {
+    return index ? null : (state.value as ISODate | null)
+  }
+  return (state.value as [ISODate, ISODate] | null)?.[index] ?? null
+}
+
+function invalidAt(state: State, index: number) {
+  const date = heldAt(state, index)
+  return (
+    (state.draftFor === valueKey(state.value) && state.invalid[index]) ||
+    (date !== null && blockedDate(state, date))
+  )
+}
 
 const settings = (options: DatePickerOptions) => ({
   closeOnSelect: options.closeOnSelect ?? true,
