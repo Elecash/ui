@@ -130,6 +130,32 @@ describe("combobox headless", () => {
     expect(instance.api.getQuery()).toBe("Astro")
   })
 
+  test("a selected item renamed while its value stays shows its new label", () => {
+    const instance = combobox({
+      id: "c",
+      items: [{ value: "a", label: "Run A" }],
+      value: "a",
+    })
+    expect(instance.api.getQuery()).toBe("Run A")
+    instance.setOptions({
+      id: "c",
+      items: [{ value: "a", label: "Renamed" }],
+      value: "a",
+    })
+    expect(instance.api.getQuery()).toBe("Renamed")
+  })
+
+  test("renaming the selected item keeps the text the user typed", () => {
+    const options = { id: "c", items: frameworks, value: "astro" }
+    const instance = combobox(options)
+    instance.api.internal.typed("Ast")
+    instance.setOptions({
+      ...options,
+      items: [frameworks[0], { value: "astro", label: "Astro 5" }],
+    })
+    expect(instance.api.getQuery()).toBe("Ast")
+  })
+
   test("a multiple combobox keeps its text when new items arrive", () => {
     const options = {
       id: "c",

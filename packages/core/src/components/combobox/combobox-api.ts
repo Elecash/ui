@@ -195,9 +195,9 @@ function comboboxApiBody(
   deriveOpen(context, ["highlighted", "focusInList"], (open) =>
     open ? undefined : { highlighted: null, focusInList: false }
   )
-  // A value from options shows its label in the same pass, and items that
-  // load after the value, like from a request, put its label in place of the
-  // raw value the input showed.
+  // A value from options shows its label in the same pass, and new items, like
+  // ones a request loads or that rename the value, put its label in place of
+  // the raw value or the old label the input showed.
   deriveFromOptions(context, ["query"], (synced, state, next) => {
     if (
       state.dirty ||
@@ -220,13 +220,18 @@ function comboboxApiBody(
       return
     }
     const first = listOf(state.value)[0]
-    if (
-      first === undefined ||
-      state.query !== itemKey(first, next.itemToValue)
-    ) {
+    if (first === undefined) {
       return
     }
-    return { query: initialQuery(next, first) }
+    const label = initialQuery(next, first, listbox.labelOf)
+    if (
+      label !== state.query &&
+      (state.query === itemKey(first, next.itemToValue) ||
+        state.query ===
+          initialQuery({ ...next, items: state.items }, first, listbox.labelOf))
+    ) {
+      return { query: label }
+    }
   })
   let openedBy: PopupOpener = "imperative"
   // A choice is setting the value, and sets the text itself with its own reason.
