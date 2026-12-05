@@ -131,10 +131,11 @@ const onClock = (animation: Animation) =>
   !animation.timeline || !("source" in animation.timeline)
 
 // Only what an exit starts holds it. One it starts in script, like a sheet's
-// settle, starts no earlier than this frame; one running inside, like a long
-// progress bar, started before. An enter reads a frame late, so keeps them all.
+// settle, starts no earlier than this frame; a progress bar inside started
+// before, or is paused. An enter reads a frame late, so keeps them all.
 const startsNow = (animation: Animation) =>
   onClock(animation) &&
+  animation.playState !== "paused" &&
   (animation.pending ||
     typeof animation.startTime !== "number" ||
     animation.startTime >= Number(animation.timeline?.currentTime ?? Infinity))

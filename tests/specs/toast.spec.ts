@@ -218,6 +218,26 @@ test.describe("closing", () => {
     await expect(page.locator(".toast[data-ending-style]")).toHaveCount(1)
   })
 
+  test("a closing toast doesn't wait for a paused animation inside it", async ({
+    page,
+    open,
+  }) => {
+    await open("toast")
+    await page.addStyleTag({
+      content:
+        "@keyframes countdown { to { opacity: 0.5 } } .toast-title { animation: countdown 20s linear } .toast:hover .toast-title { animation-play-state: paused }",
+    })
+    await show(page, { title: "Saved", duration: forever })
+    const toast = toastNamed(page, "Saved")
+    await toast.hover()
+    await page.evaluate(() =>
+      (
+        window as unknown as { toaster: { dismiss: () => void } }
+      ).toaster.dismiss()
+    )
+    await expect(toast).toHaveCount(0)
+  })
+
   test(
     "a toast that can't be dismissed ignores Escape",
     { tag: "@enhancement" },
