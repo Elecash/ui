@@ -158,6 +158,8 @@ function colorPickerApiBody(
   let changed: string | undefined
   // The color a change asked for while a controlled value hasn't taken it.
   let moved: Color | undefined
+  // Keys commit when they come up, so holding one commits once.
+  let heldKey: KeyboardEvent | undefined
 
   const begin = () => {
     start = store.get().value
@@ -284,7 +286,11 @@ function colorPickerApiBody(
         const { x, y } = axes()
         return `${x.label} ${valueText(value.x, x)}, ${y.label} ${valueText(value.y, y)}`
       },
-      onCommit: (_value, details) => commit(details),
+      onCommit: (_value, details) => {
+        if (details.reason !== "step-key") {
+          commit(details)
+        }
+      },
       disabled: () => isLocked(store.get()),
     })
     areas.set(key, made)
@@ -377,8 +383,12 @@ function colorPickerApiBody(
         area(x, y).pointerdown(event, el)
       },
       areaKeydown(event: KeyboardEvent, x?: ColorChannel, y?: ColorChannel) {
-        begin()
-        area(x, y).keydown(event)
+        if (!heldKey) {
+          begin()
+        }
+        if (area(x, y).keydown(event)) {
+          heldKey = event
+        }
       },
       // A press on a slider's track moves its thumb there and follows the pointer.
       sliderPointerdown(
@@ -459,9 +469,21 @@ function colorPickerApiBody(
           return
         }
         event.preventDefault()
-        begin()
+        if (!heldKey) {
+          begin()
+        }
+        heldKey = event
         setChannel(name, keys[event.key], { reason: "step-key", event })
-        commit({ reason: "step-key", event })
+      },
+      // The key came up, or focus left while it was down, so its keyup goes
+      // elsewhere and the last keydown stands for it.
+      commitKeys(event?: KeyboardEvent) {
+        if (!heldKey) {
+          return
+        }
+        const last = heldKey
+        heldKey = undefined
+        commit({ reason: "step-key", event: event ?? last })
       },
       setChannelValue(
         name: ColorChannel | undefined,

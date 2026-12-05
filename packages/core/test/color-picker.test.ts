@@ -6,7 +6,7 @@ import {
 } from "../src/components/color-picker/color-picker"
 import { isInGamut } from "../src/foundation/color/gamut"
 import { parseColor } from "../src/foundation/color/parse"
-import { attrs } from "../src/foundation/kernel/part"
+import { attrs, bind } from "../src/foundation/kernel/part"
 
 const make = (options: ColorPickerOptions = {}) =>
   colorPicker({ id: "c", ...options })
@@ -115,6 +115,7 @@ describe("color picker", () => {
     }
     const picker = make(options)
     picker.api.internal.areaKeydown(key("End"))
+    picker.api.internal.commitKeys()
     const [value] = onValueChange.mock.lastCall!
     const [committed, details] = onValueCommit.mock.lastCall!
     expect(committed).toBe(value)
@@ -128,6 +129,7 @@ describe("color picker", () => {
     const onValueCommit = vi.fn()
     const picker = make({ value: "#ff0000", onValueCommit })
     picker.api.internal.sliderKeydown(key("ArrowRight", true), "hue")
+    picker.api.internal.commitKeys()
     picker.api.internal.choose("#00ff00", { reason: "item-press" })
     picker.api.internal.setText("#0000ff")
     picker.api.internal.commitText()
@@ -169,6 +171,7 @@ describe("color picker", () => {
     })
     expect(picker.api.getValue()).toBe("oklch(0.7 0.1 150)")
     picker.api.internal.areaKeydown(key("End"))
+    picker.api.internal.commitKeys()
     const [value, details] = onValueChange.mock.lastCall!
     expect(isInGamut(parseColor(value)!)).toBe(true)
     expect(details).toMatchObject({
@@ -305,6 +308,48 @@ describe("color picker", () => {
       tabindex: "0",
       "aria-readonly": "true",
     })
+  })
+
+  test("a held key on a thumb commits once, when it comes up or focus leaves", () => {
+    const press = (el: HTMLElement, type: string, repeat = false) =>
+      el.dispatchEvent(
+        new KeyboardEvent(type, {
+          key: "ArrowRight",
+          repeat,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    const releases = [
+      (el: HTMLElement) => press(el, "keyup"),
+      (el: HTMLElement) =>
+        el.dispatchEvent(new FocusEvent("focusout", { bubbles: true })),
+    ]
+    for (const [slot, props] of [
+      ["area-thumb", {}],
+      ["slider-thumb", { channel: "hue" }],
+    ] as const) {
+      for (const release of releases) {
+        const onValueCommit = vi.fn()
+        const picker = make({ defaultValue: "#3366cc", onValueCommit })
+        const el = document.body.appendChild(document.createElement("div"))
+        const unbind = bind(picker.part(slot, props), el)
+        press(el, "keydown")
+        press(el, "keydown", true)
+        press(el, "keydown", true)
+        expect(onValueCommit).not.toHaveBeenCalled()
+        release(el)
+        press(el, "keyup")
+        expect(onValueCommit).toHaveBeenCalledTimes(1)
+        expect(onValueCommit.mock.lastCall).toEqual([
+          picker.api.getValue(),
+          expect.objectContaining({ reason: "step-key" }),
+        ])
+        unbind()
+        picker.destroy()
+        el.remove()
+      }
+    }
   })
 
   test("a drag on the area or a slider stops once the picker turns read-only", async () => {

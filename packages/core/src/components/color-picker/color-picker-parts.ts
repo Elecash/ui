@@ -272,6 +272,8 @@ function colorPickerSlots(slot: SlotFactory<State, ColorPickerApi>) {
       on: {
         keydown: (event, { api, props }) =>
           api.internal.areaKeydown(event, props.x, props.y),
+        keyup: (event, { api }) => api.internal.commitKeys(event),
+        focusout: (_, { api }) => api.internal.commitKeys(),
       },
     }),
 
@@ -415,6 +417,8 @@ function colorPickerSlots(slot: SlotFactory<State, ColorPickerApi>) {
       on: {
         keydown: (event, { api, props }) =>
           api.internal.sliderKeydown(event, props.channel),
+        keyup: (event, { api }) => api.internal.commitKeys(event),
+        focusout: (_, { api }) => api.internal.commitKeys(),
       },
     }),
 
