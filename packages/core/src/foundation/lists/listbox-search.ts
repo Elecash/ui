@@ -236,24 +236,33 @@ function announceResults({
 // not again for the same items unless the last load failed.
 function createLoadMore({
   count,
+  query,
   status,
   onLoadMore,
 }: {
   count: () => number
+  query: () => string
   status: () => "idle" | "loading" | "error"
   onLoadMore: () => (() => void) | undefined
 }) {
   let requestedAt = -1
+  let requestedFor = ""
   function reached() {
     const load = onLoadMore()
     const current = status()
     if (!load || current === "loading") {
       return
     }
-    if (count() === requestedAt && current !== "error") {
+    // A new search starts over at a first page that can be as long as the last ask.
+    if (
+      count() === requestedAt &&
+      query() === requestedFor &&
+      current !== "error"
+    ) {
       return
     }
     requestedAt = count()
+    requestedFor = query()
     load()
   }
   // Scrolling near the end of whatever scrolls inside `el`. Scroll events

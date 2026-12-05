@@ -141,6 +141,7 @@ function createAutocompleteCore<
 
   const loadMore = createLoadMore({
     count: () => listbox.count(),
+    query,
     status: () => store.get().status,
     onLoadMore: () => options().onLoadMore,
   })

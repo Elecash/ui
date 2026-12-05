@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { combobox } from "../src/components/combobox/combobox"
+import { command } from "../src/components/command/command"
 import { comboboxSelectAll } from "../src/components/combobox/combobox-parts"
 import { chipsThatFit } from "../src/components/combobox/combobox-chips"
 import {
@@ -186,6 +187,7 @@ describe("loading more", () => {
     let status: "idle" | "loading" | "error" = "idle"
     const more = createLoadMore({
       count: () => count,
+      query: () => "",
       status: () => status,
       onLoadMore: () => onLoadMore,
     })
@@ -210,5 +212,37 @@ describe("loading more", () => {
     instance.api.open()
     instance.api.internal.listbox.move("last")
     expect(onLoadMore).toHaveBeenCalledTimes(1)
+  })
+
+  const page = (query: string, length: number) =>
+    Array.from({ length }, (_, i) => `${query} ${i}`)
+
+  test("a new search whose first page is as long as the last ask asks again in a combobox", () => {
+    const onLoadMore = vi.fn()
+    const options = { id: "c", filter: false as const, onLoadMore }
+    const instance = combobox({ ...options, items: page("the", 12) })
+    instance.api.open()
+    instance.api.setQuery("the")
+    instance.api.internal.listbox.move("last")
+    instance.setOptions({ ...options, items: page("the", 22) })
+    instance.api.setQuery("for")
+    instance.setOptions({ ...options, items: page("for", 12) })
+    instance.api.internal.listbox.move("last")
+    expect(onLoadMore).toHaveBeenCalledTimes(2)
+  })
+
+  test("a new search whose first page is as long as the last ask asks again in a command", () => {
+    const onLoadMore = vi.fn()
+    const options = { id: "c", filter: false as const, onLoadMore }
+    const instance = command({ ...options, items: page("the", 12) })
+    const typed = (text: string) =>
+      instance.api.internal.typed({ value: text } as HTMLInputElement)
+    typed("the")
+    instance.api.internal.listbox.move("last")
+    instance.setOptions({ ...options, items: page("the", 22) })
+    typed("for")
+    instance.setOptions({ ...options, items: page("for", 12) })
+    instance.api.internal.listbox.move("last")
+    expect(onLoadMore).toHaveBeenCalledTimes(2)
   })
 })
