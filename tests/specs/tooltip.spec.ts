@@ -450,6 +450,20 @@ test.describe("options and dismissal", () => {
     await expect(saveTip(page)).toBeHidden()
   })
 
+  test("a tooltip disabled while open closes once the pointer leaves", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Sets the option through its attribute.")
+    await hover(page, "Save")
+    await expect(saveTip(page)).toBeVisible()
+    await page.locator("ui-tooltip#save").evaluate((el) => {
+      el.setAttribute("disabled", "")
+    })
+    await moveAway(page)
+    await expect(saveTip(page)).toBeHidden()
+  })
+
   test("a tap on a plain tooltip's trigger only presses it", async ({
     browser,
     framework,

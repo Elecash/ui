@@ -269,7 +269,6 @@ function hoverOpening(core: PopupCore, group?: ReturnType<typeof warmGroup>) {
   core.onDestroy(intent.clear)
   const opens = () =>
     (!preset.press || !!options().openOnHover) && !options().disabled
-  const leave = (event: PointerEvent) => opens() && intent.leave(event)
 
   return {
     clear: intent.clear,
@@ -308,12 +307,13 @@ function hoverOpening(core: PopupCore, group?: ReturnType<typeof warmGroup>) {
       const delay = options().delay ?? preset.delay ?? 300
       intent.enter(event, open, group ? group.delay(delay) : delay)
     },
-    leave,
+    // Not gated on `disabled`, so a popup disabled while open still closes.
+    leave: intent.leave,
     // The pointer left the content, unless onto the trigger.
     leaveContent(event: PointerEvent) {
       const target = event.relatedTarget as Node | null
       if (!target || !core.triggerElement()?.contains(target)) {
-        leave(event)
+        intent.leave(event)
       }
     },
   }

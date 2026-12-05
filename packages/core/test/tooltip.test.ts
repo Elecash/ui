@@ -88,6 +88,18 @@ describe("tooltip groups", () => {
     expect(instance.api.isOpen()).toBe(true)
     instance.api.close()
   })
+
+  test("a tooltip disabled while the pointer has it open closes once the pointer leaves", () => {
+    vi.useFakeTimers()
+    const instance = tooltip({ id: "t", delay: 0 })
+    instance.api.internal.enter(pointer(), "a", undefined)
+    expect(instance.api.isOpen()).toBe(true)
+    instance.setOptions({ id: "t", delay: 0, disabled: true })
+    instance.api.internal.leave(pointer())
+    vi.runAllTimers()
+    expect(instance.api.isOpen()).toBe(false)
+    vi.useRealTimers()
+  })
 })
 
 describe("hover intent", () => {
@@ -154,6 +166,18 @@ describe("hover card", () => {
     instance.destroy()
     vi.advanceTimersByTime(1000)
     expect(onOpenChange).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  test("a card disabled while the pointer has it open closes once the pointer leaves", () => {
+    vi.useFakeTimers()
+    const instance = hoverCard({ id: "h", delay: 0 })
+    instance.api.internal.hover!.enter(pointer(), "a", undefined)
+    expect(instance.api.isOpen()).toBe(true)
+    instance.setOptions({ id: "h", delay: 0, disabled: true })
+    instance.api.internal.hover!.leave(pointer())
+    vi.runAllTimers()
+    expect(instance.api.isOpen()).toBe(false)
     vi.useRealTimers()
   })
 
