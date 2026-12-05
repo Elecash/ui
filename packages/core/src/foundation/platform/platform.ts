@@ -249,7 +249,7 @@ function formatShortcut(shortcut: string, apple = isApple()) {
 
 // Letters and digits match by physical key, through `event.code`, when the
 // typed character isn't the key itself. Option+N on a Mac types "˜", and other
-// alphabets type their own letters. Every other key matches by `event.key`.
+// alphabets type their own letters.
 function matchesKey(event: KeyboardEvent, key: string) {
   const typed = event.key.length === 1 ? event.key.toLowerCase() : event.key
   if (key === "Space") {
@@ -268,6 +268,31 @@ function matchesKey(event: KeyboardEvent, key: string) {
   return event.code === (/\d/.test(key) ? `Digit${key}` : `Key${key}`)
 }
 
+const punctuation: Record<string, [code: string, shifted: string]> = {
+  ",": ["Comma", "<"],
+  ".": ["Period", ">"],
+  "/": ["Slash", "?"],
+  ";": ["Semicolon", ":"],
+  "'": ["Quote", '"'],
+  "[": ["BracketLeft", "{"],
+  "]": ["BracketRight", "}"],
+  "-": ["Minus", "_"],
+  "=": ["Equal", "+"],
+  "`": ["Backquote", "~"],
+  "\\": ["Backslash", "|"],
+}
+
+// Option+, on a Mac types "≤" and Shift+, types "<", so punctuation held with
+// Option or Shift matches by physical key. Any other ASCII character there
+// means the layout puts another key in that place.
+function matchesPunctuation(event: KeyboardEvent, key: string) {
+  const physical = punctuation[key]
+  if (!physical || event.code !== physical[0]) {
+    return false
+  }
+  return event.key === physical[1] || !/^[!-~]$/.test(event.key)
+}
+
 const parsed = [new Map<string, string[]>(), new Map<string, string[]>()]
 const alternatives = new Map<string, string[]>()
 
@@ -283,18 +308,20 @@ function matchesKeys(event: KeyboardEvent, shortcut: string, apple: boolean) {
   }
   const key = keys.at(-1)!
   const shift = keys.includes("Shift")
+  const alt = keys.includes("Alt")
   // A symbol's Shift is how the layout types it, like "?" on Shift+/ in US.
   const symbol =
     !shift &&
     key.length === 1 &&
     !/\d/.test(key) &&
     key.toLowerCase() === key.toUpperCase()
+  const typed = matchesKey(event, key)
   return (
-    matchesKey(event, key) &&
+    (typed || ((shift || alt) && matchesPunctuation(event, key))) &&
     event.metaKey === keys.includes("Meta") &&
     event.ctrlKey === keys.includes("Control") &&
-    event.altKey === keys.includes("Alt") &&
-    (symbol || event.shiftKey === shift)
+    event.altKey === alt &&
+    ((typed && symbol) || event.shiftKey === shift)
   )
 }
 
@@ -318,7 +345,8 @@ function matchedShortcut(
 /**
  * Whether a key press matches a shortcut like `"mod+k"`. `mod` is Command on
  * Apple platforms and Control elsewhere, and letters match by physical key
- * when the layout types another character, like Option+N on a Mac. A symbol
+ * when the layout types another character, like Option+N on a Mac, as does
+ * punctuation held with Option or Shift, like Option+, on a Mac. A symbol
  * matches whether or not the layout needs Shift to type it, like `"?"`.
  * Several shortcuts with a space between, like `"mod+shift+z mod+y"`, match
  * when any does.
