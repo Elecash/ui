@@ -566,13 +566,14 @@ function toastRegionApiBody(
         return
       }
       // Measuring sets the height to auto for a moment, which would cut a height transition short.
-      const resizing = el
-        .getAnimations()
-        .filter(
-          (animation) =>
-            "transitionProperty" in animation &&
-            animation.transitionProperty === "height"
-        )
+      const resizing =
+        el
+          .getAnimations?.()
+          .filter(
+            (animation) =>
+              "transitionProperty" in animation &&
+              animation.transitionProperty === "height"
+          ) ?? []
       if (resizing.length) {
         waiting = true
         Promise.allSettled(

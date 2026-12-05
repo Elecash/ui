@@ -131,7 +131,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
       // included. On mount, the frame before that paint reads the animations, so
       // the commit never computes style for them.
       const finish = () => {
-        for (const animation of el.getAnimations()) {
+        for (const animation of el.getAnimations?.() ?? []) {
           animation.finish()
         }
       }

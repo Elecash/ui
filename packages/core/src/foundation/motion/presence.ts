@@ -145,8 +145,9 @@ function whenFinished(
   holds: (animation: Animation) => boolean = onClock
 ) {
   let finished = false
-  // Reading animations flushes styles, so transitions just triggered are included.
-  const animations = el.getAnimations({ subtree: true }).filter(holds)
+  // Reading animations flushes styles, so transitions just triggered are
+  // included. jsdom has no getAnimations.
+  const animations = el.getAnimations?.({ subtree: true }).filter(holds) ?? []
   const finish = () => {
     if (finished) {
       return
