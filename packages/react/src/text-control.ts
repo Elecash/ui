@@ -4,7 +4,7 @@ import type { PartProps } from "./use-primitive"
 // Props an input or textarea takes that the part replaces.
 type Native<Tag extends "input" | "textarea", State> = Omit<
   PartProps<Tag, State>,
-  "value" | "defaultValue" | "onSelect"
+  "value" | "defaultValue"
 >
 
 // React warns about a `value` without `onChange`. `onValueChange` is the change handler here.

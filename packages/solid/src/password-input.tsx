@@ -117,7 +117,6 @@ function PasswordInputControl(
     | "disabled"
     | "readonly"
     | "autocomplete"
-    | "onSelect"
   >
 ) {
   const passwordInput = usePasswordInput("PasswordInputControl")

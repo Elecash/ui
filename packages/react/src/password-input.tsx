@@ -81,7 +81,6 @@ function PasswordInputControl({
   | "disabled"
   | "readOnly"
   | "autoComplete"
-  | "onSelect"
 >) {
   const { field, value, defaultValue } = React.useContext(ControlContext)
   // The value stays React's, so the field is a native controlled or uncontrolled input.
