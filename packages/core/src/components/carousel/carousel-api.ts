@@ -340,7 +340,10 @@ function carouselApiBody(
       clearSnapAreas(slides, store.get().align)
       snapAreas = false
     }
+    // Unrotated, a centered first page can't reach its place, and a rotation
+    // keeps the slides where they are, so the page lines up only now.
     loop.recenter()
+    followPage({ animate: false })
   }
 
   // Works out the pages from a measured layout, and keeps the current page in view.

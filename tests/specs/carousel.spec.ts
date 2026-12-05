@@ -221,6 +221,16 @@ test.describe("loop", () => {
     await expect(nextButton(page)).toBeEnabled()
   })
 
+  test("centered slides under half the viewport wide start on the first slide", async ({
+    page,
+    open,
+  }) => {
+    await open("carousel", { loop: "", align: "center", "per-view": "2.5" })
+    await settled(page)
+    await expect(slideLink(page, 0)).toBeInViewport({ ratio: 1 })
+    expect(await lastAction(page)).toBe("")
+  })
+
   test("Next on the last slide carries on the same way to the first", async ({
     page,
   }) => {
