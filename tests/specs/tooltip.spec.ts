@@ -5,6 +5,8 @@ import {
   lastAction,
   opacityOf,
   pageNow,
+  recordShownOutOfTopLayer,
+  shownOutOfTopLayer,
   slowTransitions,
   test,
 } from "../fixtures"
@@ -394,6 +396,22 @@ test.describe("hidden while closed", () => {
     await moveAway(page)
     await page.clock.runFor(200)
     await expect(saveTip(page)).toBeHidden()
+  })
+
+  test("a class that sets display doesn't show the content again as its exit animation ends", async ({
+    page,
+  }) => {
+    await page.addStyleTag({
+      content:
+        "@keyframes fade-out { to { opacity: 0 } } .tooltip { display: inline-flex } .tooltip[data-ending-style] { animation: fade-out 300ms }",
+    })
+    await recordShownOutOfTopLayer(page)
+    await hover(page, "Save")
+    await expect(saveTip(page)).toBeVisible()
+    await moveAway(page)
+    await expect(page.locator("[data-ending-style]")).toHaveCount(1)
+    await expect(saveTip(page)).toBeHidden()
+    expect(await shownOutOfTopLayer(page)).toEqual([])
   })
 })
 

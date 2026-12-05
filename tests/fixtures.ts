@@ -295,6 +295,35 @@ async function dialogNamesAtFocus(page: Page) {
   )
 }
 
+// Records, from now on, each popup that still shows once the code that took
+// it out of the top layer has run, where the next frame paints it. Read it
+// with `shownOutOfTopLayer`.
+async function recordShownOutOfTopLayer(page: Page) {
+  await page.evaluate(() => {
+    const shown: string[] = []
+    Object.assign(window, { shownOutOfTopLayer: shown })
+    const hide = HTMLElement.prototype.hidePopover
+    HTMLElement.prototype.hidePopover = function () {
+      hide.call(this)
+      queueMicrotask(() => {
+        if (
+          !this.matches(":popover-open") &&
+          this.checkVisibility({ opacityProperty: true })
+        ) {
+          shown.push(this.dataset.slot ?? this.tagName)
+        }
+      })
+    }
+  })
+}
+
+async function shownOutOfTopLayer(page: Page) {
+  return page.evaluate(
+    () =>
+      (window as unknown as { shownOutOfTopLayer: string[] }).shownOutOfTopLayer
+  )
+}
+
 // Toggles and buttons are buttons named by their text. Toggles say whether
 // they're pressed with aria-pressed.
 function buttonNamed(page: Page, name: string) {
@@ -430,8 +459,10 @@ export {
   panelOf,
   patternProblems,
   recordDialogNamesAtFocus,
+  recordShownOutOfTopLayer,
   regionNamed,
   shortcutKeys,
+  shownOutOfTopLayer,
   slowTransitions,
   tabKey,
   tabNamed,

@@ -6,6 +6,8 @@ import {
   lastAction,
   opacityOf,
   recordDialogNamesAtFocus,
+  recordShownOutOfTopLayer,
+  shownOutOfTopLayer,
   slowTransitions,
   test,
   transitionedIn,
@@ -927,6 +929,24 @@ test.describe("animation", () => {
       page.locator('[role="dialog"][data-ending-style]')
     ).toHaveCount(1)
     await expect(page.getByRole("dialog")).toHaveCount(0)
+  })
+
+  test("a class that sets display doesn't show the popup again as its exit animation ends", async ({
+    page,
+  }) => {
+    await page.addStyleTag({
+      content:
+        '@keyframes fade-out { to { opacity: 0 } } [data-slot="popover-content"], .popup { display: flex } :is([data-slot="popover-content"], .popup)[data-ending-style] { animation: fade-out 300ms }',
+    })
+    await recordShownOutOfTopLayer(page)
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(
+      page.locator('[role="dialog"][data-ending-style]')
+    ).toHaveCount(1)
+    await expect(dialog(page)).toBeHidden()
+    expect(await shownOutOfTopLayer(page)).toEqual([])
   })
 
   test("exit keyframes keyed on data-closed play before the popup unmounts", async ({

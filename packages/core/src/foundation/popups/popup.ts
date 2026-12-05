@@ -1575,7 +1575,13 @@ function createPopupLayer<
       }
       // A framework can detach and reattach a live element, like React's
       // StrictMode. Hiding would send focus back to the trigger.
-      if (!store.get().mounted && !config.inline) {
+      if (store.get().mounted) {
+        return
+      }
+      // The framework can render `hidden` a task later, and until then a class
+      // that sets display shows the content out of the top layer.
+      el.toggleAttribute("hidden", true)
+      if (!config.inline) {
         try {
           host.hidePopover()
         } catch {}
@@ -1609,6 +1615,7 @@ function createPopupLayer<
 
   function hideBackdrop(backdrop: HTMLElement) {
     if (!store.get().mounted) {
+      backdrop.toggleAttribute("hidden", true)
       try {
         backdrop.hidePopover()
       } catch {}
