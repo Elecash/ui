@@ -1293,31 +1293,17 @@ function menuApiBody(
           }
           typeahead.reset()
         }
-        if (
-          !current ||
-          current.disabled() ||
-          current.openSubmenu ||
-          current.el.matches("a[href]")
-        ) {
-          event.preventDefault()
-          if (!current || current.disabled()) {
-            return
-          }
-          const el = current.el
-          if (current.openSubmenu) {
-            current.openSubmenu("first", "trigger-press", event)
-          }
-          // Links follow themselves, so routers, targets and modifier handling all
-          // work. The click activates the item like a pointer press, and reports the key.
-          else {
-            withSource(sourceOf(event), () => el.click())
-          }
+        event.preventDefault()
+        if (!current || current.disabled()) {
           return
         }
-        // Activates before preventing the key's default, so `event.preventDefault()`
-        // in `onSelect` can still keep the menu open.
-        current.activate(event)
-        event.preventDefault()
+        if (current.openSubmenu) {
+          current.openSubmenu("first", "trigger-press", event)
+          return
+        }
+        // Items activate through a click, as buttons and links do for these keys, so
+        // the item's click handler runs and a link follows itself. The click reports the key.
+        withSource(sourceOf(event), () => current.el.click())
         return
       }
     }

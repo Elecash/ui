@@ -241,6 +241,58 @@ test.describe("activation", () => {
     await expect(trigger).toBeFocused()
   })
 
+  test("Enter and Space click the item once, as a pointer does", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const clicks: string[] = []
+      ;(window as unknown as { __clicks: string[] }).__clicks = clicks
+      document.addEventListener(
+        "click",
+        (event) => {
+          const item = (event.target as Element).closest("[role^=menuitem]")
+          if (item) {
+            clicks.push(item.textContent!.trim())
+          }
+        },
+        true
+      )
+    })
+    const clicks = () =>
+      page.evaluate(
+        () => (window as unknown as { __clicks: string[] }).__clicks
+      )
+    const trigger = page.getByRole("button", { name: "File" })
+    await trigger.focus()
+    await page.keyboard.press("Enter")
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press(" ")
+    expect(await lastAction(page)).toBe("open")
+    await expect(menuNamed(page, "File")).toBeHidden()
+    await expect(trigger).toBeFocused()
+    expect(await trigger.evaluate((el) => el.matches(":focus-visible"))).toBe(
+      true
+    )
+
+    await page.keyboard.press("Enter")
+    const sidebar = page.getByRole("menuitemcheckbox", { name: "Show sidebar" })
+    const date = page.getByRole("menuitemradio", { name: "Date" })
+    await sidebar.focus()
+    await page.keyboard.press("Enter")
+    await expect(sidebar).toHaveAttribute("aria-checked", "false")
+    await date.focus()
+    await page.keyboard.press(" ")
+    await expect(date).toHaveAttribute("aria-checked", "true")
+    await page.getByRole("menuitem", { name: "Save" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(menuNamed(page, "File")).toBeVisible()
+    expect(await clicks()).toEqual([
+      expect.stringMatching(/^Open…/),
+      "Show sidebar",
+      "Date",
+    ])
+  })
+
   test("clicking an item runs it and closes the menu", async ({ page }) => {
     await page.getByRole("button", { name: "File" }).click()
     await page.getByRole("menuitem", { name: "Delete" }).click()
