@@ -61,15 +61,15 @@ const trapOrFlow = (modal: PopupModal) => (modal.trapFocus ? "trap" : "flow")
 /** The behavior of each kind of popup. Drawer adds its here. */
 const popupPresets = {
   // Tab closes it, like a native menu, and so does the window losing focus.
-  menu: plain,
+  menu: { ...plain, closeWatcher: true },
   // Like a native select: Tab closes it and focus moves on from the trigger.
-  select: plain,
+  select: { ...plain, closeWatcher: true },
   // Focus stays in the input while the list is open, so Tab is the browser's.
   // The combobox closes the list itself when focus leaves its input.
-  combobox: { ...plain, tab: "native" },
+  combobox: { ...plain, tab: "native", closeWatcher: true },
   // Part of the page's Tab order unless modal, and it stays open while you
   // switch windows, so work in it can continue.
-  popover: { ...plain, tab: trapOrFlow, blur: "iframe" },
+  popover: { ...plain, tab: trapOrFlow, blur: "iframe", closeWatcher: true },
   // Waits for the user whatever has focus. A modal one shields the layers
   // beneath, holds focus from the start, keeps its trigger inert, pauses the
   // page's shortcuts and closes on Android's back. Outside presses count once

@@ -4,6 +4,7 @@ import {
   datePickerAction,
   datePickerFixture as f,
 } from "../fixtures/date-picker"
+import { emulateAndroidBack, pressBack } from "../fixtures/popup"
 import { dateName, day, expectFocused } from "./calendar.helpers"
 import { invalidDate, validity } from "./date-picker.helpers"
 
@@ -213,6 +214,24 @@ test("a press outside closes the dialog", async ({ page, open }) => {
   await page.mouse.click(5, 5)
   await expect(dialog(page)).toBeHidden()
 })
+
+test(
+  "Android's back gesture closes the dialog back to the trigger",
+  { tag: "@enhancement" },
+  async ({ browserName, page, open }) => {
+    test.skip(browserName !== "chromium", "CloseWatcher is in Chromium only.")
+    await emulateAndroidBack(page)
+    await open("date-picker")
+    await trigger(page).click()
+    await expect(dialog(page)).toBeVisible()
+    await pressBack(page)
+    await expect(dialog(page)).toBeHidden()
+    await expect(trigger(page)).toBeFocused()
+    await expect(status(page)).toHaveText(
+      datePickerAction("open", false, "back")
+    )
+  }
+)
 
 test("a preset selects its value and closes the dialog", async ({
   page,

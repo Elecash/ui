@@ -250,6 +250,7 @@ function triggerMenuApiBody(
 
   const { control, popup, contentProps } = createPopup(context, {
     preset: triggerMenuPreset,
+    behavior: { closeWatcher: false },
     rules: () => ({
       trigger: () => editor()?.element,
       // The editor isn't outside: a press in it moves the caret, which decides.

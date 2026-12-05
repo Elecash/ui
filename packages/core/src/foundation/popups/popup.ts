@@ -538,11 +538,13 @@ function prepareReset(selectors: string[]) {
   })
 }
 
+let answering: (() => void)[] | undefined
+
 // Android's back gesture, through a CloseWatcher. Only on Android: on desktop
 // a close watcher also takes Escape, which the layers already handle. A close
 // request for an Escape the layers just handled is ignored, so one key press
 // never closes two popups. Returns a cleanup, or nothing where unsupported.
-function watchClose(close: (event: Event) => void) {
+function watchClose(close: (event: Event) => boolean) {
   const Watcher = (
     globalThis as {
       CloseWatcher?: new () => EventTarget & { destroy: () => void }
@@ -552,18 +554,53 @@ function watchClose(close: (event: Event) => void) {
     return
   }
   let watcher: (EventTarget & { destroy: () => void }) | undefined
-  try {
-    watcher = new Watcher()
-  } catch {
-    return
-  }
-  watcher.addEventListener("close", (event) => {
-    if (performance.now() - lastEscape() < 100) {
+  let stopped = false
+  const watch = () => {
+    if (stopped) {
       return
     }
-    close(event)
-  })
-  return () => watcher?.destroy()
+    try {
+      watcher = new Watcher()
+    } catch {
+      return
+    }
+    let answered = false
+    watcher.addEventListener("cancel", (event) => {
+      // One back gesture asks every watcher made with no user activation
+      // between them, newest first, like a menu's and its submenu's opened by
+      // hover. Only the topmost popup closes, and the others watch again.
+      const first = !answering
+      if (first) {
+        const rewatch: (() => void)[] = (answering = [])
+        setTimeout(() => {
+          answering = undefined
+          for (const watch of rewatch.reverse()) {
+            watch()
+          }
+        })
+      }
+      if (first && performance.now() - lastEscape() >= 100) {
+        answered = true
+        // A popup that stays open keeps Back only while the page has a user
+        // activation to spend; without one, Back leaves the page.
+        if (close(event)) {
+          event.preventDefault()
+        }
+      } else {
+        event.preventDefault()
+      }
+    })
+    watcher.addEventListener("close", () => {
+      if (!answered) {
+        answering?.push(watch)
+      }
+    })
+  }
+  watch()
+  return () => {
+    stopped = true
+    watcher?.destroy()
+  }
 }
 
 // Each shown layer's own elements, which a parent that turns modal later keeps out of its inert.
@@ -1449,9 +1486,10 @@ function createPopupLayer<
     }
     cleanups.push(guardFrames(el, () => tabMode() === "trap"))
     if (behavior.closeWatcher) {
-      const stop = watchClose((event) =>
+      const stop = watchClose((event) => {
         options.close("back", { event, focus: true })
-      )
+        return store.get().open
+      })
       if (stop) {
         releaseWatcher = stop
         cleanups.push(() => {

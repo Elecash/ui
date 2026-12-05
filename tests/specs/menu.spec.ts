@@ -14,7 +14,10 @@ import {
 import {
   addScroller,
   composingEscape,
+  emulateAndroidBack,
   moveIntoShadowRoot,
+  openCloseWatchers,
+  pressBack,
 } from "../fixtures/popup"
 
 // Behavior follows the WAI-ARIA menu button pattern:
@@ -341,6 +344,57 @@ test.describe("dismissal", () => {
     await tab()
     await expect(menuNamed(page, "File")).toBeHidden()
     await expect.poll(() => focusIsWithin(page, "menu")).toBe(false)
+  })
+})
+
+test.describe("Android's back gesture", { tag: "@enhancement" }, () => {
+  test.beforeEach(async ({ browserName, page, open }) => {
+    test.skip(browserName !== "chromium", "CloseWatcher is in Chromium only.")
+    await emulateAndroidBack(page)
+    await open("menu")
+    await page.getByRole("button", { name: "File" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("menuitem", { name: "New file" })).toBeFocused()
+  })
+
+  test("Back closes the menu and returns focus to the trigger", async ({
+    page,
+  }) => {
+    await pressBack(page)
+    await expect(menuNamed(page, "File")).toBeHidden()
+    await expect(page.getByRole("button", { name: "File" })).toBeFocused()
+  })
+
+  test("Back closes only the submenu, even when the browser asks the menu beneath to close too", async ({
+    page,
+  }) => {
+    await page.keyboard.type("sha")
+    await page.keyboard.press("ArrowRight")
+    await expect(page.getByRole("menuitem", { name: "Email" })).toBeFocused()
+    await pressBack(page, { watchers: 2 })
+    await expect(menuNamed(page, "Share")).toBeHidden()
+    await expect(menuNamed(page, "File")).toBeVisible()
+    await expect(page.getByRole("menuitem", { name: "Share" })).toBeFocused()
+    await expect.poll(() => openCloseWatchers(page)).toBe(1)
+    await pressBack(page)
+    await expect(menuNamed(page, "File")).toBeHidden()
+  })
+
+  test("Back closes nested submenus one at a time, top first", async ({
+    page,
+  }) => {
+    await page.keyboard.type("sha")
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.type("mor")
+    await page.keyboard.press("ArrowRight")
+    await expect(page.getByRole("menuitem", { name: "Embed" })).toBeFocused()
+    await pressBack(page, { watchers: 3 })
+    await expect(menuNamed(page, "More")).toBeHidden()
+    await expect(menuNamed(page, "Share")).toBeVisible()
+    await expect.poll(() => openCloseWatchers(page)).toBe(2)
+    await pressBack(page)
+    await expect(menuNamed(page, "Share")).toBeHidden()
+    await expect(menuNamed(page, "File")).toBeVisible()
   })
 })
 

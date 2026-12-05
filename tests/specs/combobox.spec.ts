@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, isSheet, lastAction, test, waitForStill } from "../fixtures"
+import { emulateAndroidBack, pressBack } from "../fixtures/popup"
 
 // An editable combobox with a listbox popup and list autocomplete, following
 // the WAI-ARIA APG pattern https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
@@ -307,6 +308,23 @@ test.describe("closing", () => {
     await tab()
     await expect(listbox(page)).toBeHidden()
     await expect(input(page)).not.toBeFocused()
+  })
+})
+
+test.describe("Android's back gesture", { tag: "@enhancement" }, () => {
+  test("Back closes the list and keeps focus in the input", async ({
+    browserName,
+    page,
+    open,
+  }) => {
+    test.skip(browserName !== "chromium", "CloseWatcher is in Chromium only.")
+    await emulateAndroidBack(page)
+    await open("combobox")
+    await input(page).fill("bra")
+    await expect(listbox(page)).toBeVisible()
+    await pressBack(page)
+    await expect(listbox(page)).toBeHidden()
+    await expect(input(page)).toBeFocused()
   })
 })
 

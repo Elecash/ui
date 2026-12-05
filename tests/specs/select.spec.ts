@@ -1,6 +1,10 @@
 import type { Page } from "@playwright/test"
 import { expect, isSheet, lastAction, test, waitForStill } from "../fixtures"
-import { moveIntoShadowRoot } from "../fixtures/popup"
+import {
+  emulateAndroidBack,
+  moveIntoShadowRoot,
+  pressBack,
+} from "../fixtures/popup"
 
 // A select-only combobox: a button that opens a listbox, following the WAI-ARIA
 // APG pattern https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
@@ -296,6 +300,22 @@ test.describe("pointer", () => {
     await page.mouse.move(5, 5, { steps: 5 })
     await page.mouse.up()
     await openWithKeyboard(page)
+  })
+})
+
+test.describe("Android's back gesture", { tag: "@enhancement" }, () => {
+  test("Back closes the list and returns focus to the trigger", async ({
+    browserName,
+    page,
+    open,
+  }) => {
+    test.skip(browserName !== "chromium", "CloseWatcher is in Chromium only.")
+    await emulateAndroidBack(page)
+    await open("select")
+    await openWithKeyboard(page)
+    await pressBack(page)
+    await expect(listbox(page)).toBeHidden()
+    await expect(trigger(page)).toBeFocused()
   })
 })
 
