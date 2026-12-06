@@ -505,6 +505,9 @@ function composedOrder(a: Node, b: Node) {
       : documentOrder(from[at], to[at])
 }
 
+// The most components or labels an error names, since each is page text.
+const mostNamed = 30
+
 // `visibility: hidden` hides an element too. Chrome before 121 names the option `checkVisibilityCSS`.
 const visible = { visibilityProperty: true, checkVisibilityCSS: true }
 
@@ -1223,6 +1226,13 @@ function createAgent(
       )
       .at(-1)
 
+  const covered = (what: string) => {
+    const over = above()?.entry
+    return new Error(
+      `${what} is behind ${over ? `${over.label ?? over.component} (${over.ref}), which is open` : "what is open"}. Finish that or close it first.`
+    )
+  }
+
   // A component by its ref, or by its label or row text when that names one, like "Visibility" or "Jane Doe".
   // Text matches whole words regardless of case and accents, so "name" finds "Display name" but not
   // "Username", and "region" finds "Région". Labels and rows are page text, which people other than the
@@ -1262,9 +1272,13 @@ function createAgent(
       }),
     ]
     for (const matched of tiers) {
+      // What an open modal covers is out of a person's reach, so a name means
+      // what is in reach when anything is, like Delete in a confirm dialog.
+      const reached = matched.filter(({ parts }) => !isInert(parts))
+      const fits = reached.length ? reached : matched
       // A tooltip, open or closed, doesn't make its trigger's label ambiguous.
-      const kept = matched.filter((found) => !tooltipOnTrigger(found, matched))
-      const near = kept.length ? kept : matched
+      const kept = fits.filter((found) => !tooltipOnTrigger(found, fits))
+      const near = kept.length ? kept : fits
       if (near.length === 1) {
         return near[0]
       }
@@ -1292,17 +1306,29 @@ function createAgent(
       }
       // A Button and the popups it opens are one button on the page. A press is on the
       // Button, and a press with the text of a button inside a popup is on that popup.
+      // So are a Button and the open popups it's in, like Delete in a confirm dialog.
       const [own, ...others] = meant.filter(({ parts }) => ownButton(parts))
       if (action === "press" && own && !others.length) {
         const el = ownButton(own.parts)!
         const popups = meant.filter((found) => found !== own)
+        const isOwn = text === undefined || fold(textOrName(el)) === fold(text)
         if (popups.every(({ parts }) => soleTrigger(parts) === el)) {
-          if (text === undefined || fold(textOrName(el)) === fold(text)) {
+          if (isOwn) {
             return own
           }
           if (popups.length === 1) {
             return popups[0]
           }
+        }
+        if (
+          isOwn &&
+          popups.every(
+            ({ instance, parts }) =>
+              (instance.get() as { open?: boolean }).open === true &&
+              buttonsOf(parts).includes(el)
+          )
+        ) {
+          return own
         }
       }
       // A label beats the components beside it on its row, whose rows hold
@@ -1328,9 +1354,13 @@ function createAgent(
       if (pressed.length === 1) {
         return pressed[0]
       }
+      if (near.length > 1 && !reached.length) {
+        throw covered(`"${ref}"`)
+      }
       if (near.length > 1) {
+        const more = near.length - mostNamed
         throw new Error(
-          `"${ref}" names ${near.length} components: ${near.map(placed).join(", ")}. Use a ref${near.some(({ entry }) => entry.sections?.length) ? `, or put its section first, like "${near.map(({ entry }) => entry.sections?.at(-1)).find(Boolean)} > ${ref}"` : ""}. A page tells them apart with a word in one label the other lacks, like a verb or the row's name.`
+          `"${ref}" names ${near.length} components: ${near.slice(0, mostNamed).map(placed).join(", ")}${more > 0 ? `, and ${more} more` : ""}. Use a ref${near.some(({ entry }) => entry.sections?.length) ? `, or put its section first, like "${near.map(({ entry }) => entry.sections?.at(-1)).find(Boolean)} > ${ref}"` : ""}. A page tells them apart with a word in one label the other lacks, like a verb or the row's name.`
         )
       }
     }
@@ -1366,7 +1396,7 @@ function createAgent(
     })
     const over = shown.some(({ parts }) => isInert(parts)) ? above() : undefined
     const buttons = over ? buttonsOf(over.parts).map(textOrName) : []
-    const none = `No component "${ref}" on the page. Its labels: ${[...new Set(labels)].slice(0, 30).join(", ") || "none"}.`
+    const none = `No component "${ref}" on the page. Its labels: ${[...new Set(labels)].slice(0, mostNamed).join(", ") || "none"}.`
     const cover = over
       ? ` ${over.entry.label ?? over.entry.component} (${over.entry.ref}) is open over the rest of the page${buttons.length ? `, with the buttons ${buttons.join(", ")}` : ""}: finish it or close it before a step on what it covers.`
       : ""
@@ -2384,10 +2414,7 @@ function createAgent(
     }
     // What an open modal covers is out of a person's reach, like Save under a confirm dialog.
     if (isInert(parts)) {
-      const over = above()?.entry
-      throw new Error(
-        `${entry.label ?? entry.component} (${entry.ref}) is behind ${over ? `${over.label ?? over.component} (${over.ref}), which is open` : "what is open"}. Finish that or close it first.`
-      )
+      throw covered(`${entry.label ?? entry.component} (${entry.ref})`)
     }
     const { actions, disabled, items } = describe(entry, instance, parts)
     // A step that names a section or tab and no value means that one, like
