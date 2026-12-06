@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures"
 import {
+  actionOutput,
   drawerDialog,
   drawerLog,
   drawerTrigger,
@@ -150,6 +151,72 @@ test.describe("catching it", { tag: "@enhancement" }, () => {
     })
     await waitForRest(page)
     expect((await sheetRect(page)).top).toBe(Math.round(height * 0.5))
+  })
+
+  test("a tap on a button in a fading drawer clicks it and leaves the drawer open", async ({
+    page,
+    open,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await open("drawer", { side: "left" })
+    await openDrawer(page)
+    const submit = (await page
+      .getByRole("button", { name: "Submit" })
+      .boundingBox())!
+    await page.keyboard.press("Escape")
+    await expect(drawerDialog(page)).toBeHidden()
+    await drawerTrigger(page).focus()
+    await page.keyboard.press("Enter")
+    await page.touchscreen.tap(
+      submit.x + submit.width / 2,
+      submit.y + submit.height / 2
+    )
+    await expect(actionOutput(page)).toHaveText("submit")
+    await waitForRest(page)
+    await expect(drawerDialog(page)).toBeVisible()
+    expect(await drawerLog(page)).not.toContain("drawer:false:swipe")
+  })
+
+  test("a tap that catches a side drawer while it opens lets it finish opening", async ({
+    page,
+    open,
+    context,
+  }) => {
+    await open("drawer", { side: "left" })
+    await openDrawer(page)
+    const rect = await sheetRect(page)
+    await page.keyboard.press("Escape")
+    await expect(drawerDialog(page)).toBeHidden()
+    const cdp = await context.newCDPSession(page)
+    await drawerTrigger(page).click()
+    const x = Math.round(rect.width * 0.3)
+    await drawerDialog(page).evaluate(
+      (el, limit) =>
+        new Promise<void>((resolve) => {
+          const check = () => {
+            if (el.getBoundingClientRect().right > limit) {
+              resolve()
+            } else {
+              requestAnimationFrame(check)
+            }
+          }
+          check()
+        }),
+      x + 10
+    )
+    const point = { x, y: rect.top + rect.height / 2 }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [point],
+    })
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    })
+    await waitForRest(page)
+    await expect(drawerDialog(page)).toBeVisible()
+    expect(await sheetRect(page)).toEqual(rect)
+    expect(await drawerLog(page)).not.toContain("drawer:false:swipe")
   })
 
   test("a swipe down on a scroll-snap drawer at its first snap point closes it", async ({

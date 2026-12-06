@@ -185,6 +185,58 @@ describe("sheet machine", () => {
     expect(caught).toBeLessThan(800)
   })
 
+  test("a tap on an opening sheet lets it open, wherever the spring is", () => {
+    const opening = next(
+      initialState(0, -1),
+      { type: "snap-to", time: 0, id: "medium", reason: "imperative" },
+      config
+    ).state
+    const { state, effects } = run([down(500, 4), move(503, 8), up(16, 0)], {
+      from: opening,
+    })
+    expect(state).toMatchObject({ phase: "settling", targetIndex: 0, to: 400 })
+    expect(effects).not.toContainEqual(
+      expect.objectContaining({ type: "dismiss" })
+    )
+    expect(effects).not.toContainEqual(
+      expect.objectContaining({ type: "snap" })
+    )
+  })
+
+  test("a drag that catches an opening sheet past the slop can still dismiss it", () => {
+    const opening = next(
+      initialState(0, -1),
+      { type: "snap-to", time: 0, id: "medium", reason: "imperative" },
+      config
+    ).state
+    const { effects } = run([down(500, 4), move(540, 12), up(20, 0)], {
+      from: opening,
+    })
+    expect(effects).toContainEqual({ type: "dismiss", reason: "swipe" })
+  })
+
+  test("a catch that goes on into scrolling the content flings the content on release", () => {
+    const expanding = next(
+      initialState(400, 0),
+      { type: "snap-to", time: 0, id: "large", reason: "imperative" },
+      config
+    ).state
+    const top = { atStart: true, atEnd: false }
+    const scrolled = { atStart: false, atEnd: false }
+    const { effects } = run(
+      [
+        down(500, 2000),
+        move(480, 2008, top),
+        move(440, 2016, scrolled),
+        up(2024, -2),
+      ],
+      { from: expanding }
+    )
+    expect(effects).toContainEqual(
+      expect.objectContaining({ type: "fling-scroll" })
+    )
+  })
+
   test("pulling down on scrolled content scrolls it first, then moves the sheet in the same gesture", () => {
     const from = initialState(800, 1)
     const scrolled = { atStart: false, atEnd: false }

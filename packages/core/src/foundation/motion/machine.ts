@@ -93,6 +93,8 @@ type SheetState =
       lastY: number
       /** The finger currently scrolls the content instead of moving the sheet. */
       isScrollingContent: boolean
+      /** Where a caught settle was heading, while the finger stays within the slop. */
+      resume?: { index: number; x: number; y: number; slop: number }
     }
   | { phase: "scrolling"; extent: number; restingIndex: number; lastY: number }
   | {
@@ -201,6 +203,10 @@ function onDown(
     anchorExtent: unconstrainExtent(extent, config),
     lastY: event.y,
     isScrollingContent: false,
+    resume:
+      state.targetIndex >= 0
+        ? { index: state.targetIndex, x: event.x, y: event.y, slop }
+        : undefined,
   }
   return {
     state: dragging,
@@ -278,10 +284,17 @@ function startDragging(
 }
 
 function drag(
-  state: Extract<SheetState, { phase: "dragging" }>,
+  from: Extract<SheetState, { phase: "dragging" }>,
   event: Extract<SheetEvent, { type: "move" }>,
   config: SheetConfig
 ) {
+  const { resume } = from
+  const state =
+    resume &&
+    Math.max(Math.abs(event.x - resume.x), Math.abs(event.y - resume.y)) >=
+      resume.slop
+      ? { ...from, resume: undefined }
+      : from
   // Positive when the finger moves up: more extent, or content scrolled forward.
   const delta = state.lastY - event.y
   // Once the content is back at its start, the sheet continues from here.
@@ -327,6 +340,15 @@ function onUp(
   }
   if (state.phase !== "dragging") {
     return { state, effects: none }
+  }
+  // A tap on a moving sheet, like one on a button in it, lets the settle go on.
+  if (state.resume) {
+    return settleTo({ ...state, restingIndex: state.resume.index }, config, {
+      targetIndex: state.resume.index,
+      motion: { extent: state.extent, velocity: 0 },
+      time: event.time,
+      reason: "imperative",
+    })
   }
   const released = config.contentScroll?.release(state, event, config)
   if (released) {
