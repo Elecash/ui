@@ -194,6 +194,45 @@ test.describe(
         await page.locator("output").evaluate((el) => !!el.closest("[inert]"))
       ).toBe(false)
     })
+
+    test("page content moved into the open dialog can be used, and keeps the page's own inert", async ({
+      page,
+      open,
+    }) => {
+      await open("dialog")
+      await page.evaluate(() => {
+        const parked = document.createElement("section")
+        parked.id = "parked"
+        const status = parked.appendChild(document.createElement("p"))
+        status.setAttribute("role", "status")
+        status.textContent = "Saved"
+        const button = parked.appendChild(document.createElement("button"))
+        button.id = "parked-button"
+        button.textContent = "Parked"
+        button.onclick = () => (button.dataset.pressed = "")
+        const own = parked.appendChild(document.createElement("button"))
+        own.id = "page-inert"
+        own.inert = true
+        document.body.append(parked)
+      })
+      const parked = page.locator("#parked-button")
+      const inert = () => parked.evaluate((el) => !!el.closest("[inert]"))
+      await trigger(page).click()
+      await expect(dialog(page)).toBeVisible()
+      await expect.poll(inert).toBe(true)
+      await dialog(page).evaluate((el) =>
+        el.append(document.getElementById("parked")!)
+      )
+      await expect.poll(inert).toBe(false)
+      await parked.click()
+      await expect(parked).toHaveAttribute("data-pressed", "")
+      await expect(page.locator("#page-inert")).toHaveAttribute("inert", "")
+      await page.keyboard.press("Escape")
+      await expect(dialog(page)).toBeHidden()
+      expect(
+        await outside(page, "Before").evaluate((el) => !!el.closest("[inert]"))
+      ).toBe(false)
+    })
   }
 )
 
