@@ -95,8 +95,13 @@ type SheetOptions = {
   }) => void
 }
 
+// A roving item has tabindex="-1", so its role is what marks it a control.
 const controls =
-  'a[href], button, label, summary, [role="button"], [role="link"], [role="slider"], [tabindex]:not([tabindex="-1"])'
+  'a[href], button, label, summary, [tabindex]:not([tabindex="-1"]), ' +
+  '[role="button"], [role="checkbox"], [role="link"], [role="menuitem"], ' +
+  '[role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], ' +
+  '[role="radio"], [role="slider"], [role="switch"], [role="tab"], ' +
+  '[role="treeitem"]'
 
 /** Whether a mouse press on `target` may drag a sheet: empty space and text, not controls. */
 const isDragSurface = (target: Element) => !target.closest(controls)

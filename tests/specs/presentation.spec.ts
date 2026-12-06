@@ -919,6 +919,50 @@ test.describe("menu drill-in", () => {
   })
 })
 
+test.describe("a mouse press on an item", () => {
+  for (const [index, role, name, item] of [
+    [2, "menuitem", "New file", "a menu item"],
+    [2, "menuitemcheckbox", "Show status bar", "a checkbox menu item"],
+    [2, "menuitemradio", "Date", "a radio menu item"],
+    [3, "option", "Cherry", "an option"],
+  ] as const) {
+    test(`a drag from ${item} doesn't move the sheet, and the item still takes the click`, async ({
+      page,
+      open,
+    }) => {
+      const sheet = sheets[index]
+      await open(sheet.fixture, { presentation: "sheet" })
+      await openSheet(page, sheet)
+      const target = page.getByRole(role, { name })
+      await target.evaluate((el) =>
+        el.addEventListener("click", () => {
+          document.body.dataset.itemClicked = ""
+        })
+      )
+      const top = (await sheet.popup(page).boundingBox())!.y
+      const box = (await target.boundingBox())!
+      const x = box.x + 16
+      const y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x, y + 40, { steps: 5 })
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      )
+      expect((await sheet.popup(page).boundingBox())!.y).toBe(top)
+      await page.mouse.move(x, y, { steps: 5 })
+      await page.mouse.up()
+      await expect(page.locator("body")).toHaveAttribute(
+        "data-item-clicked",
+        ""
+      )
+    })
+  }
+})
+
 test.describe("a select sheet in a dialog rendered into a container", () => {
   test.beforeEach(({ framework }) => {
     test.skip(
