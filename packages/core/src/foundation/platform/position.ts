@@ -1066,7 +1066,7 @@ function transformOrigin(
   rtl: boolean,
   a: ReturnType<typeof anchorRect>,
   size: { width: number; height: number },
-  point: { x: number; y: number }
+  point: { x: number; y: number; inside: boolean }
 ) {
   if (side === "top" || side === "bottom") {
     const start = rtl ? a.right - point.x : a.left - point.x
@@ -1077,7 +1077,12 @@ function transformOrigin(
         : align === "start"
           ? start
           : end
-    return [x, side === "bottom" ? 0 : size.height]
+    // Inside its anchor, a popup grows from its own edge, since the anchor's
+    // is past it.
+    if (point.inside) {
+      return [x, side === "bottom" ? 0 : size.height]
+    }
+    return [x, (side === "bottom" ? a.bottom : a.top) - point.y]
   }
   const y =
     align === "center"
@@ -1085,7 +1090,10 @@ function transformOrigin(
       : align === "start"
         ? a.top - point.y
         : a.bottom - point.y
-  return [side === "right" ? 0 : size.width, y]
+  if (point.inside) {
+    return [side === "right" ? 0 : size.width, y]
+  }
+  return [(side === "right" ? a.right : a.left) - point.x, y]
 }
 
 export {

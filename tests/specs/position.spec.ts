@@ -336,6 +336,61 @@ test("a small popup lines up with its anchor under a slight CSS zoom", async ({
   expectBelow(placed, 4.2)
 })
 
+test("a popup grows out of its anchor's edge, across its side offset, on every side", async ({
+  page,
+}) => {
+  await place(page, anchor("position: fixed; left: 300px; top: 300px") + popup)
+  await page.evaluate(() =>
+    (window as unknown as { stopProbe: () => void }).stopProbe()
+  )
+  const originOn = (side: string, align: string) =>
+    page.evaluate(
+      async ({ side, align }) => {
+        const { loadCoreModule } = window as unknown as {
+          loadCoreModule: (name: string) => Promise<{
+            position: (
+              anchor: Element,
+              el: HTMLElement,
+              options: object
+            ) => () => void
+          }>
+        }
+        const { position } = await loadCoreModule("position")
+        const popup = document.getElementById("probe-popup")!
+        const stop = position(document.getElementById("probe-anchor")!, popup, {
+          side,
+          align,
+          sideOffset: 10,
+        })
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        )
+        const { x, y } = popup.getBoundingClientRect()
+        const [originX, originY] = getComputedStyle(popup)
+          .getPropertyValue("--transform-origin")
+          .split(" ")
+          .map(parseFloat)
+        stop()
+        return [x + originX, y + originY]
+      },
+      { side, align }
+    )
+  const edges = {
+    top: (along: number) => [300 + 80 * along, 300],
+    right: (along: number) => [380, 300 + 30 * along],
+    bottom: (along: number) => [300 + 80 * along, 330],
+    left: (along: number) => [300, 300 + 30 * along],
+  }
+  const alignments = { start: 0, center: 0.5, end: 1 }
+  for (const [side, edge] of Object.entries(edges)) {
+    for (const [align, along] of Object.entries(alignments)) {
+      expect(await originOn(side, align), `${side} ${align}`).toEqual(
+        edge(along)
+      )
+    }
+  }
+})
+
 test("a popup lines up with an anchor that renders only its text", async ({
   page,
 }) => {
