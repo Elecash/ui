@@ -27,6 +27,7 @@ function keepShown(event: Event) {
   if (!host || host.matches(":popover-open")) {
     return
   }
+  ;(event.currentTarget as HTMLElement).removeAttribute("hidden")
   try {
     host.showPopover()
   } catch {}
