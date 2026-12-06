@@ -51,6 +51,8 @@ import { mountAngular, state } from "../../angular-mount"
         [modal]="options.modal"
         [container]="options.container"
         [themeColor]="options.themeColor"
+        [open]="parts.controlled ? open() : undefined"
+        (openChange)="parts.controlled && open.set($event)"
         (beforeOpenChange)="record('drawer:' + $event.value, $event.reason)"
         (beforeSnapPointChange)="record($event.value, $event.reason)"
         (dismissAttempt)="record('attempt', $event.reason)"
@@ -70,7 +72,7 @@ import { mountAngular, state } from "../../angular-mount"
           @if (parts.field) {
             <label class="field">
               {{ f.field }}
-              <input />
+              <input [autofocus]="parts.autofocus" />
             </label>
           }
           @if (parts.scroll) {
@@ -120,6 +122,9 @@ import { mountAngular, state } from "../../angular-mount"
       <output role="status" aria-label="Last action">{{ action() }}</output>
       <button (click)="controller.open()">{{ f.controller }}</button>
       <button (click)="action.set('page')">{{ f.page }}</button>
+      @if (parts.controlled) {
+        <button (click)="open.set(true)">{{ f.state }}</button>
+      }
       @if (parts.shortcut) {
         <button
           uiDrawerTrigger
@@ -162,6 +167,7 @@ class Fixture {
   readonly parts = drawerParts()
   readonly action = state("")
   readonly more = state(false)
+  readonly open = state(false)
 
   constructor() {
     // In the browser only: the server has no window.

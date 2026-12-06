@@ -130,6 +130,22 @@ test.describe("dialog", () => {
   })
 })
 
+test("closing returns focus to the button that opened it, though a field took focus as it mounted", async ({
+  page,
+  open,
+}) => {
+  await open("drawer", { controlled: "", autofocus: "" })
+  await outside(page, "Open from state").click()
+  await expect.poll(() => focusIsInside(page)).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(drawerDialog(page)).toBeHidden()
+  await expect(outside(page, "Open from state")).toBeFocused()
+  await outside(page, "Open from state").click()
+  await page.getByRole("button", { name: "Cancel" }).click()
+  await expect(drawerDialog(page)).toBeHidden()
+  await expect(outside(page, "Open from state")).toBeFocused()
+})
+
 test.describe("sheet", () => {
   test("it rises from the bottom and rests against it at its own size", async ({
     page,

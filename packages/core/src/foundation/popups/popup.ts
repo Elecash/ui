@@ -27,6 +27,7 @@ import {
 } from "../platform/layers"
 import { inertOutside, lockScroll } from "./modal"
 import {
+  focusedBefore,
   moveFocus,
   restoreFocus,
   sourceOf,
@@ -736,6 +737,18 @@ function createPopupLayer<
     mountedAs(open) === open ? ({ mounted: open } as Partial<State>) : undefined
   )
 
+  // What had focus before a field in the content took it as they mounted,
+  // like with React's `autoFocus`, which focuses before the open is heard.
+  function focusOutside(el: HTMLElement | undefined) {
+    const active = activeElement()
+    if (!active || active === active.ownerDocument.body) {
+      return
+    }
+    return el
+      ? focusedBefore(active, (node) => composedContains(el, node))
+      : active
+  }
+
   function openedFrom(focused: HTMLElement | undefined) {
     before = focused
     const selection = focused?.isContentEditable
@@ -776,10 +789,7 @@ function createPopupLayer<
       focusPending = !quiet
       enterPending = true
       returnMode = true
-      const active = isBrowser ? activeElement() : null
-      openedFrom(
-        active && active !== active.ownerDocument.body ? active : undefined
-      )
+      openedFrom(isBrowser ? focusOutside(bound?.el) : undefined)
       // A key pressed away from the trigger, like its shortcut in a field,
       // opened it from where focus was, unless that was a popup that just
       // closed, like the last menu of a menubar.
@@ -1150,14 +1160,7 @@ function createPopupLayer<
     // Mounted open, like a dialog a menu item opens, focus returns to what
     // had it as the popup mounted, since no open recorded it.
     if (opener === "initial" && !before) {
-      const active = activeElement()
-      openedFrom(
-        active &&
-          active !== active.ownerDocument.body &&
-          !composedContains(el, active)
-          ? active
-          : undefined
-      )
+      openedFrom(focusOutside(el))
     }
     const wasHidden = el.hasAttribute("hidden")
     el.removeAttribute("hidden")

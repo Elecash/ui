@@ -16,6 +16,8 @@ let lastPointer: "mouse" | "touch" | "pen" | "virtual" = "mouse"
 // A pointer press in the current task, which the touch event after it repeats.
 let pointerPressed = false
 const forgetPointerPress = () => (pointerPressed = false)
+// Held weakly both ways, so an element focus left doesn't keep a removed tree alive.
+const cameFrom = new WeakMap<Element, WeakRef<HTMLElement>>()
 // Where Enter or Space was pressed in the current task. A button turns that
 // key into a click with no pointer behind it.
 let keyTarget: Node | null = null
@@ -66,6 +68,27 @@ function notePress(event: PointerEvent | TouchEvent) {
       : "mouse"
 }
 
+function noteFocus(event: FocusEvent) {
+  const from = event.relatedTarget as HTMLElement | null
+  if (from) {
+    cameFrom.set(event.composedPath()[0] as Element, new WeakRef(from))
+  }
+}
+
+// What had focus before it moved to `el` and on through what `inside` holds.
+function focusedBefore(
+  el: HTMLElement,
+  inside: (node: HTMLElement) => boolean
+) {
+  const seen = new Set<Element>()
+  let from: HTMLElement | undefined = el
+  while (from && inside(from) && !seen.has(from)) {
+    seen.add(from)
+    from = cameFrom.get(from)?.deref()
+  }
+  return from && !inside(from) ? from : undefined
+}
+
 function install() {
   if (installed || typeof document === "undefined") {
     return
@@ -74,6 +97,7 @@ function install() {
   document.addEventListener("keydown", noteKeydown, true)
   document.addEventListener("keyup", noteKey, true)
   document.addEventListener("pointerdown", notePress, true)
+  document.addEventListener("focusin", noteFocus, true)
   document.addEventListener("touchstart", notePress, {
     capture: true,
     passive: true,
@@ -273,6 +297,7 @@ function trackModality(
 }
 
 export {
+  focusedBefore,
   isFocusFromKeyboard,
   modalityOf,
   moveFocus,

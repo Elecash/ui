@@ -31,6 +31,7 @@
   const parts = drawerParts()
   let action = $state("")
   let more = $state(false)
+  let open = $state(false)
 </script>
 
 <div class="fixture">
@@ -38,8 +39,13 @@
   <Drawer
     {controller}
     {...options}
-    onOpenChange={(open, details) =>
-      recordDrawer(`drawer:${open}:${details.reason}`)}
+    {...parts.controlled ? { open } : {}}
+    onOpenChange={(next, details) => {
+      if (parts.controlled) {
+        open = next
+      }
+      recordDrawer(`drawer:${next}:${details.reason}`)
+    }}
     onSnapPointChange={(snapPoint, details) =>
       recordDrawer(`${snapPoint}:${details.reason}`)}
     onDismissAttempt={(details) => recordDrawer(`attempt:${details.reason}`)}
@@ -55,7 +61,8 @@
       {#if parts.field}
         <label class="field">
           {drawerFixture.field}
-          <input />
+          <!-- svelte-ignore a11y_autofocus -->
+          <input autofocus={parts.autofocus} />
         </label>
       {/if}
       {#if parts.scroll}
@@ -104,6 +111,9 @@
   <output role="status" aria-label="Last action">{action}</output>
   <button onclick={() => controller.open()}>{drawerFixture.controller}</button>
   <button onclick={() => (action = "page")}>{drawerFixture.page}</button>
+  {#if parts.controlled}
+    <button onclick={() => (open = true)}>{drawerFixture.state}</button>
+  {/if}
   {#if parts.shortcut}
     <DrawerTrigger {controller} shortcut={drawerFixture.shortcut.keys}>
       {drawerFixture.shortcut.trigger}

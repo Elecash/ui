@@ -30,15 +30,20 @@ const parts = drawerParts()
 function Fixture() {
   const [action, setAction] = React.useState("")
   const [more, setMore] = React.useState(false)
+  const [open, setOpen] = React.useState(false)
   return (
     <div className="fixture">
       <button>Before</button>
       <Drawer
         controller={controller}
         {...drawerOptions()}
-        onOpenChange={(open, details) =>
-          recordDrawer(`drawer:${open}:${details.reason}`)
-        }
+        {...(parts.controlled && { open })}
+        onOpenChange={(next, details) => {
+          if (parts.controlled) {
+            setOpen(next)
+          }
+          recordDrawer(`drawer:${next}:${details.reason}`)
+        }}
         onSnapPointChange={(snapPoint, details) =>
           recordDrawer(`${snapPoint}:${details.reason}`)
         }
@@ -57,7 +62,7 @@ function Fixture() {
           {parts.field && (
             <label className="field">
               {drawerFixture.field}
-              <input />
+              <input autoFocus={parts.autofocus} />
             </label>
           )}
           {parts.scroll && (
@@ -118,6 +123,9 @@ function Fixture() {
         {drawerFixture.controller}
       </button>
       <button onClick={() => setAction("page")}>{drawerFixture.page}</button>
+      {parts.controlled && (
+        <button onClick={() => setOpen(true)}>{drawerFixture.state}</button>
+      )}
       {parts.shortcut && (
         <DrawerTrigger
           controller={controller}

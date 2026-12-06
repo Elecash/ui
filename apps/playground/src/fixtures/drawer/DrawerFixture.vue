@@ -30,6 +30,7 @@ const options = drawerOptions()
 const parts = drawerParts()
 const action = ref("")
 const more = ref(false)
+const open = ref(false)
 </script>
 
 <template>
@@ -37,7 +38,8 @@ const more = ref(false)
     <button>Before</button>
     <Drawer
       :controller="controller"
-      v-bind="options"
+      v-bind="parts.controlled ? { ...options, open } : options"
+      @update:open="(next) => parts.controlled && (open = next)"
       @open-change="
         (open, details) => recordDrawer(`drawer:${open}:${details.reason}`)
       "
@@ -56,7 +58,7 @@ const more = ref(false)
         }}</DrawerDescription>
         <label v-if="parts.field" class="field">
           {{ drawerFixture.field }}
-          <input />
+          <input :autofocus="parts.autofocus" />
         </label>
         <ul
           v-if="parts.scroll"
@@ -103,6 +105,9 @@ const more = ref(false)
     <output role="status" aria-label="Last action">{{ action }}</output>
     <button @click="controller.open()">{{ drawerFixture.controller }}</button>
     <button @click="action = 'page'">{{ drawerFixture.page }}</button>
+    <button v-if="parts.controlled" @click="open = true">
+      {{ drawerFixture.state }}
+    </button>
     <DrawerTrigger
       v-if="parts.shortcut"
       :controller="controller"

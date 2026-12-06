@@ -15,12 +15,14 @@ const drawerFixture = {
   close: "Cancel",
   page: "Page action",
   controller: "Open with controller",
+  // A button that opens the drawer through a controlled `open`, with ?controlled.
+  state: "Open from state",
   // A list long enough to scroll inside the drawer, with ?scroll.
   scroll: {
     label: "Activity",
     items: Array.from({ length: 40 }, (_, index) => `Day ${index + 1}`),
   },
-  // A text field, with ?field.
+  // A text field, with ?field, that takes focus as it mounts with ?autofocus.
   field: "Goal",
   // A drawer opened from inside the drawer, with ?nested.
   nested: { trigger: "More options", title: "More options", close: "Done" },
@@ -70,8 +72,9 @@ function drawerOptions() {
   }
 }
 
-// Parts a spec can add through the URL: ?scroll, ?field, ?nested, ?grow,
-// ?outlet, ?shortcut, ?backdrop=none. ?theme-color also adds the page's theme color.
+// Parts a spec can add through the URL: ?scroll, ?field, ?autofocus,
+// ?controlled, ?nested, ?grow, ?outlet, ?shortcut, ?backdrop=none.
+// ?theme-color also adds the page's theme color.
 function drawerParts() {
   const params = new URLSearchParams(location.search)
   // The tag is the page's, so the server, which has no document, leaves it to the client.
@@ -87,7 +90,9 @@ function drawerParts() {
   }
   return {
     scroll: params.has("scroll"),
-    field: params.has("field"),
+    field: params.has("field") || params.has("autofocus"),
+    autofocus: params.has("autofocus"),
+    controlled: params.has("controlled"),
     nested: params.has("nested"),
     // ?nested-untriggered opens the nested drawer from a plain button, through a controller.
     nestedTrigger: !params.has("nested-untriggered"),

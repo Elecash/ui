@@ -47,6 +47,7 @@ export {
 } from "./input-source"
 export { applyAttrs, direct, live, releaseAttrs } from "./live"
 export {
+  focusedBefore,
   isFocusFromKeyboard,
   modalityOf,
   moveFocus,
