@@ -1,4 +1,4 @@
-import { type Layer } from "../../foundation/platform/layers"
+import { escapesLayerAbove, type Layer } from "../../foundation/platform/layers"
 import type { MenubarApi } from "../menubar/menubar"
 import type { ButtonElement } from "../../foundation/platform/button"
 import { isRTL } from "../../foundation/platform/env"
@@ -1258,10 +1258,16 @@ function menuApiBody(
         }
         return
       case "Escape": {
-        event.preventDefault()
         // A submenu the pointer opened leaves focus on its trigger here, and it
         // closes first, as it does with focus inside it.
         const child = openChild()
+        const layer = child ? child.internal.layer() : popup.layer()
+        // A layer above, like a dialog an item opened before focus moved into
+        // it, takes the key once it reaches the document.
+        if (escapesLayerAbove(layer?.order ?? 0, target.ownerDocument)) {
+          return
+        }
+        event.preventDefault()
         if (child) {
           child.hide({ reason: "escape-key", event, focus: false })
           return

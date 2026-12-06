@@ -1,6 +1,6 @@
 import { shortcuts } from "@ui-sdk/web"
 import { dialogPatternsFixture as f } from "tests/fixtures/dialog.ts"
-import { pendingAction, recordOpenChange } from "./shared"
+import { pendingAction, recordOpenChange, untilClosed } from "./shared"
 
 const markup = `
   <div class="fixture">
@@ -60,6 +60,20 @@ const markup = `
         </ui-dialog>
       </ui-popover-content>
     </ui-popover>
+    <ui-menu id="draft">
+      <ui-menu-trigger><button>${f.discard.menu}</button></ui-menu-trigger>
+      <ui-menu-content>
+        <ui-menu-item value="discard">${f.discard.item}</ui-menu-item>
+      </ui-menu-content>
+    </ui-menu>
+    <ui-alert-dialog id="discard">
+      <ui-alert-dialog-backdrop class="dialog-backdrop"></ui-alert-dialog-backdrop>
+      <ui-alert-dialog-content class="dialog">
+        <ui-alert-dialog-title class="title">${f.discard.title}</ui-alert-dialog-title>
+        <ui-alert-dialog-close><button>${f.discard.cancel}</button></ui-alert-dialog-close>
+        <ui-alert-dialog-close value="confirm"><button>${f.discard.action}</button></ui-alert-dialog-close>
+      </ui-alert-dialog-content>
+    </ui-alert-dialog>
     <button>After</button>
     <output role="status" aria-label="Last action"></output>
   </div>
@@ -113,6 +127,22 @@ async function mount(root: HTMLElement) {
         event as CustomEvent<{ waitUntil: (promise: Promise<unknown>) => void }>
       ).detail.waitUntil(pendingAction())
     )
+  const discard = root.querySelector<DialogElement>("#discard")!
+  root
+    .querySelector('#draft ui-menu-item[value="discard"]')!
+    .addEventListener("select", (event) =>
+      (
+        event as CustomEvent<{ waitUntil: (promise: Promise<unknown>) => void }>
+      ).detail.waitUntil(untilClosed(discard.api.open()))
+    )
+  for (const name of ["draft", "discard"]) {
+    root.querySelector(`#${name}`)!.addEventListener("openchange", (event) => {
+      const { value, reason } = (
+        event as CustomEvent<{ value: boolean; reason: string }>
+      ).detail
+      recordOpenChange(name, value, { reason })
+    })
+  }
   root
     .querySelector("#chat")!
     .addEventListener("click", () => (output.textContent = "chat"))

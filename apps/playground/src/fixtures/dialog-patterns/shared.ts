@@ -34,4 +34,10 @@ function pendingAction() {
   })
 }
 
-export { pendingAction, recordOpenChange }
+// A dialog's own result never makes the item that opened it pending, so
+// an item that waits for the answer returns this instead.
+async function untilClosed(result: Promise<unknown>) {
+  await result
+}
+
+export { pendingAction, recordOpenChange, untilClosed }

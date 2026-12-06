@@ -7,6 +7,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
   AlertDialogTrigger,
+  createAlertDialogController,
   createDialogController,
   Dialog,
   DialogBackdrop,
@@ -27,9 +28,10 @@ import {
 } from "@ui-sdk/vue"
 import { dialogPatternsFixture as f } from "tests/fixtures/dialog.ts"
 import { ref } from "vue"
-import { pendingAction, recordOpenChange } from "./shared"
+import { pendingAction, recordOpenChange, untilClosed } from "./shared"
 
 const rename = createDialogController()
+const discard = createAlertDialogController()
 const action = ref("")
 const dirty = ref(false)
 const details = ref(false)
@@ -148,6 +150,35 @@ function onRenameChange(open: boolean, details: { reason: string }) {
         <DialogClose>{{ f.details.done }}</DialogClose>
       </DialogContent>
     </Dialog>
+    <Menu
+      @open-change="
+        (open: boolean, details: { reason: string }) =>
+          recordOpenChange('draft', open, details)
+      "
+    >
+      <MenuTrigger>{{ f.discard.menu }}</MenuTrigger>
+      <MenuContent>
+        <MenuItem value="discard" @select="() => untilClosed(discard.open())">{{
+          f.discard.item
+        }}</MenuItem>
+      </MenuContent>
+    </Menu>
+    <AlertDialog
+      :controller="discard"
+      @open-change="
+        (open: boolean, details: { reason: string }) =>
+          recordOpenChange('discard', open, details)
+      "
+    >
+      <AlertDialogBackdrop class="dialog-backdrop" />
+      <AlertDialogContent class="dialog">
+        <AlertDialogTitle class="title">{{ f.discard.title }}</AlertDialogTitle>
+        <AlertDialogClose>{{ f.discard.cancel }}</AlertDialogClose>
+        <AlertDialogClose value="confirm">{{
+          f.discard.action
+        }}</AlertDialogClose>
+      </AlertDialogContent>
+    </AlertDialog>
     <button>After</button>
     <output role="status" aria-label="Last action">{{ action }}</output>
   </div>

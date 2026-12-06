@@ -7,6 +7,7 @@
     AlertDialogDescription,
     AlertDialogTitle,
     AlertDialogTrigger,
+    createAlertDialogController,
     createDialogController,
     Dialog,
     DialogBackdrop,
@@ -26,9 +27,10 @@
     useShortcut,
   } from "@ui-sdk/svelte"
   import { dialogPatternsFixture as f } from "tests/fixtures/dialog.ts"
-  import { pendingAction, recordOpenChange } from "./shared"
+  import { pendingAction, recordOpenChange, untilClosed } from "./shared"
 
   const rename = createDialogController()
+  const discard = createAlertDialogController()
   let action = $state("")
   let dirty = $state(false)
   let details = $state(false)
@@ -140,6 +142,27 @@
       <DialogClose>{f.details.done}</DialogClose>
     </DialogContent>
   </Dialog>
+  <Menu
+    onOpenChange={(open, details) => recordOpenChange("draft", open, details)}
+  >
+    <MenuTrigger>{f.discard.menu}</MenuTrigger>
+    <MenuContent>
+      <MenuItem value="discard" onSelect={() => untilClosed(discard.open())}
+        >{f.discard.item}</MenuItem
+      >
+    </MenuContent>
+  </Menu>
+  <AlertDialog
+    controller={discard}
+    onOpenChange={(open, details) => recordOpenChange("discard", open, details)}
+  >
+    <AlertDialogBackdrop class="dialog-backdrop" />
+    <AlertDialogContent class="dialog">
+      <AlertDialogTitle class="title">{f.discard.title}</AlertDialogTitle>
+      <AlertDialogClose>{f.discard.cancel}</AlertDialogClose>
+      <AlertDialogClose value="confirm">{f.discard.action}</AlertDialogClose>
+    </AlertDialogContent>
+  </AlertDialog>
   <button>After</button>
   <output role="status" aria-label="Last action">{action}</output>
 </div>

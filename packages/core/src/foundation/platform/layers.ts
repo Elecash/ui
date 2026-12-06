@@ -514,6 +514,12 @@ function documentOf(layer: Layer) {
   return layer.el?.ownerDocument ?? document
 }
 
+function topLayer(doc: Document) {
+  return active()
+    .filter((layer) => documentOf(layer) === doc)
+    .at(-1)
+}
+
 // Escape goes to the topmost layer of the document it was pressed in: one
 // open in another, like an iframe's, didn't hear the key. With `from`, only
 // when that layer is the topmost, as its own content hears the key first.
@@ -522,9 +528,7 @@ function escapeTop(doc: Document, event: KeyboardEvent, from?: Layer) {
   if (event.key !== "Escape" || event.defaultPrevented || isComposing(event)) {
     return
   }
-  const top = active()
-    .filter((layer) => documentOf(layer) === doc)
-    .at(-1)
+  const top = topLayer(doc)
   if (
     !top?.onEscape ||
     top.takesEscape?.() === false ||
@@ -534,6 +538,14 @@ function escapeTop(doc: Document, event: KeyboardEvent, from?: Layer) {
   }
   realm.escapeAt = performance.now()
   top.onEscape(event)
+}
+
+// Whether Escape in `doc` goes to a layer that opened after `order`.
+function escapesLayerAbove(order: number, doc = document) {
+  const top = topLayer(doc)
+  return (
+    !!top?.onEscape && top.takesEscape?.() !== false && (top.order ?? 0) > order
+  )
 }
 
 // Escape on a layer's own content, before it bubbles to ancestors that may
@@ -567,6 +579,7 @@ export {
   activeLayers,
   bindPersistentLayer,
   escapeLayer,
+  escapesLayerAbove,
   findLayer,
   inPersistentLayer,
   keepOnTop,

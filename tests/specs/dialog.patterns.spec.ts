@@ -315,6 +315,66 @@ test.describe("overlays from other code", { tag: "@enhancement" }, () => {
   })
 })
 
+test.describe("a menu item that asks first", { tag: "@enhancement" }, () => {
+  test("Escape closes the alert dialog it opened before focus reaches it, and the menu waits for the answer", async ({
+    page,
+  }) => {
+    const alert = page.getByRole("alertdialog", { name: f.discard.title })
+    await page.getByRole("button", { name: f.discard.menu }).focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("menuitem", { name: f.discard.item })
+    ).toBeFocused()
+    // Escape as the alert dialog shows, while its initial focus is held back,
+    // before the page turns inert a paint later.
+    await page.evaluate(() => {
+      const focus = HTMLElement.prototype.focus
+      HTMLElement.prototype.focus = function (options) {
+        if (!this.closest('[role="alertdialog"]')) {
+          focus.call(this, options)
+        }
+      }
+      const observer = new MutationObserver(() => {
+        const shown = document.querySelector('[role="alertdialog"][data-open]')
+        if (!shown) {
+          return
+        }
+        observer.disconnect()
+        const target = window as unknown as { __escapedOn?: string }
+        target.__escapedOn = document.activeElement?.getAttribute("role") ?? ""
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+          })
+        )
+        HTMLElement.prototype.focus = focus
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+      })
+    })
+    await page.keyboard.press("Enter")
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __escapedOn?: string }).__escapedOn
+        )
+      )
+      .toBe("menuitem")
+    await expect(alert).toHaveCount(0)
+    expect(await changes(page)).toEqual([
+      "draft:true:trigger-press",
+      "discard:true:imperative",
+      "discard:false:escape-key",
+      "draft:false:item-press",
+    ])
+  })
+})
+
 test.describe("async actions", { tag: "@enhancement" }, () => {
   test("keep the alert dialog open and pending, then close with reason action", async ({
     page,

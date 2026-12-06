@@ -17,6 +17,7 @@ export {
   activeLayers,
   bindPersistentLayer,
   escapeLayer,
+  escapesLayerAbove,
   findLayer,
   inPersistentLayer,
   keepOnTop,

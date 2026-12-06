@@ -8,6 +8,7 @@ import {
   type AlertDialogOpenChange,
   AlertDialogTitle,
   AlertDialogTrigger,
+  createAlertDialogController,
 } from "@ui-sdk/angular/alert-dialog"
 import {
   createDialogController,
@@ -20,7 +21,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/angular/dialog"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/angular/menu"
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  type MenuOpenChange,
+  MenuTrigger,
+} from "@ui-sdk/angular/menu"
 import {
   Popover,
   PopoverContent,
@@ -30,7 +37,7 @@ import {
 import { useShortcut } from "@ui-sdk/angular/shortcuts"
 import { dialogPatternsFixture } from "../../../../../tests/fixtures/dialog"
 import { mountAngular, state } from "../../angular-mount"
-import { pendingAction, recordOpenChange } from "./shared"
+import { pendingAction, recordOpenChange, untilClosed } from "./shared"
 
 @Component({
   imports: [
@@ -158,6 +165,32 @@ import { pendingAction, recordOpenChange } from "./shared"
           <button uiDialogClose>{{ f.details.done }}</button>
         </div>
       </ng-container>
+      <ng-container uiMenu (beforeOpenChange)="onDraftChange($event)">
+        <button uiMenuTrigger>{{ f.discard.menu }}</button>
+        <div *uiMenuContent class="menu">
+          <div
+            uiMenuItem
+            value="discard"
+            (select)="$event.waitUntil(untilClosed(discard.open()))"
+          >
+            {{ f.discard.item }}
+          </div>
+        </div>
+      </ng-container>
+      <ng-container
+        uiAlertDialog
+        [controller]="discard"
+        (beforeOpenChange)="onDiscardChange($event)"
+      >
+        <div *uiAlertDialogBackdrop class="dialog-backdrop"></div>
+        <div *uiAlertDialogContent class="dialog">
+          <h2 uiAlertDialogTitle class="title">{{ f.discard.title }}</h2>
+          <button uiAlertDialogClose>{{ f.discard.cancel }}</button>
+          <button uiAlertDialogClose value="confirm">
+            {{ f.discard.action }}
+          </button>
+        </div>
+      </ng-container>
       <button>After</button>
       <output role="status" aria-label="Last action">{{ action() }}</output>
     </div>
@@ -166,7 +199,9 @@ import { pendingAction, recordOpenChange } from "./shared"
 class Fixture {
   readonly f = dialogPatternsFixture
   readonly pendingAction = pendingAction
+  readonly untilClosed = untilClosed
   readonly rename = createDialogController()
+  readonly discard = createAlertDialogController()
   readonly popoverRoot = document.getElementById("popover-root")
   readonly field = viewChild<ElementRef<HTMLInputElement>>("field")
   readonly action = state("")
@@ -191,6 +226,14 @@ class Fixture {
 
   onDeleteChange(change: AlertDialogOpenChange) {
     recordOpenChange("delete", change.value, change)
+  }
+
+  onDraftChange(change: MenuOpenChange) {
+    recordOpenChange("draft", change.value, change)
+  }
+
+  onDiscardChange(change: AlertDialogOpenChange) {
+    recordOpenChange("discard", change.value, change)
   }
 
   onDetailsAction(value: string) {

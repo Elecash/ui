@@ -150,6 +150,14 @@ const dialogPatternsFixture = {
     title: "File details",
     done: "Done",
   },
+  // A menu item whose `onSelect` waits for an alert dialog's answer.
+  discard: {
+    menu: "Draft",
+    item: "Discard",
+    title: "Discard draft?",
+    cancel: "Keep",
+    action: "Discard",
+  },
   pageShortcut: "mod+j",
   // A page shortcut without a modifier, which typing in a field never runs.
   slashShortcut: "/",
