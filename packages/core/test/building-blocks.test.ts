@@ -638,6 +638,66 @@ describe("bindPanel", () => {
     expect(el.hasAttribute("data-ending-style")).toBe(false)
     cleanup()
   })
+
+  function panelOf(
+    el: HTMLElement,
+    opening: "mount" | "animate",
+    state: { open: boolean; exiting: boolean }
+  ) {
+    const listeners = new Set<() => void>()
+    el.getAnimations = () => []
+    document.body.append(el)
+    const cleanup = bindPanel(el, {
+      size: () => {},
+      isOpen: () => state.open,
+      isExiting: () => state.exiting,
+      isFindable: () => false,
+      opening: () => opening,
+      reveal: () => {},
+      trigger: () => undefined,
+      subscribe: (listener) => (
+        listeners.add(listener),
+        () => listeners.delete(listener)
+      ),
+      settled: () => {},
+      exited: () => (state.exiting = false),
+    })
+    const change = (open: boolean, exiting = false) => {
+      Object.assign(state, { open, exiting })
+      listeners.forEach((listener) => listener())
+    }
+    return { change, cleanup }
+  }
+
+  test("a panel rendered hidden, opened and closed in one task, is hidden again", () => {
+    const el = document.createElement("div")
+    el.setAttribute("hidden", "")
+    const { change, cleanup } = panelOf(el, "animate", {
+      open: false,
+      exiting: false,
+    })
+    change(true)
+    expect(el.hasAttribute("hidden")).toBe(false)
+    change(false)
+    expect(el.getAttribute("hidden")).toBe("")
+    cleanup()
+    el.remove()
+  })
+
+  for (const opening of ["mount", "animate"] as const) {
+    test(`a panel rendered shown stays shown after its exit, for its framework to remove (${opening})`, () => {
+      const el = document.createElement("div")
+      const { change, cleanup } = panelOf(el, opening, {
+        open: opening === "mount",
+        exiting: false,
+      })
+      change(true)
+      change(false, true)
+      expect(el.hasAttribute("hidden")).toBe(false)
+      cleanup()
+      el.remove()
+    })
+  }
 })
 
 describe("animateOut", () => {

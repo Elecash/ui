@@ -110,9 +110,11 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
   const size = (height: string, width = height) => panel.size(el, height, width)
   const shown = () => panel.isOpen() || panel.isExiting()
   // Opening removes `hidden` before the render. Closed in the same update, the
-  // framework's last render had it too, so it never writes it back.
+  // framework's last render had it too, so it never writes it back. A panel it
+  // rendered shown, like one leaving in a Svelte outro, stays as rendered.
+  let unhid = false
   const hide = () => {
-    if (!shown() && !el.hasAttribute("hidden")) {
+    if (unhid && !shown() && !el.hasAttribute("hidden")) {
       el.setAttribute("hidden", panel.isFindable() ? "until-found" : "")
     }
   }
@@ -132,6 +134,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
 
   const opening = () => {
     halt()
+    unhid = false
     const how = panel.opening()
     if (how !== "animate") {
       // Nothing animates on the first paint or for a find in page match, keyframes
@@ -156,6 +159,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
     }
     // The render that shows the panel comes after this change. Measuring needs
     // it shown now, and keyframes keyed on the state need the state too.
+    unhid = el.hasAttribute("hidden")
     el.removeAttribute("hidden")
     el.removeAttribute("data-closed")
     el.setAttribute("data-open", "")
