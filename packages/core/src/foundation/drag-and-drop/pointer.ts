@@ -25,8 +25,10 @@ type BindDragOptions = {
   /** At most once per frame, with the latest position and the movement since the last call. */
   onMove: (sample: PointerSample) => void
   /**
-   * The pointer lifted, or the browser took it over, like for a scroll. A move
-   * still pending runs first, so the last position is never lost.
+   * The pointer lifted, or the browser took it over, like for a scroll, or the
+   * window lost focus, which ends it as canceled with a `pointercancel` at the
+   * last position. A move still pending runs first, so the last position is
+   * never lost.
    */
   onEnd: (event: PointerEvent, canceled: boolean) => void
   /**
@@ -59,10 +61,12 @@ type BindDragOptions = {
  * capture, and listens on the document too, so the gesture keeps going
  * outside the element, outside the window, and when the element moves in the
  * document. With a `threshold`, the capture waits until the pointer passes
- * it. Moves arrive at most once per frame. A release after the pointer
- * moved past `dragThreshold` swallows the click it sends, so a drag never
- * presses what it ends on, like a link. Returns a cleanup that ends it
- * without calling `onEnd`; call it when the component is destroyed.
+ * it. The window losing focus ends it as canceled, since the release can
+ * then happen where the page never hears it. Moves arrive at most once per
+ * frame. A release after the pointer moved past `dragThreshold` swallows the
+ * click it sends, so a drag never presses what it ends on, like a link.
+ * Returns a cleanup that ends it without calling `onEnd`; call it when the
+ * component is destroyed.
  *
  * ```ts
  * on: {
@@ -197,6 +201,8 @@ function bindDrag(
     end(pending.event, true)
   }
 
+  const onBlur = () => end(lostPointer(view, pending.event), true)
+
   const listeners: [string, (event: PointerEvent) => void][] = [
     ["pointermove", onMove],
     ["pointerup", onUp],
@@ -210,6 +216,7 @@ function bindDrag(
   if (started && options.cancelOnEscape) {
     el.ownerDocument.addEventListener("keydown", onEscape, true)
   }
+  view.addEventListener("blur", onBlur)
 
   function stop() {
     if (frame) {
@@ -220,6 +227,7 @@ function bindDrag(
       el.ownerDocument.removeEventListener(type, listener as EventListener)
     }
     el.ownerDocument.removeEventListener("keydown", onEscape, true)
+    view.removeEventListener("blur", onBlur)
     if (el.hasPointerCapture?.(pointerId)) {
       el.releasePointerCapture(pointerId)
     }
@@ -235,6 +243,18 @@ function bindDrag(
   }
 
   return stop
+}
+
+// A release the page never heard, like after the window lost focus, reported
+// as the browser taking the pointer where it last was.
+function lostPointer(view: Window & typeof globalThis, last: PointerEvent) {
+  return new view.PointerEvent("pointercancel", {
+    pointerId: last.pointerId,
+    pointerType: last.pointerType,
+    isPrimary: last.isPrimary,
+    clientX: last.clientX,
+    clientY: last.clientY,
+  })
 }
 
 // The presses a drag follows, so a gesture around one, like a sheet's swipe, leaves it alone.
@@ -476,6 +496,7 @@ export {
   dragThreshold,
   isDrag,
   isDragPress,
+  lostPointer,
   type PointerSample,
   repeatWhileHeld,
   swallowNextClick,

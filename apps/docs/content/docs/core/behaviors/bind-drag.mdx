@@ -17,7 +17,7 @@ You keep the value the drag changes in state, such as a width, a position, or a 
 - **One pointer, start to finish.** It follows the pointer that pressed, outside the element, outside the window, and while the element moves on the page.
 - **One report a frame.** `onMove` runs at most once per frame, with the latest position and how far the pointer moved since the last report.
 - **Clicks stay clicks.** With a `threshold`, a press that barely moves reports no moves and still clicks what it pressed. After a real drag, the click from the release is swallowed, so the drag never presses what it ends on, like a link.
-- **Canceling.** `onEnd` says whether the drag finished or was canceled, by Escape when you turn it on, or by the browser taking the pointer for a scroll.
+- **Canceling.** `onEnd` says whether the drag finished or was canceled, by Escape when you turn it on, by the window losing focus, or by the browser taking the pointer for a scroll.
 - **No limits.** With `lock`, a mouse can keep dragging past the edge of the screen.
 
 `bindDrag` only tracks the pointer. You decide what each position means, and you add the keyboard controls.
@@ -150,7 +150,7 @@ onEnd: (_event, canceled) => (canceled ? restore() : commit()),
 
 The key press stops there, so a popup around the element stays open. With a `threshold`, Escape only counts once the pointer has passed it. Before that, the key goes wherever it normally would.
 
-`canceled` is also `true` when the browser takes over the pointer, as it does to scroll the page under a finger. Give a draggable surface `touch-action: none` when dragging should take precedence over scrolling.
+`canceled` is also `true` when the browser takes over the pointer, as it does to scroll the page under a finger, and when the window loses focus, like when someone switches to another app mid-drag, since the release can then happen where the page never hears it. Both end with a `pointercancel` event, while Escape ends with the last pointer event, so a drag can tell them apart: Escape puts things back, a lost pointer can leave them where they are. Give a draggable surface `touch-action: none` when dragging should take precedence over scrolling.
 
 ## Collapse Past a Threshold
 

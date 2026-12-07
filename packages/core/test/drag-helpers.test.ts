@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// The pieces every drag shares: Escape in `bindDrag`, `settleDraft` and `keepFocus`.
+// The pieces every drag shares: Escape and the window's blur in `bindDrag`,
+// `settleDraft` and `keepFocus`.
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { createStore } from "../src/foundation/kernel/store"
 import { keepFocus, settleDraft, bindDrag } from "../src/index"
@@ -71,6 +72,26 @@ describe("bindDrag's cancelOnEscape", () => {
     const { el, onEnd } = track(0)
     el.dispatchEvent(escape())
     expect(onEnd).toHaveBeenCalledWith(expect.anything(), true)
+  })
+})
+
+describe("bindDrag and the window losing focus", () => {
+  test("ends the drag as canceled, like a pointercancel at the last position, once", () => {
+    const el = document.createElement("div")
+    document.body.append(el)
+    const onMove = vi.fn()
+    const onEnd = vi.fn()
+    cleanups.push(bindDrag(el, pointer("pointerdown", 0), { onMove, onEnd }))
+    document.dispatchEvent(pointer("pointermove", 40))
+    window.dispatchEvent(new FocusEvent("blur"))
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ x: 40 }))
+    expect(onEnd).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "pointercancel", clientX: 40 }),
+      true
+    )
+    window.dispatchEvent(new FocusEvent("blur"))
+    document.dispatchEvent(pointer("pointerup", 40))
+    expect(onEnd).toHaveBeenCalledTimes(1)
   })
 })
 

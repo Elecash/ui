@@ -9,6 +9,7 @@ export {
   dragThreshold,
   isDrag,
   isDragPress,
+  lostPointer,
   type PointerSample,
   repeatWhileHeld,
   swallowNextClick,

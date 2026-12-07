@@ -457,6 +457,65 @@ describe("image cropper", () => {
     warn.mockRestore()
   })
 
+  test("the window losing focus during a drag or a pan puts the crop back, as the browser taking the pointer does", async () => {
+    const pointer = (type: string, clientX: number) =>
+      new PointerEvent(type, {
+        pointerId: 1,
+        pointerType: "mouse",
+        button: 0,
+        buttons: type === "pointerup" ? 0 : 1,
+        clientX,
+        clientY: 150,
+        bubbles: true,
+        cancelable: true,
+      })
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    for (const mode of ["box", "frame"] as const) {
+      const onCropChange = vi.fn()
+      const onCropCommit = vi.fn()
+      const defaultCrop = { x: 100, y: 100, width: 100, height: 100 }
+      const cropper = make({ mode, defaultCrop, onCropChange, onCropCommit })
+      const viewport = document.body.appendChild(document.createElement("div"))
+      Object.defineProperties(viewport, {
+        clientWidth: { value: 400 },
+        clientHeight: { value: 300 },
+      })
+      viewport.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300)
+      const unbind = bind(cropper.part("viewport", {}), viewport)
+      load(cropper)
+      const before = cropper.api.getCrop()
+      if (mode === "box") {
+        cropper.api.internal.selectionPointerdown(
+          pointer("pointerdown", 150),
+          viewport,
+          "move"
+        )
+      } else {
+        cropper.api.internal.viewportPointerdown(
+          pointer("pointerdown", 150),
+          viewport
+        )
+      }
+      viewport.dispatchEvent(pointer("pointermove", 170))
+      await frame()
+      expect(cropper.api.getCrop()).not.toEqual(before)
+      window.dispatchEvent(new FocusEvent("blur"))
+      expect(cropper.api.getCrop()).toEqual(before)
+      const [, details] = onCropChange.mock.lastCall!
+      expect(details.event).toBeInstanceOf(PointerEvent)
+      expect(details.event.type).toBe("pointercancel")
+      expect(details.event.clientX).toBe(170)
+      expect(onCropCommit).not.toHaveBeenCalled()
+      viewport.dispatchEvent(pointer("pointermove", 220))
+      await frame()
+      viewport.dispatchEvent(pointer("pointerup", 220))
+      expect(cropper.api.getCrop()).toEqual(before)
+      expect(onCropCommit).not.toHaveBeenCalled()
+      unbind?.()
+      cropper.destroy()
+    }
+  })
+
   test("a box shows the whole image, and a frame shows the crop as large as it fits", () => {
     const crop = { x: 100, y: 50, width: 200, height: 200, ...plain }
     const box = { left: 10, top: 10, width: 400, height: 400 }
