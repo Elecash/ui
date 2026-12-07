@@ -11,7 +11,7 @@ Things that cost real debugging time. Read them before you write core or adapter
 - **Vue optional booleans default to `false`** unless declared `{ type: Boolean, default: undefined }` (`optionalBoolean`).
 - **Vue's `mergeProps` keeps only the last `ref`.** `slot()` combines a ref passed in with its own; keep it that way when parts compose.
 - **Vue re-renders per part.** `slot()`, `present()` and a part's state share one watcher per part, so a change re-renders only the parts it affects. Reads of `instance.api` aren't tracked, so use them only where nothing should re-render.
-- **Vue binds refs before the app is in the document,** and before parents are attached. `showPopover()` and measuring throw or return zeros on a disconnected element, and `<fieldset>` lookups miss: defer until `isConnected`.
+- **Vue calls refs children first, before it inserts the new subtree,** so `useBindings` binds a part the first time after Vue's flush, in that order: items before their root. An app mounted into a container outside the page still binds detached, where `showPopover()` and measuring throw or return zeros, and `<fieldset>` lookups miss: defer until `isConnected`.
 - **Vue registers parts before inserting them,** so DOM order isn't known at registration. Sort at use time.
 - **Vue refs on components give instances,** so `slot()` unwraps `$el` through a cached wrapper. A new wrapper each render makes Vue detach and reattach the element.
 - **Vue mounts a moved part's new component before it unmounts the old one,** so each component gets its own ref for a part, and a `null` lets go only of the element that component handed over.
