@@ -26,32 +26,32 @@ async function transpile({ sourceDir, outDir, useClient, serverModules = [] }) {
     logLevel: "warning",
   })
   if (!useClient) {
-    return []
+    return
   }
   // Under "use client" every export, re-exports included, becomes a client
   // reference a Server Component can't call, so server modules and modules
-  // that only re-export another package, like core, ship without it.
-  const servers = []
+  // that only re-export core ship without it.
   for (const [output, { entryPoint }] of Object.entries(metafile.outputs)) {
     if (!entryPoint) {
       continue
     }
-    const source = path.relative(sourceDir, entryPoint)
     const code = readFileSync(output, "utf8")
-    if (serverModules.includes(source) || reexportsPackagesOnly(code)) {
-      servers.push(source)
+    if (
+      serverModules.includes(path.relative(sourceDir, entryPoint)) ||
+      reexportsCoreOnly(code)
+    ) {
       continue
     }
     writeFileSync(output, `"use client";\n${code}`)
   }
-  return servers
 }
 
-function reexportsPackagesOnly(code) {
+function reexportsCoreOnly(code) {
   return (
     code
       .replace(/^\/\/.*$/gm, "")
-      .replace(/^(import|export) \{[^}]*\}( from "[^."][^"]*")?;$/gm, "")
+      .replace(/^import \{[^}]*\} from "@ui-sdk\/core(\/[^"]*)?";$/gm, "")
+      .replace(/^export \{[^}]*\};$/gm, "")
       .trim() === ""
   )
 }

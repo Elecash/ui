@@ -2,8 +2,8 @@
 // esbuild, declarations from tsc, then a check of the published manifest.
 //
 //   node ../../scripts/build/build-package.mjs [--use-client] [--server <module>...] [--solid]
-//
-// --use-client  Starts every module with "use client", for React packages.
+
+// --use-client  Starts every module with "use client" but those that only re-export core, for React packages.
 // --server      A module, like `render-element.ts`, that ships without it, for Server Components.
 // --solid       Compiles JSX with Solid's compiler, and keeps it as written under `dist/solid`.
 import { cpSync, readdirSync, rmSync } from "node:fs"
@@ -30,11 +30,10 @@ const sourceDir = path.join(packageDir, "src")
 const outDir = path.join(packageDir, "dist")
 
 rmSync(outDir, { recursive: true, force: true })
-let serverModules = []
 if (flags.solid) {
   await transpileSolid({ packageDir, sourceDir, outDir })
 } else {
-  serverModules = await transpile({
+  await transpile({
     sourceDir,
     outDir,
     useClient: flags["use-client"],
@@ -60,7 +59,11 @@ if (problems.length) {
   process.exitCode = 1
 }
 const serverProblems = flags["use-client"]
-  ? findServerModuleProblems({ packageDir, outDir, serverModules })
+  ? findServerModuleProblems({
+      packageDir,
+      outDir,
+      serverModules: flags.server,
+    })
   : []
 if (serverProblems.length) {
   console.error(

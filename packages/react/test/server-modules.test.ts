@@ -1,13 +1,17 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { reachesReact } from "../../../scripts/build/server-modules.mjs"
 import { transpile } from "../../../scripts/build/transpile.mjs"
 
 const packageDir = path.join(import.meta.dirname, "..")
 const manifest = JSON.parse(
   readFileSync(path.join(packageDir, "package.json"), "utf8")
 )
+const serverModules = [
+  ...manifest.scripts.build.matchAll(/--server (\S+)/g),
+].map(([, file]) => file)
 const entryFiles = Object.values<string | { default: string }>(
   manifest.publishConfig.exports
 )
@@ -22,9 +26,7 @@ beforeAll(async () => {
     sourceDir: path.join(packageDir, "src"),
     outDir,
     useClient: true,
-    serverModules: [...manifest.scripts.build.matchAll(/--server (\S+)/g)].map(
-      ([, file]) => file
-    ),
+    serverModules,
   })
 }, 30_000)
 
@@ -32,39 +34,28 @@ afterAll(() => {
   rmSync(outDir, { recursive: true, force: true })
 })
 
-const codeOf = (file: string) => readFileSync(path.join(outDir, file), "utf8")
-const isClient = (file: string) => codeOf(file).startsWith('"use client";')
+const isClient = (file: string) =>
+  readFileSync(path.join(outDir, file), "utf8").startsWith('"use client";')
+const isServerModule = (file: string) =>
+  serverModules.some((source) => source.replace(/\.tsx?$/, ".js") === file)
 
-function reachesReact(entry: string) {
-  const files = [entry]
-  for (const file of files) {
-    const imports = codeOf(file).matchAll(/(?:from|import) "([^"]+)"/g)
-    for (const [, specifier] of imports) {
-      if (/^react(-dom)?(\/|$)/.test(specifier)) {
-        return true
-      }
-      const local = path.join(path.dirname(file), specifier)
-      if (specifier.startsWith(".") && !files.includes(local)) {
-        files.push(local)
-      }
-    }
-  }
-  return false
-}
-
-test('an entry that reaches no React code ships without "use client"', () => {
-  const plain = entryFiles.filter((file) => !reachesReact(file))
-  expect(plain).toContain("agent.js")
-  expect(plain.filter(isClient)).toEqual([])
+test('every entry starts with "use client" exactly when it reaches React', () => {
+  const wrong = entryFiles.filter(
+    (file) =>
+      isClient(file) !== (reachesReact(outDir, file) && !isServerModule(file))
+  )
+  expect(wrong).toEqual([])
+  expect(isClient("agent.js")).toBe(false)
 })
 
-test('a module with hooks or components keeps "use client"', () => {
-  for (const file of [
-    "accordion.js",
-    "shortcuts.js",
-    "toast.js",
-    "use-primitive.js",
-  ]) {
-    expect(isClient(file), file).toBe(true)
-  }
+test('every module that reaches React starts with "use client" unless the build lists it as a server module', () => {
+  const modules = readdirSync(outDir, { recursive: true, encoding: "utf8" })
+  const wrong = modules.filter(
+    (file) =>
+      file.endsWith(".js") &&
+      reachesReact(outDir, file) &&
+      !isServerModule(file) &&
+      !isClient(file)
+  )
+  expect(wrong).toEqual([])
 })

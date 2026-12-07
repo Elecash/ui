@@ -5,11 +5,12 @@ import path from "node:path"
 const directive = '"use client";'
 
 /**
- * Checks a React package's build for Server Components: every module starts
- * with "use client" but `serverModules`, which must not, and each public
- * entry built from a server module imports under the `react-server`
- * condition, from `dist`, like a Server Component's bundler would. An entry
- * that exports `renderElement` must return an element from it there.
+ * Checks a React package's build for Server Components: every module that
+ * reaches React starts with "use client" but `serverModules`, which must not,
+ * an entry that reaches no React doesn't either, and each public entry built
+ * as a server module imports under the `react-server` condition, from `dist`,
+ * like a Server Component's bundler would. An entry that exports
+ * `renderElement` must return an element from it there.
  */
 function findServerModuleProblems({ packageDir, outDir, serverModules }) {
   const problems = []
@@ -32,13 +33,19 @@ function findServerModuleProblems({ packageDir, outDir, serverModules }) {
     }
     const code = readFileSync(path.join(outDir, file), "utf8")
     const client = code.startsWith(directive)
+    const usesReact = reachesReact(outDir, file)
     if (servers.has(file) && client) {
       problems.push(
         `${file} starts with "use client", but it's a server module.`
       )
     }
-    if (!servers.has(file) && !client) {
+    if (!servers.has(file) && !client && usesReact) {
       problems.push(`${file} doesn't start with "use client".`)
+    }
+    if (client && entryFiles.has(file) && !usesReact) {
+      problems.push(
+        `${file} starts with "use client", but reaches no React code, so a Server Component gets client references from it.`
+      )
     }
     // Under "use client" an entry's re-export becomes a client reference too.
     if (
@@ -51,7 +58,12 @@ function findServerModuleProblems({ packageDir, outDir, serverModules }) {
       )
     }
   }
-  for (const { entry } of published.filter(({ file }) => servers.has(file))) {
+  const serverEntries = published.filter(
+    ({ file }) =>
+      file.endsWith(".js") &&
+      !readFileSync(path.join(outDir, file), "utf8").startsWith(directive)
+  )
+  for (const { entry } of serverEntries) {
     const probe = `
       import { isValidElement } from "react"
       const module = await import(${JSON.stringify(entry)})
@@ -80,4 +92,21 @@ function findServerModuleProblems({ packageDir, outDir, serverModules }) {
   return problems
 }
 
-export { findServerModuleProblems }
+function reachesReact(outDir, entry) {
+  const files = [entry]
+  for (const file of files) {
+    const code = readFileSync(path.join(outDir, file), "utf8")
+    for (const [, specifier] of code.matchAll(/(?:from|import) "([^"]+)"/g)) {
+      if (/^react(-dom)?(\/|$)/.test(specifier)) {
+        return true
+      }
+      const local = path.join(path.dirname(file), specifier)
+      if (specifier.startsWith(".") && !files.includes(local)) {
+        files.push(local)
+      }
+    }
+  }
+  return false
+}
+
+export { findServerModuleProblems, reachesReact }
