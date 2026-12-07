@@ -7,7 +7,7 @@ import {
 } from "@ui-sdk/core/rating"
 import type { JSX } from "@solidjs/web"
 import { createContext, For, merge, omit, useContext } from "solid-js"
-import { joinField, useFieldControl } from "./field-context"
+import { joinField, useFieldControl, withLabel } from "./field-context"
 import { createParts, usePart, type PartProps } from "./use-primitive"
 
 const parts = createParts(rating, {})
@@ -50,7 +50,7 @@ function Rating(
   )
   const stars = () => Array.from({ length: props.max ?? 5 }, (_, at) => at + 1)
   const step = () => props.step ?? 1
-  const root = merge(joinField(field, rest, "div"), {
+  const root = merge(joinField(field && withLabel(field, props), rest, "div"), {
     children: () => (
       <For each={stars()}>
         {(index) => (

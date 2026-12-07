@@ -59,7 +59,11 @@ function useJoinField(field: FieldContextValue | null, own?: { id?: string }) {
       const merged = slotIn(
         field,
         "control",
-        { id: (own ?? props).id, describedBy: props["aria-describedby"] },
+        {
+          id: (own ?? props).id,
+          describedBy: props["aria-describedby"],
+          label: props["aria-label"],
+        },
         {
           ...props,
           id: undefined,
@@ -75,6 +79,21 @@ function useJoinField(field: FieldContextValue | null, own?: { id?: string }) {
         "data-slot": props["data-slot"],
       }
     },
+  }
+}
+
+// The field yielding to the author's `aria-label` in `own`, not the one the
+// control renders, like a read-only rating's score.
+function withLabel(
+  field: NonNullable<ReturnType<typeof useFieldControl>>,
+  own: { "aria-label"?: string }
+) {
+  return {
+    ...field,
+    props: (props: Record<string, any>) => ({
+      ...field.props({ ...props, "aria-label": own["aria-label"] }),
+      "aria-label": props["aria-label"],
+    }),
   }
 }
 
@@ -150,4 +169,5 @@ export {
   useFieldControl,
   useFieldControlId,
   useJoinField,
+  withLabel,
 }

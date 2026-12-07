@@ -1,5 +1,6 @@
 import type { FieldApi, FieldErrorProps } from "./field"
 import type { Validity } from "./field-control"
+import { ownLabel } from "../../foundation/forms/control"
 import { onFieldClosed } from "../../foundation/forms/field-root"
 import { fieldControlId, formInternals } from "../../foundation/forms/form"
 import { madeLabel } from "../../foundation/kernel/part"
@@ -98,7 +99,7 @@ function references(state: FieldStore, api: FieldApi) {
 function controlAttrs(
   state: FieldStore,
   api: FieldApi,
-  props: { id?: string; describedBy?: string },
+  props: { id?: string; describedBy?: string; label?: string },
   fallback: string
 ) {
   const { invalid } = fieldState(state, api)
@@ -107,8 +108,14 @@ function controlAttrs(
     Boolean
   )
   const id = props.id ?? fallback
-  // A button's own text says what it does, like "Browse files", so it follows the label.
-  const named = state.namedByContent && labels.length ? [...labels, id] : labels
+  // A label reference wins over a label, so the control's own `aria-label`
+  // keeps the field's label off it. A button's own text says what it does,
+  // like "Browse files", so it follows the label.
+  const named = props.label?.trim()
+    ? []
+    : state.namedByContent && labels.length
+      ? [...labels, id]
+      : labels
   return {
     id,
     // Also set beside a native <label for>, so labels that aren't one, and
@@ -158,7 +165,7 @@ function bindFoundControl(
     const { id: _id, ...attrs } = controlAttrs(
       state,
       api,
-      { id: control.id, describedBy },
+      { id: control.id, describedBy, label: ownLabel(control) },
       fieldControlId(api.id)
     )
     const { descriptions, errors } = references(state, api)
@@ -290,7 +297,9 @@ function bindFoundControl(
     }
     adopt(next)
     described?.disconnect()
-    described?.observe(next, { attributeFilter: ["aria-describedby", "id"] })
+    described?.observe(next, {
+      attributeFilter: ["aria-describedby", "aria-label", "id"],
+    })
     write()
   }
   queueMicrotask(find)

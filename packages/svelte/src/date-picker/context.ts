@@ -1,11 +1,11 @@
 import type { datePicker } from "@ui-sdk/core/date-picker"
 import { getContext } from "svelte"
-import type { useFieldControl } from "../field/context"
+import type { useJoinField } from "../field/context"
 import type { PopupContainer } from "../popup.svelte"
 import type { PrimitiveHandle } from "../use-primitive.svelte"
 
 type DatePickerContext = PrimitiveHandle<typeof datePicker> & {
-  field: ReturnType<typeof useFieldControl>
+  field: ReturnType<typeof useJoinField>
   /** The root's `months`, which the content's default grids follow. */
   months: () => number | undefined
 }

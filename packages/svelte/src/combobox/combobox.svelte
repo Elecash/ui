@@ -29,7 +29,7 @@ list are its parts.
   } from "@ui-sdk/core/combobox"
   import { setContext, type Snippet } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import { useOwnPart } from "../own-part.svelte"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
@@ -171,7 +171,7 @@ list are its parts.
   } & ComboboxValueProps<T, Multiple> = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   setContext(ContainerKey, () => container)
   const combobox = usePrimitive(comboboxPrimitive, () => ({
     ...options,

@@ -327,6 +327,7 @@ const cases: Case[] = [
       "description.id": ["email-hint", "contact-hint"],
       "control.id": ["email", "contact"],
       "control.describedBy": ["note", "help"],
+      "control.label": ["Work email", " "],
     },
     skip: { "error.match": "A function, called when validity changes." },
   },

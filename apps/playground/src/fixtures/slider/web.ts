@@ -79,6 +79,11 @@ async function mount(root: HTMLElement) {
       slider.setAttribute("thumb-alignment", options.thumbAlignment)
     }
   }
+  if (options.thumbLabel) {
+    template.content
+      .querySelector("#volume ui-slider-thumb")!
+      .setAttribute("aria-label", options.thumbLabel)
+  }
   root.replaceChildren(template.content)
   // Rich options are properties, set before the elements upgrade.
   const volume = root.querySelector("#volume") as HTMLElement & {

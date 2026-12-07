@@ -14,7 +14,7 @@ The root, and the hidden input that submits the number as is.
   import { setContext } from "svelte"
   import { sameShape } from "../bindable.svelte"
   import { useControllerEntry } from "../controller-target.svelte"
-  import { useFieldControl, useFieldControlId } from "../field/context"
+  import { useJoinField, useFieldControlId } from "../field/context"
   import Part from "../part.svelte"
   import { readOnlyOf } from "../text-control"
   import {
@@ -54,7 +54,7 @@ The root, and the hidden input that submits the number as is.
     } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const controlId = useFieldControlId()
   const numberInput = usePrimitive(numberInputPrimitive, () => ({
     id,

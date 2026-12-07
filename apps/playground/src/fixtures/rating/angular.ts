@@ -1,4 +1,5 @@
 import { Component } from "@angular/core"
+import { Field, FieldLabel } from "@ui-sdk/angular/field"
 import {
   createRatingController,
   Rating,
@@ -10,7 +11,7 @@ import { ratingFixture } from "../../../../../tests/fixtures/rating"
 import { mountAngular, state } from "../../angular-mount"
 
 @Component({
-  imports: [Rating, RatingItem],
+  imports: [Field, FieldLabel, Rating, RatingItem],
   template: `
     <form class="fixture" (submit)="onSubmit($event)">
       <button type="button">Before</button>
@@ -54,6 +55,22 @@ import { mountAngular, state } from "../../angular-mount"
           <span uiRatingItem [index]="index"></span>
         }
       </div>
+      @if (options.field) {
+        <div uiField>
+          <label uiFieldLabel>{{ scored.label }}</label>
+          <div
+            uiRating
+            #scoredRating="uiRating"
+            [value]="average.value"
+            [getValueLabel]="average.getValueLabel"
+            readOnly
+          >
+            @for (index of scoredRating.items(); track index) {
+              <span uiRatingItem [index]="index"></span>
+            }
+          </div>
+        </div>
+      }
       <button type="submit">Save</button>
       <button type="reset">Reset</button>
       <button type="button" (click)="controller.setValue(5)">Rate five</button>
@@ -68,6 +85,7 @@ class Fixture {
   readonly quality = ratingFixture.quality
   readonly value = ratingFixture.value
   readonly average = ratingFixture.average
+  readonly scored = ratingFixture.scored
   readonly action = state("")
   readonly submitted = state("")
 

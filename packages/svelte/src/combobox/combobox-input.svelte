@@ -9,7 +9,7 @@ While the list presents as a sheet, it moves into the sheet's header.
     combobox as comboboxPrimitive,
     type ComboboxInputState,
   } from "@ui-sdk/core/combobox"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import { portalTo } from "../popup.svelte"
@@ -23,7 +23,7 @@ While the list presents as a sheet, it moves into the sheet's header.
   let props: PartProps<"input", ComboboxInputState> = $props()
 
   const combobox = useHandle(comboboxPrimitive)
-  const field = useFieldControl()
+  const field = useJoinField()
   const input = useHandlePart(
     combobox,
     "input",
@@ -32,7 +32,8 @@ While the list presents as a sheet, it moves into the sheet's header.
   )
   const control = field?.control(
     () => props.id as string | undefined,
-    () => props["aria-describedby"]
+    () => props["aria-describedby"],
+    () => props["aria-label"]
   )
 </script>
 

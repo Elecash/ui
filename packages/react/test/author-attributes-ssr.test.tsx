@@ -5,6 +5,8 @@ import { renderToString } from "react-dom/server"
 import { expect, test } from "vitest"
 import { Calendar, CalendarNext, CalendarPrevious } from "../src/calendar"
 import { Combobox, ComboboxInput, ComboboxLabel } from "../src/combobox"
+import { Field, FieldLabel } from "../src/field"
+import { Input } from "../src/input"
 
 function attribute(html: string, opening: string, name: string) {
   const tag = html.match(new RegExp(`${opening}[^>]*>`))?.[0] ?? ""
@@ -40,4 +42,29 @@ test("a combobox input takes the autocomplete and label passed to it, and keeps 
   expect(attribute(html, "<input", "autoComplete")).toBe("email")
   expect(attribute(html, "<input", "aria-label")).toBe("Work email")
   expect(attribute(html, "<input", "role")).toBe("combobox")
+})
+
+test("a control in a field is named by the label passed to it over the field's label", () => {
+  const html = renderToString(
+    <Field>
+      <FieldLabel>Email</FieldLabel>
+      <Input aria-label="Email for a sign-in link" />
+    </Field>
+  )
+  expect(attribute(html, "<input", "aria-label")).toBe(
+    "Email for a sign-in link"
+  )
+  expect(attribute(html, "<input", "aria-labelledby")).toBeUndefined()
+})
+
+test("a control in a field with a blank label is named by the field's label", () => {
+  const html = renderToString(
+    <Field>
+      <FieldLabel>Email</FieldLabel>
+      <Input aria-label=" " />
+    </Field>
+  )
+  expect(attribute(html, "<input", "aria-labelledby")).toBe(
+    attribute(html, "<label", "id")
+  )
 })

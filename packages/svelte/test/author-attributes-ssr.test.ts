@@ -31,3 +31,11 @@ test("a combobox input takes the autocomplete and label passed to it, and keeps 
 test("a combobox input inside a labelled field keeps the label reference passed to it", () => {
   expect(attribute(markup("field"), "<input", "aria-labelledby")).toBe("mine")
 })
+
+test("a control in a field is named by the label passed to it over the field's label", () => {
+  const html = markup("own-label")
+  expect(attribute(html, "<input", "aria-label")).toBe(
+    "Email for a sign-in link"
+  )
+  expect(attribute(html, "<input", "aria-labelledby")).toBeUndefined()
+})

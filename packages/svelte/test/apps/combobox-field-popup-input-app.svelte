@@ -19,7 +19,7 @@
       >Studio library</ComboboxTrigger
     >
     {#if !inPopup}
-      <ComboboxInput aria-label="Search projects" />
+      <ComboboxInput />
     {/if}
     <ComboboxContent>
       {#if inPopup}

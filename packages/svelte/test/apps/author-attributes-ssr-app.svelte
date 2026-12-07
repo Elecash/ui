@@ -2,6 +2,7 @@
   import { Calendar, CalendarNext, CalendarPrevious } from "../../src/calendar"
   import { Combobox, ComboboxInput, ComboboxLabel } from "../../src/combobox"
   import { Field, FieldLabel } from "../../src/field"
+  import { Input } from "../../src/input"
 
   let { view }: { view: string } = $props()
 </script>
@@ -27,5 +28,10 @@
       <ComboboxLabel>Pick one</ComboboxLabel>
       <ComboboxInput aria-labelledby="mine" />
     </Combobox>
+  </Field>
+{:else if view === "own-label"}
+  <Field>
+    <FieldLabel>Email</FieldLabel>
+    <Input aria-label="Email for a sign-in link" />
   </Field>
 {/if}

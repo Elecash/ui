@@ -15,7 +15,7 @@ import {
   type PropType,
 } from "vue"
 import { withElement } from "./create-parts"
-import { useFieldControl } from "./field-context"
+import { useFieldControl, withLabel } from "./field-context"
 import { readOnlyOf } from "./text-control"
 import {
   optionalBoolean,
@@ -125,7 +125,7 @@ const Rating = withElement(
         )
       return usePart(control, "root", undefined, undefined, {
         tag: "div",
-        extend: field?.props,
+        extend: field ? withLabel(field, attrs).props : undefined,
         children: stars,
       })
     },

@@ -5,8 +5,10 @@ import { afterEach, expect, test } from "vitest"
 import { Checkbox } from "../src/checkbox"
 import { Combobox, ComboboxInput, ComboboxLabel } from "../src/combobox"
 import { Field, FieldLabel } from "../src/field"
+import { Input } from "../src/input"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/menu"
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
+import { Rating } from "../src/rating"
 import { Select, SelectLabel, SelectTrigger, SelectValue } from "../src/select"
 import { Switch } from "../src/switch"
 
@@ -152,4 +154,58 @@ test("a checkbox rendered as an element that takes no focus is still a tab stop"
   expect(
     view.querySelector('[role="checkbox"]')!.getAttribute("tabindex")
   ).toBe("0")
+})
+
+test("a control in a field goes back to the field's label when the label passed to it is taken away", async () => {
+  const view = (label?: string) => (
+    <Field>
+      <FieldLabel>Email</FieldLabel>
+      <Input aria-label={label} />
+    </Field>
+  )
+  const container = await render(view("Email for a sign-in link"))
+  const input = container.querySelector("input")!
+  expect(input.hasAttribute("aria-labelledby")).toBe(false)
+  await React.act(async () => root!.render(view()))
+  expect(input.getAttribute("aria-labelledby")).toBe(
+    container.querySelector("label")!.id
+  )
+})
+
+test("a read-only rating in a field is named by the label passed to it over the field's label", async () => {
+  const view = await render(
+    <Field>
+      <FieldLabel>Guest score</FieldLabel>
+      <Rating value={4} readOnly aria-label="Rated by guests" />
+    </Field>
+  )
+  const rating = view.querySelector('[role="img"]')!
+  expect(rating.getAttribute("aria-label")).toBe("Rated by guests")
+  expect(rating.hasAttribute("aria-labelledby")).toBe(false)
+})
+
+test("a read-only rating in a field is named by the field's label over its score", async () => {
+  const view = await render(
+    <Field>
+      <FieldLabel>Guest score</FieldLabel>
+      <Rating value={4} readOnly />
+    </Field>
+  )
+  expect(
+    view.querySelector('[role="img"]')!.getAttribute("aria-labelledby")
+  ).toBe(view.querySelector('[data-slot="field-label"]')!.id)
+})
+
+test("a combobox input beside its trigger in a field is named by the label passed to it", async () => {
+  const view = await render(
+    <Field>
+      <FieldLabel>Project</FieldLabel>
+      <Combobox>
+        <ComboboxInput aria-label="Search projects" />
+      </Combobox>
+    </Field>
+  )
+  const input = view.querySelector("input")!
+  expect(input.getAttribute("aria-label")).toBe("Search projects")
+  expect(input.hasAttribute("aria-labelledby")).toBe(false)
 })

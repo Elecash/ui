@@ -240,7 +240,7 @@ Each directive goes on an element you write, like `uiFieldControl` on a `<select
 
 ## Custom Controls
 
-A control of your own joins the field around it, the way ours do, when it puts `FieldControl` on its element as a host directive. The field then gives it the `id`, `aria-labelledby`, `aria-describedby` after your own, `aria-invalid`, `disabled` and its data attributes. `useFieldControl()` returns the field's `name()` and `disabled()`, or `undefined` outside a field:
+A control of your own joins the field around it, the way ours do, when it puts `FieldControl` on its element as a host directive. The field then gives it the `id`, `aria-labelledby`, `aria-describedby` after your own, `aria-invalid`, `disabled` and its data attributes. An `aria-label` of the control's own, unless it's blank, names it in place of the field's label. The field reads your `id`, `aria-describedby` and `aria-label` as written in the template, not bound ones like `[attr.aria-label]`. `useFieldControl()` returns the field's `name()` and `disabled()`, or `undefined` outside a field:
 
 ```ts title="phone-input.ts"
 import { Directive } from "@angular/core"

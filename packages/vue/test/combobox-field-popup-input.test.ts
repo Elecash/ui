@@ -20,7 +20,8 @@ HTMLElement.prototype.hidePopover ??= function () {}
 afterEach(() => document.body.replaceChildren())
 
 const project = (inPopup: boolean) => () => {
-  const input = () => h(ComboboxInput, { "aria-label": "Search projects" })
+  const input = () =>
+    h(ComboboxInput, inPopup ? { "aria-label": "Search projects" } : null)
   return h(Field, null, () => [
     h(FieldLabel, null, () => "Project"),
     h(Combobox, { defaultOpen: true }, () => [

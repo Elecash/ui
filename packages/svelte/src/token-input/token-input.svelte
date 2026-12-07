@@ -28,7 +28,7 @@ it. The `token` snippet renders each token's content.
   } from "svelte"
   import { sameShape } from "../bindable.svelte"
   import { EditorKey, type EditorContext } from "../editor-context"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import { useHandlePart, usePrimitive } from "../use-primitive.svelte"
   import { TokenKey } from "./context"
@@ -103,7 +103,7 @@ it. The `token` snippet renders each token's content.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const input = usePrimitive(tokenInputPrimitive, () => ({
     id,
     get value() {

@@ -19,7 +19,8 @@ The text field, which shows the formatted number and takes typing.
   const control = useHandlePart(numberInput, "control")
   const field = numberInput.field?.control(
     () => props.id,
-    () => props["aria-describedby"]
+    () => props["aria-describedby"],
+    () => props["aria-label"]
   )
 </script>
 

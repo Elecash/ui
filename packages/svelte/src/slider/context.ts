@@ -1,11 +1,11 @@
 import type { slider } from "@ui-sdk/core/slider"
 import { getContext } from "svelte"
-import type { useFieldControl } from "../field/context"
+import type { useJoinField } from "../field/context"
 import type { PrimitiveHandle } from "../use-primitive.svelte"
 
 type SliderContext = PrimitiveHandle<typeof slider> & {
   // The field a single thumb's input joins. A range joins it on the root instead.
-  field: () => ReturnType<typeof useFieldControl>
+  field: () => ReturnType<typeof useJoinField>
 }
 
 const SliderKey = Symbol("slider")

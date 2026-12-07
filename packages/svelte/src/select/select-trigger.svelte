@@ -10,7 +10,7 @@ The button that opens the list: a combobox named by the label. Typing on it sele
     type SelectTriggerState,
   } from "@ui-sdk/core/select"
   import { getContext } from "svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { useControllerTarget } from "../popup.svelte"
   import { plainPart, wrapPart, type PartProps } from "../use-primitive.svelte"
@@ -28,9 +28,10 @@ The button that opens the list: a combobox named by the label. Typing on it sele
     getContext<SelectContext | undefined>(selectPrimitive)
   )
   const select = $derived(connected())
-  const control = useFieldControl()?.control(
+  const control = useJoinField()?.control(
     () => rest.id as string | undefined,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

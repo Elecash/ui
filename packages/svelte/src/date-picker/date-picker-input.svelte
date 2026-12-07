@@ -34,7 +34,8 @@ blur. `end` makes it a range's end. The core writes its text.
         () =>
           [rest["aria-describedby"], input.attrs["aria-describedby"]]
             .filter(Boolean)
-            .join(" ") || undefined
+            .join(" ") || undefined,
+        () => rest["aria-label"]
       )
 </script>
 

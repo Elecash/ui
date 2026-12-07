@@ -169,6 +169,20 @@ function markAuthored(el: HTMLElement, name: string) {
   }
 }
 
+/** Whether `el` has `name` set by its author, not to a value a channel wrote. */
+function isAuthored(el: HTMLElement, name: string) {
+  const current = el.getAttribute(name)
+  if (current === null) {
+    return false
+  }
+  for (const written of Object.values(applied.get(el) ?? {})) {
+    if (written.get(name) === current) {
+      return false
+    }
+  }
+  return true
+}
+
 function writeAttrs(
   el: HTMLElement,
   attrs: Attrs,
@@ -502,6 +516,7 @@ export {
   applyAttrs,
   direct,
   type Direct,
+  isAuthored,
   keepFound,
   live,
   type Live,

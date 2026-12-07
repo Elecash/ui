@@ -27,7 +27,7 @@ Picks one value, or several with `multiple`, from a list in a popup.
   } from "@ui-sdk/core/select"
   import { setContext, type Snippet } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import { useOwnPart } from "../own-part.svelte"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
@@ -164,7 +164,7 @@ Picks one value, or several with `multiple`, from a list in a popup.
   } & SelectValueProps<T, Multiple> = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   setContext(ContainerKey, () => container)
   const select = usePrimitive(selectPrimitive, () => ({
     ...options,

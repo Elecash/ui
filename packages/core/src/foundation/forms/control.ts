@@ -1,10 +1,11 @@
+import { isAuthored } from "../kernel/live"
 import { isDisabledElement } from "./form"
 
 // The element a label names and activates: a control of this package, or the
 // first native one. A radio is the control of a label for it alone. A label
 // for its whole group finds the group first, since it comes first in the page.
 const controlSelector =
-  '[data-slot="slider"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select,textarea,[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"]'
+  '[data-slot="slider"],[data-slot="rating"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select,textarea,[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"]'
 
 // A slider with several thumbs is a group the label names, ahead of its
 // thumbs. One thumb is the control itself. Checked here rather than with
@@ -35,6 +36,19 @@ function findControl(
       return el
     }
   }
+}
+
+// The name the author gave a control, which a label around it yields to, not
+// one its component wrote, like a read-only rating's score. A slider thumb's
+// tells a range's thumbs apart, so a label still names one alone.
+function ownLabel(el: HTMLElement) {
+  if (
+    el.matches('[data-slot="slider-thumb-input"]') ||
+    !isAuthored(el, "aria-label")
+  ) {
+    return undefined
+  }
+  return el.getAttribute("aria-label") ?? undefined
 }
 
 /** Activates a control the way a native label does, and prevents the press's own default. */
@@ -96,4 +110,10 @@ function pressesInside(
   return !!inner && inner !== el && el.contains(inner)
 }
 
-export { activateControl, findControl, pressesInside, unfocusableControl }
+export {
+  activateControl,
+  findControl,
+  ownLabel,
+  pressesInside,
+  unfocusableControl,
+}

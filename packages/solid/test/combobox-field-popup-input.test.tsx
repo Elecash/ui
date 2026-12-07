@@ -32,7 +32,7 @@ async function mount(inPopup: boolean) {
           <ComboboxTrigger aria-label="Project: Studio library">
             Studio library
           </ComboboxTrigger>
-          {!inPopup && <ComboboxInput aria-label="Search projects" />}
+          {!inPopup && <ComboboxInput />}
           <ComboboxContent>
             {inPopup && <ComboboxInput aria-label="Search projects" />}
             <ComboboxList>

@@ -11,6 +11,8 @@ const ratingFixture = {
     getValueLabel: (value: number, max: number) =>
       `Average rating: ${value} out of ${max}`,
   },
+  // The average again, with ?field, in a field whose label names it.
+  scored: { label: "Guest score" },
 }
 
 export { ratingFixture }

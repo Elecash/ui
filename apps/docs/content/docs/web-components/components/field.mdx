@@ -52,7 +52,7 @@ ui-field
 </ui-field>
 ```
 
-The control is one of ours, like `<ui-input>`, `<ui-textarea>` or `<ui-checkbox>`. The field finds the first one inside it and writes its `id`, `aria-labelledby`, `aria-describedby` and `aria-invalid`.
+The control is one of ours, like `<ui-input>`, `<ui-textarea>` or `<ui-checkbox>`. The field finds the first one inside it and writes its `id`, `aria-labelledby`, `aria-describedby` and `aria-invalid`. An `aria-label` of the control's own, unless it's blank, names it in place of the field's label.
 
 The label names the control, and the description and any error that shows describe it.
 
@@ -257,7 +257,7 @@ The control is your own element, so render whatever you like. Parts have no rend
 
 ## Custom Controls
 
-Web components have no hook: the field finds its control itself. It takes the first native `<input>`, `<select>` or `<textarea>` inside it, or the first element with a control role, like `role="checkbox"`, `"switch"`, `"radiogroup"`, `"combobox"`, `"slider"`, `"spinbutton"`, `"textbox"` or `"listbox"`. It writes that element's `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `disabled` and data attributes, and the field's `name` when it has none. It skips anything inside a combobox's or date picker's popup, like a search input there, which keeps its own name, and doesn't read its validity.
+Web components have no hook: the field finds its control itself. It takes the first native `<input>`, `<select>` or `<textarea>` inside it, or the first element with a control role, like `role="checkbox"`, `"switch"`, `"radiogroup"`, `"combobox"`, `"slider"`, `"spinbutton"`, `"textbox"` or `"listbox"`. It writes that element's `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `disabled` and data attributes, and the field's `name` when it has none. An `aria-label` you give that element, unless it's blank, names it in place of the field's label. It skips anything inside a combobox's or date picker's popup, like a search input there, which keeps its own name, and doesn't read its validity.
 
 So a custom element of your own joins a field when it has one of those roles. The field reads validity only from native inputs, selects and textareas and from our own elements, so yours submits and validates through a native input inside it, with its own `name`.
 

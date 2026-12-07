@@ -1,6 +1,6 @@
 import { Directive, ElementRef, inject, InjectionToken } from "@angular/core"
 import type { otpInput } from "@ui-sdk/core/otp-input"
-import { useFieldControl } from "./field-context.ts"
+import { useJoinField } from "./field-context.ts"
 import { bindAttributes } from "./text.ts"
 import { usePart, type PrimitiveHandle } from "./use-primitive.ts"
 
@@ -26,9 +26,10 @@ class OTPInputControl {
     for (const [name, value] of Object.entries(root.moved)) {
       el.setAttribute(name, value)
     }
-    const field = useFieldControl(() => ({
+    const field = useJoinField(() => ({
       id: root.moved["id"],
       describedBy: root.named()["aria-describedby"],
+      label: root.named()["aria-label"],
     }))
     bindAttributes(
       el,

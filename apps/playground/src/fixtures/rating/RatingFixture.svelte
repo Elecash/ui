@@ -1,11 +1,17 @@
 <script lang="ts">
-  import { createRatingController, Rating, RatingItem } from "@ui-sdk/svelte"
+  import {
+    createRatingController,
+    Field,
+    FieldLabel,
+    Rating,
+    RatingItem,
+  } from "@ui-sdk/svelte"
   import { ratingOptions } from "tests/fixtures/page.ts"
   import { ratingFixture } from "tests/fixtures/rating.ts"
 
-  const { quality, value, average } = ratingFixture
+  const { quality, value, average, scored } = ratingFixture
   const controller = createRatingController()
-  const { cancel, disabled } = ratingOptions()
+  const { cancel, disabled, field } = ratingOptions()
 
   let action = $state("")
   let submitted = $state("")
@@ -57,6 +63,16 @@
     getValueLabel={average.getValueLabel}
     readOnly
   />
+  {#if field}
+    <Field>
+      <FieldLabel>{scored.label}</FieldLabel>
+      <Rating
+        value={average.value}
+        getValueLabel={average.getValueLabel}
+        readOnly
+      />
+    </Field>
+  {/if}
   <button type="submit">Save</button>
   <button type="reset">Reset</button>
   <button type="button" onclick={() => controller.setValue(5)}>Rate five</button

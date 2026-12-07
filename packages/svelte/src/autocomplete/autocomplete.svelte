@@ -20,7 +20,7 @@ A text field that suggests as you type. The text is the value. Renders no elemen
   } from "@ui-sdk/core/autocomplete"
   import { setContext, type Snippet } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import { useOwnPart } from "../own-part.svelte"
   import { useControllerEntry, type PopupContainer } from "../popup.svelte"
@@ -137,7 +137,7 @@ A text field that suggests as you type. The text is the value. Renders no elemen
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   setContext(ContainerKey, () => container)
   const autocomplete = usePrimitive(autocompletePrimitive, () => ({
     id,

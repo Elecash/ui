@@ -57,6 +57,18 @@ class Page {}
 
 @Component({
   selector: "test-root",
+  imports: [Field, FieldLabel, Input],
+  template: `
+    <div uiField>
+      <label uiFieldLabel>Email</label>
+      <input uiInput aria-label="Email for a sign-in link" />
+    </div>
+  `,
+})
+class OwnLabel {}
+
+@Component({
+  selector: "test-root",
   imports: [Checkbox, CheckboxGroup, Field, FieldLabel],
   template: `
     <div uiField>
@@ -123,6 +135,12 @@ describe("forms on the server", () => {
     expect(input).toContain('value="a@b.co"')
     expect(input).toContain("required")
     expect(tagWith(html, "Wrong")).toContain("hidden")
+  })
+
+  test("a control in a field is named by the label passed to it over the field's label", async () => {
+    const input = (await render(OwnLabel)).match(/<input[^>]*>/)![0]
+    expect(input).toContain('aria-label="Email for a sign-in link"')
+    expect(input).not.toContain("aria-labelledby")
   })
 
   test("a checkbox in a field of its own inside a group takes that field", async () => {

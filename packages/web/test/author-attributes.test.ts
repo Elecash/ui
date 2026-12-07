@@ -82,6 +82,19 @@ test("a combobox input inside a labelled field keeps the label reference written
   )
 })
 
+test("a control in a field is named by the label written on it over the field's label", async () => {
+  defineFieldElements()
+  document.body.innerHTML = `<ui-field><ui-field-label>Email</ui-field-label><input aria-label="Email for a sign-in link"></ui-field>`
+  await wait()
+  const input = document.querySelector("input")!
+  expect(input.hasAttribute("aria-labelledby")).toBe(false)
+  input.setAttribute("aria-label", "")
+  await wait()
+  expect(input.getAttribute("aria-labelledby")).toBe(
+    document.querySelector("ui-field-label")!.id
+  )
+})
+
 test("a popover's content keeps the label written on it over its trigger's name", async () => {
   definePopoverElements()
   document.body.innerHTML = `<ui-popover open><ui-popover-trigger><button>Add deliverable</button></ui-popover-trigger><ui-popover-content aria-label="Add a deliverable"><input aria-label="Name"></ui-popover-content></ui-popover>`

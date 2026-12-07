@@ -15,7 +15,7 @@ The root: a group around the picker's parts, and the hidden input the form submi
     type ColorPickerValueCommitDetails,
   } from "@ui-sdk/core/color-picker"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import Part from "../part.svelte"
   import {
@@ -79,7 +79,7 @@ The root: a group around the picker's parts, and the hidden input the form submi
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const picker = usePrimitive(colorPicker, () => ({
     id,
     get value() {
@@ -112,7 +112,8 @@ The root: a group around the picker's parts, and the hidden input the form submi
   const input = useHandlePart(picker, "hidden-input")
   const fieldControl = field?.control(
     () => rest.id,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

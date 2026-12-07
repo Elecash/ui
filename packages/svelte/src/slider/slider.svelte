@@ -14,7 +14,7 @@ The root: a group around the thumbs, and the hidden input the form submits.
   } from "@ui-sdk/core/slider"
   import { setContext, untrack } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl, useFieldControlId } from "../field/context"
+  import { useJoinField, useFieldControlId } from "../field/context"
   import Part from "../part.svelte"
   import {
     useHandlePart,
@@ -96,7 +96,7 @@ The root: a group around the thumbs, and the hidden input the form submits.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const controlId = useFieldControlId()
   const slider = usePrimitive(sliderPrimitive, () => ({
     id,
@@ -146,7 +146,8 @@ The root: a group around the thumbs, and the hidden input the form submits.
   const control = isRange
     ? field?.control(
         () => rest.id ?? root.attrs.id,
-        () => rest["aria-describedby"]
+        () => rest["aria-describedby"],
+        () => rest["aria-label"]
       )
     : undefined
 </script>

@@ -7,7 +7,12 @@ import {
   type RatingState,
 } from "@ui-sdk/core/rating"
 import * as React from "react"
-import { controlRender, FieldContext, useJoinField } from "./field-context"
+import {
+  controlRender,
+  FieldContext,
+  useJoinField,
+  withLabel,
+} from "./field-context"
 import { usePart, usePrimitive, type PartProps } from "./use-primitive"
 
 const ItemContext = React.createContext<{ index: number; step: number } | null>(
@@ -72,7 +77,11 @@ function Rating({
     control,
     "root",
     {},
-    { ...props, render: controlRender(field, "div", render), children: stars }
+    {
+      ...props,
+      render: controlRender(field && withLabel(field, props), "div", render),
+      children: stars,
+    }
   )
 }
 

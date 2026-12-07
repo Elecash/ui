@@ -92,6 +92,7 @@ function ratingOptions() {
   return {
     disabled: params.has("disabled"),
     cancel: cancel === null ? null : Number(cancel),
+    field: params.has("field"),
   }
 }
 

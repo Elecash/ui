@@ -14,7 +14,7 @@ An always-visible list to choose one option from, or several with `multiple`.
     type ListboxValueChangeReason,
   } from "@ui-sdk/core/listbox"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
   import { readOnlyOf } from "../text-control"
@@ -99,7 +99,7 @@ An always-visible list to choose one option from, or several with `multiple`.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const listbox = usePrimitive(listboxPrimitive, () => ({
     id,
     get value() {
@@ -137,7 +137,8 @@ An always-visible list to choose one option from, or several with `multiple`.
   const root = useHandlePart(listbox, "root")
   const control = field?.control(
     () => rest.id as string | undefined,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
   // The hidden inputs that take part in a form: one for the value, or one
   // more per value with `multiple`. The input's attributes change with the

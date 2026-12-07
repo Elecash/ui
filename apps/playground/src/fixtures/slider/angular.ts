@@ -58,7 +58,11 @@ import { mountAngular, state } from "../../angular-mount"
             <div uiSliderControl class="slider-control">
               <div uiSliderTrack class="slider-track">
                 <div uiSliderIndicator class="slider-indicator"></div>
-                <div uiSliderThumb class="slider-thumb"></div>
+                <div
+                  uiSliderThumb
+                  class="slider-thumb"
+                  [aria-label]="options.thumbLabel"
+                ></div>
               </div>
             </div>
           </div>

@@ -1,14 +1,15 @@
+import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import {
   createRatingController,
   Rating,
   RatingItem,
 } from "@ui-sdk/solid/rating"
 import { render } from "@solidjs/web"
-import { createSignal } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import { ratingOptions } from "tests/fixtures/page.ts"
 import { ratingFixture } from "tests/fixtures/rating.ts"
 
-const { quality, value, average } = ratingFixture
+const { quality, value, average, scored } = ratingFixture
 const controller = createRatingController()
 
 const entries = (form: HTMLFormElement) =>
@@ -17,7 +18,7 @@ const entries = (form: HTMLFormElement) =>
 function Fixture() {
   const [action, setAction] = createSignal("")
   const [submitted, setSubmitted] = createSignal("")
-  const { cancel, disabled } = ratingOptions()
+  const { cancel, disabled, field } = ratingOptions()
   return (
     <form
       class="fixture"
@@ -56,6 +57,16 @@ function Fixture() {
         getValueLabel={average.getValueLabel}
         readOnly
       />
+      <Show when={field}>
+        <Field>
+          <FieldLabel>{scored.label}</FieldLabel>
+          <Rating
+            value={average.value}
+            getValueLabel={average.getValueLabel}
+            readOnly
+          />
+        </Field>
+      </Show>
       <button type="submit">Save</button>
       <button type="reset">Reset</button>
       <button type="button" onClick={() => controller.setValue(5)}>

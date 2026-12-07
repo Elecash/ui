@@ -35,3 +35,20 @@ test("a press on a field's native label inside a range slider focuses the first 
   const first = document.querySelector('[aria-label="From"]')!
   expect(first.contains(document.activeElement)).toBe(true)
 })
+
+test("a field's label names a single thumb that has a label of its own", async () => {
+  document.body.innerHTML = `
+    <ui-field>
+      <ui-field-label>Volume</ui-field-label>
+      <ui-slider default-value="50">
+        <ui-slider-control><ui-slider-track>
+          <ui-slider-thumb aria-label="Level"></ui-slider-thumb>
+        </ui-slider-track></ui-slider-control>
+      </ui-slider>
+    </ui-field>`
+  await wait()
+  const input = document.querySelector<HTMLInputElement>('input[type="range"]')!
+  expect(input.getAttribute("aria-labelledby")).toBe(
+    document.querySelector("ui-field-label")!.id
+  )
+})

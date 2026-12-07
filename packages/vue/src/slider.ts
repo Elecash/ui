@@ -17,7 +17,7 @@ import {
   type PropType,
 } from "vue"
 import { slotContent } from "./children"
-import { useFieldControl, useFieldControlId } from "./field-context"
+import { useFieldControl, useFieldControlId, withLabel } from "./field-context"
 import {
   createParts,
   type RootInstanceOf,
@@ -195,7 +195,9 @@ const SliderThumbInput = defineComponent({
         attrs
       )
       const field = thumbField()
-      return h("input", field ? field.props(input) : input)
+      // A thumb's `aria-label` tells a range's thumbs apart, so a single thumb
+      // still takes the field's label.
+      return h("input", field ? withLabel(field, {}).props(input) : input)
     }
   },
 })

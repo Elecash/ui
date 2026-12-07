@@ -11,6 +11,7 @@ import {
   controlRender,
   useFieldControl,
   useFieldControlId,
+  withLabel,
 } from "./field-context"
 import {
   createParts,
@@ -198,8 +199,10 @@ function ThumbInput({
   const { field } = useSlider("SliderThumb")
   // The core writes the input's value, so React only renders where it starts.
   const render = (input: Record<string, any>) => {
+    // A thumb's `aria-label` tells a range's thumbs apart, so a single thumb
+    // still takes the field's label.
     const { value, ...rest }: Record<string, any> = field
-      ? field.props(input)
+      ? withLabel(field, {}).props(input)
       : input
     return <input {...rest} defaultValue={value} />
   }

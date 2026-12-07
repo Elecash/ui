@@ -14,7 +14,7 @@ buttons, with an indicator that slides to the checked item.
     type SegmentedControlValueChangeReason,
   } from "@ui-sdk/core/segmented-control"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import Part from "../part.svelte"
   import { readOnlyOf } from "../text-control"
@@ -70,7 +70,7 @@ buttons, with an indicator that slides to the checked item.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const toolbar = useToolbarScope()
   const control = usePrimitive(segmentedControl, () => ({
     id,
@@ -101,7 +101,8 @@ buttons, with an indicator that slides to the checked item.
   const root = useHandlePart(control, "root")
   const fieldControl = field?.control(
     () => rest.id,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

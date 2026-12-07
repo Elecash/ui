@@ -185,6 +185,18 @@ test.describe("read-only", () => {
   })
 })
 
+test.describe("in a field", () => {
+  test("a read-only rating in a field is named by the field's label", async ({
+    page,
+    open,
+  }) => {
+    await open("rating", { field: "" })
+    await expect(
+      page.getByRole("img", { name: "Guest score", exact: true })
+    ).toBeVisible()
+  })
+})
+
 test.describe("forms", () => {
   test("each score submits under its rating's name", async ({ page, open }) => {
     await open("rating")

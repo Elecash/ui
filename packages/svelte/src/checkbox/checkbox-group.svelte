@@ -14,7 +14,7 @@ each checkbox, sits in a field.
   } from "@ui-sdk/core/checkbox"
   import { setContext } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useField, useFieldControl } from "../field/context"
+  import { useField, useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import {
     useHandlePart,
@@ -65,7 +65,7 @@ each checkbox, sits in a field.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const group = usePrimitive(checkboxGroupPrimitive, () => ({
     id,
     get value() {
@@ -95,7 +95,8 @@ each checkbox, sits in a field.
   const input = useHandlePart(group, "group-input")
   const control = field?.control(
     () => rest.id,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

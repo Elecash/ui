@@ -38,6 +38,14 @@ test("a single thumb is named by its field's label", async ({ page, open }) => {
   )
 })
 
+test("a single thumb with a label of its own is still named by its field's label", async ({
+  page,
+  open,
+}) => {
+  await open("slider", { "thumb-label": "Level" })
+  await expect(volume(page)).toHaveAccessibleName("Volume")
+})
+
 test("range thumbs have their own names, in a group named by the label", async ({
   page,
   open,

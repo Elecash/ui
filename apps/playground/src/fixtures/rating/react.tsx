@@ -1,3 +1,4 @@
+import { Field, FieldLabel } from "@ui-sdk/react/field"
 import {
   createRatingController,
   Rating,
@@ -8,7 +9,7 @@ import { createRoot } from "react-dom/client"
 import { ratingOptions } from "tests/fixtures/page.ts"
 import { ratingFixture } from "tests/fixtures/rating.ts"
 
-const { quality, value, average } = ratingFixture
+const { quality, value, average, scored } = ratingFixture
 const controller = createRatingController()
 
 const entries = (form: HTMLFormElement) =>
@@ -17,7 +18,7 @@ const entries = (form: HTMLFormElement) =>
 function Fixture() {
   const [action, setAction] = React.useState("")
   const [submitted, setSubmitted] = React.useState("")
-  const { cancel, disabled } = ratingOptions()
+  const { cancel, disabled, field } = ratingOptions()
   return (
     <form
       className="fixture"
@@ -56,6 +57,16 @@ function Fixture() {
         getValueLabel={average.getValueLabel}
         readOnly
       />
+      {field && (
+        <Field>
+          <FieldLabel>{scored.label}</FieldLabel>
+          <Rating
+            value={average.value}
+            getValueLabel={average.getValueLabel}
+            readOnly
+          />
+        </Field>
+      )}
       <button type="submit">Save</button>
       <button type="reset">Reset</button>
       <button type="button" onClick={() => controller.setValue(5)}>

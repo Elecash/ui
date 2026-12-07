@@ -17,7 +17,7 @@ the picker and that a form submits.
     type FileRejection,
   } from "@ui-sdk/core/file-input"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
   import { useControllerEntry } from "../popup.svelte"
@@ -97,7 +97,7 @@ the picker and that a form submits.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const fileInput = usePrimitive(fileInputPrimitive, () => ({
     id,
     get value() {

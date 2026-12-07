@@ -57,6 +57,7 @@ function sliderOptions() {
     locale: params.get("locale") ?? undefined,
     cancel: params.get("cancel"),
     controlled: params.has("controlled"),
+    thumbLabel: params.get("thumb-label") ?? undefined,
   }
 }
 

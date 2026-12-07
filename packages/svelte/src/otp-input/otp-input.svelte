@@ -14,7 +14,7 @@ and `aria-busy`, go to that input.
     type OTPInputValueChangeReason,
   } from "@ui-sdk/core/otp-input"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
   import { readOnlyOf } from "../text-control"
@@ -51,7 +51,7 @@ and `aria-busy`, go to that input.
     } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const otp = usePrimitive(otpInputPrimitive, () => ({
     id,
     get value() {
@@ -103,7 +103,8 @@ and `aria-busy`, go to that input.
   })
   const fieldControl = field?.control(
     () => split.named.id as string | undefined,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

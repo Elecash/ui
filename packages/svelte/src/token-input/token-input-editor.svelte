@@ -11,7 +11,7 @@ style it, and show the placeholder with `data-empty`.
     type TokenInputEditorState,
   } from "@ui-sdk/core/token-input"
   import { renderStaticHtml } from "@ui-sdk/core/renderer"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import {
@@ -27,11 +27,12 @@ style it, and show the placeholder with `data-empty`.
   }: PartProps<"div", TokenInputEditorState> & TokenInputEditorProps = $props()
 
   const input = useHandle(tokenInput)
-  const field = useFieldControl()
+  const field = useJoinField()
   const editor = useHandlePart(input, "editor", () => ({ placeholder }))
   const control = field?.control(
     () => rest.id as string | undefined,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
   // The first value as markup, so a server render shows it. Svelte never
   // touches it again: the core owns the content once it binds, and takes

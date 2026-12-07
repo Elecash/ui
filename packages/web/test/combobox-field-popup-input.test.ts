@@ -18,7 +18,8 @@ beforeAll(() => {
 
 afterEach(() => document.body.replaceChildren())
 
-const input = `<ui-combobox-input><input aria-label="Search projects" /></ui-combobox-input>`
+const inline = `<ui-combobox-input><input /></ui-combobox-input>`
+const search = `<ui-combobox-input><input aria-label="Search projects" /></ui-combobox-input>`
 
 function project(inPopup: boolean, open: boolean) {
   document.body.innerHTML = `
@@ -26,9 +27,9 @@ function project(inPopup: boolean, open: boolean) {
       <ui-field-label>Project</ui-field-label>
       <ui-combobox${open ? " default-open" : ""}>
         <ui-combobox-trigger><button aria-label="Project: Studio library">Studio library</button></ui-combobox-trigger>
-        ${inPopup ? "" : input}
+        ${inPopup ? "" : inline}
         <ui-combobox-content>
-          ${inPopup ? input : ""}
+          ${inPopup ? search : ""}
           <ui-combobox-list>
             <ui-combobox-item value="studio" label="Studio library">Studio library</ui-combobox-item>
           </ui-combobox-list>
@@ -83,13 +84,12 @@ test("an input beside the trigger stays the field's control while a sheet holds 
 test("an input elsewhere in the popup isn't the field's control", async () => {
   const { input, description } = project(false, true)
   await wait()
-  const search = document.createElement("input")
-  search.setAttribute("aria-label", "Filter")
-  document.querySelector("ui-combobox-content")!.prepend(search)
+  const filter = document.createElement("input")
+  document.querySelector("ui-combobox-content")!.prepend(filter)
   input.closest("ui-combobox-input")!.remove()
   await wait()
-  expect(search.hasAttribute("aria-labelledby")).toBe(false)
-  expect(search.getAttribute("aria-describedby") ?? "").not.toContain(
+  expect(filter.hasAttribute("aria-labelledby")).toBe(false)
+  expect(filter.getAttribute("aria-describedby") ?? "").not.toContain(
     description.id
   )
 })

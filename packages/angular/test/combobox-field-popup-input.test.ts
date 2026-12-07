@@ -57,7 +57,7 @@ class PopupInput {}
     <div uiField>
       <label uiFieldLabel>Project</label>
       <ng-container uiCombobox defaultOpen>
-        <input uiComboboxInput aria-label="Search projects" />
+        <input uiComboboxInput />
         <button uiComboboxTrigger aria-label="Show projects">▾</button>
         <div *uiComboboxContent>
           <div uiComboboxList>

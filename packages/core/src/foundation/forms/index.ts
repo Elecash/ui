@@ -16,6 +16,7 @@ export {
 export {
   activateControl,
   findControl,
+  ownLabel,
   pressesInside,
   unfocusableControl,
 } from "./control"

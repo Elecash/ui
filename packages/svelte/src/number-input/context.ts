@@ -1,10 +1,10 @@
 import type { numberInput } from "@ui-sdk/core/number-input"
 import { getContext } from "svelte"
-import type { useFieldControl } from "../field/context"
+import type { useJoinField } from "../field/context"
 import type { PrimitiveHandle } from "../use-primitive.svelte"
 
 type NumberInputContext = PrimitiveHandle<typeof numberInput> & {
-  field: ReturnType<typeof useFieldControl>
+  field: ReturnType<typeof useJoinField>
 }
 
 const NumberInputKey = Symbol("number-input")

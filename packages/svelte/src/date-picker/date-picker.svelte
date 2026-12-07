@@ -19,7 +19,7 @@ renders an input, or two in range mode, the trigger and the popup.
   import { setContext } from "svelte"
   import { sameShape } from "../bindable.svelte"
   import { CalendarKey, type CalendarContext } from "../calendar/context"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import type { PopupContainer } from "../popup.svelte"
   import { readOnlyOf } from "../text-control"
@@ -98,7 +98,7 @@ renders an input, or two in range mode, the trigger and the popup.
     } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const picker = usePrimitive(datePickerPrimitive, () => ({
     id,
     mode,

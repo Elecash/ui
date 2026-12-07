@@ -28,7 +28,6 @@ afterEach(async () => {
 })
 
 function Project({ inPopup }: { inPopup: boolean }) {
-  const input = <ComboboxInput aria-label="Search projects" />
   return (
     <Field>
       <FieldLabel>Project</FieldLabel>
@@ -36,9 +35,9 @@ function Project({ inPopup }: { inPopup: boolean }) {
         <ComboboxTrigger aria-label="Project: Studio library">
           Studio library
         </ComboboxTrigger>
-        {!inPopup && input}
+        {!inPopup && <ComboboxInput />}
         <ComboboxContent>
-          {inPopup && input}
+          {inPopup && <ComboboxInput aria-label="Search projects" />}
           <ComboboxList>
             <ComboboxItem value="studio">Studio library</ComboboxItem>
           </ComboboxList>

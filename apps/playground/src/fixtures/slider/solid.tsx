@@ -73,7 +73,10 @@ function Fixture() {
             <SliderControl class="slider-control">
               <SliderTrack class="slider-track">
                 <SliderIndicator class="slider-indicator" />
-                <SliderThumb class="slider-thumb" />
+                <SliderThumb
+                  class="slider-thumb"
+                  aria-label={options.thumbLabel}
+                />
               </SliderTrack>
             </SliderControl>
           </Slider>

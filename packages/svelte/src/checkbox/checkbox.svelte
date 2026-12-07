@@ -14,7 +14,7 @@ The control and the hidden native input that takes part in the form.
   } from "@ui-sdk/core/checkbox"
   import { getContext, setContext } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useField, useFieldControl } from "../field/context"
+  import { useField, useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import type { ToggleProps } from "../toggle-props"
   import { readOnlyOf } from "../text-control"
@@ -62,7 +62,7 @@ The control and the hidden native input that takes part in the form.
   const nearest = useField()
   const field =
     nearest && !(group && nearest === getContext(GroupFieldKey))
-      ? useFieldControl()
+      ? useJoinField()
       : null
   const checkbox = usePrimitive(checkboxPrimitive, () => ({
     id,
@@ -94,7 +94,8 @@ The control and the hidden native input that takes part in the form.
   const input = useHandlePart(checkbox, "input")
   const control = field?.control(
     () => rest.id,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

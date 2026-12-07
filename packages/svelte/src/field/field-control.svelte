@@ -16,6 +16,7 @@ A native control: an <input> by default, or anything through `render`.
     ? useHandlePart(field, "control", () => ({
         id: props.id,
         describedBy: props["aria-describedby"] ?? undefined,
+        label: props["aria-label"] ?? undefined,
       }))
     : outsidePart("control")
 </script>

@@ -10,7 +10,7 @@ into the sheet's header.
     autocomplete as autocompletePrimitive,
     type AutocompleteInputState,
   } from "@ui-sdk/core/autocomplete"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import { portalTo } from "../popup.svelte"
@@ -24,7 +24,7 @@ into the sheet's header.
   let props: PartProps<"input", AutocompleteInputState> = $props()
 
   const autocomplete = useHandle(autocompletePrimitive)
-  const field = useFieldControl()
+  const field = useJoinField()
   const input = useHandlePart(
     autocomplete,
     "input",
@@ -33,7 +33,8 @@ into the sheet's header.
   )
   const control = field?.control(
     () => props.id as string | undefined,
-    () => props["aria-describedby"]
+    () => props["aria-describedby"],
+    () => props["aria-label"]
   )
 </script>
 

@@ -13,7 +13,7 @@ A control that turns a setting on or off, with the hidden native input that take
   } from "@ui-sdk/core/switch"
   import { setContext } from "svelte"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import type { ToggleProps } from "../toggle-props"
   import { readOnlyOf } from "../text-control"
@@ -53,7 +53,7 @@ A control that turns a setting on or off, with the hidden native input that take
     } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const control = usePrimitive(switchPrimitive, () => ({
     id,
     get checked() {
@@ -82,7 +82,8 @@ A control that turns a setting on or off, with the hidden native input that take
   const input = useHandlePart(control, "input")
   const inField = field?.control(
     () => rest.id,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
 </script>
 

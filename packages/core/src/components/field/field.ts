@@ -93,8 +93,9 @@ const matchAttribute = (attribute: string | null) =>
         ? false
         : attribute
 
-// Adapters pass the control's own `aria-describedby`, which the field keeps ahead of its own.
-type FieldControlProps = { describedBy?: string }
+// Adapters pass the control's own `aria-describedby`, which the field keeps
+// ahead of its own, and its `aria-label`, which names it when it isn't blank.
+type FieldControlProps = { describedBy?: string; label?: string }
 
 /**
  * What `render` functions and state-based class names receive.
@@ -636,7 +637,7 @@ const fieldPrimitive = /* @__PURE__ */ definePrimitive({
     // The control, when a framework renders it: a control of this package, or
     // a native input through the field's own control part.
     control: slot<FieldControlProps, FieldState>({
-      props: { id: "string", describedBy: "string" },
+      props: { id: "string", describedBy: "string", label: "string" },
       state: (state, { api }) => fieldState(state, api),
       attrs: (state, { id, props, api }) =>
         controlAttrs(state, api, props, fieldControlId(id)),

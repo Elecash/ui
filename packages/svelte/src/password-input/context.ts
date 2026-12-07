@@ -1,10 +1,10 @@
 import type { passwordInput } from "@ui-sdk/core/password-input"
 import { getContext } from "svelte"
-import type { useFieldControl } from "../field/context"
+import type { useJoinField } from "../field/context"
 import type { PrimitiveHandle } from "../use-primitive.svelte"
 
 type PasswordInputContext = PrimitiveHandle<typeof passwordInput> & {
-  field: ReturnType<typeof useFieldControl>
+  field: ReturnType<typeof useJoinField>
   value: () => string | undefined
   defaultValue: () => string | undefined
 }

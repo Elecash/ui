@@ -24,7 +24,8 @@ form attributes come from <PasswordInput>.
   }))
   const field = passwordInput.field?.control(
     () => control.attrs.id as string | undefined,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
   // A controlled value is the DOM property, which the spread writes on every
   // change. A default is the `value` attribute, which a form reset returns to,

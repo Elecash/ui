@@ -14,7 +14,7 @@ text. Its text is its content, so it takes no children.
   } from "@ui-sdk/core/input"
   import type { Attachment } from "svelte/attachments"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import Part from "../part.svelte"
   import {
     controlProps,
@@ -57,7 +57,7 @@ text. Its text is its content, so it takes no children.
     } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const textarea = usePrimitive(textareaPrimitive, () => ({
     id,
     get value() {
@@ -89,7 +89,8 @@ text. Its text is its content, so it takes no children.
   )
   const control = field?.control(
     () => rest.id as string | undefined,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
   const element = () => elementProps(states(), field, rest)
   const bound = wrapPart(root, control)

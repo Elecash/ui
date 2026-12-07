@@ -5,7 +5,7 @@ import type {
 } from "@ui-sdk/core/input"
 import type { Snippet } from "svelte"
 import type { SvelteHTMLElements } from "svelte/elements"
-import type { useFieldControl } from "./field/context"
+import type { useJoinField } from "./field/context"
 import type { SlotAttributes } from "./use-primitive.svelte"
 
 /**
@@ -55,7 +55,7 @@ type TextPartProps<Tag extends "input" | "textarea", State> = Omit<
   children?: Snippet<[State]>
 }
 
-type Field = ReturnType<typeof useFieldControl>
+type Field = ReturnType<typeof useJoinField>
 
 type NativeStates = Pick<TextControlProps, "disabled" | "readOnly" | "required">
 

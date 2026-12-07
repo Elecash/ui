@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { createRatingController, Rating, RatingItem } from "@ui-sdk/vue"
+import {
+  createRatingController,
+  Field,
+  FieldLabel,
+  Rating,
+  RatingItem,
+} from "@ui-sdk/vue"
 import { ratingOptions } from "tests/fixtures/page.ts"
 import { ratingFixture } from "tests/fixtures/rating.ts"
 import { ref } from "vue"
 
-const { quality, value, average } = ratingFixture
+const { quality, value, average, scored } = ratingFixture
 const controller = createRatingController()
-const { cancel, disabled } = ratingOptions()
+const { cancel, disabled, field } = ratingOptions()
 
 const action = ref("")
 const submitted = ref("")
@@ -57,6 +63,14 @@ function onSubmit(event: SubmitEvent) {
       :get-value-label="average.getValueLabel"
       read-only
     />
+    <Field v-if="field">
+      <FieldLabel>{{ scored.label }}</FieldLabel>
+      <Rating
+        :value="average.value"
+        :get-value-label="average.getValueLabel"
+        read-only
+      />
+    </Field>
     <button type="submit">Save</button>
     <button type="reset">Reset</button>
     <button type="button" @click="controller.setValue(5)">Rate five</button>
