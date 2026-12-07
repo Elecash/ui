@@ -42,10 +42,10 @@ function submitted(page: Page) {
   return page.getByRole("status", { name: "Submitted" })
 }
 
-// A DataTransfer with files, or text when `files` is empty.
-function transfer(page: Page, files: TestFile[], text?: string) {
+// A DataTransfer with files, text and HTML.
+function transfer(page: Page, files: TestFile[], text?: string, html?: string) {
   return page.evaluateHandle(
-    ({ files, text }) => {
+    ({ files, text, html }) => {
       const data = new DataTransfer()
       for (const { name, type = "", size = 10 } of files) {
         data.items.add(new File(["x".repeat(size)], name, { type }))
@@ -53,9 +53,12 @@ function transfer(page: Page, files: TestFile[], text?: string) {
       if (text !== undefined) {
         data.setData("text/plain", text)
       }
+      if (html !== undefined) {
+        data.setData("text/html", html)
+      }
       return data
     },
-    { files, text }
+    { files, text, html }
   )
 }
 
@@ -88,9 +91,14 @@ async function drop(target: Locator, files: TestFile[]) {
   return fire(target, "drop", data)
 }
 
-// Pastes files, or text, into an element.
-async function paste(target: Locator, files: TestFile[], text?: string) {
-  const data = await transfer(target.page(), files, text)
+// Pastes files, text and HTML into an element.
+async function paste(
+  target: Locator,
+  files: TestFile[],
+  text?: string,
+  html?: string
+) {
+  const data = await transfer(target.page(), files, text, html)
   return target.evaluate((el, data) => {
     const event = new ClipboardEvent("paste", {
       bubbles: true,

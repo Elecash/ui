@@ -1,4 +1,5 @@
 import { setRelativePath } from "../../foundation/forms/files"
+import { isField } from "../../foundation/platform/field"
 
 // Drags that started in this document: text, links, images and draggable
 // elements. They can carry "Files" too, like an image in Chromium, but they're
@@ -46,6 +47,26 @@ function pastedFiles(event: ClipboardEvent) {
     .map((item) => item.getAsFile())
     .filter((file): file is File => !!file)
 }
+
+// Cells copied from a spreadsheet carry a picture of themselves beside their
+// text and HTML, so a paste into a text field is the text's. A file copied in
+// a file manager carries no HTML, and a copied image no text but its URL.
+function pastesText(event: ClipboardEvent) {
+  const data = event.clipboardData
+  if (!isField(event.target) || !data) {
+    return false
+  }
+  const text = data.getData("text/plain").trim()
+  const html = data.getData("text/html").trim()
+  if (!text || !html) {
+    return false
+  }
+  return !/^[a-z][\w+.-]*:\S+$/i.test(text) || !loneImage.test(html)
+}
+
+// Markup that holds only an image, in the comments and wrappers a browser adds.
+const wrappers = String.raw`(?:\s|<!--(?:[^-]|-(?!->))*-->|<\/?(?:html|head|body|meta)\b[^>]*>)*`
+const loneImage = new RegExp(`^${wrappers}<img\\b[^>]*>${wrappers}$`, "i")
 
 const systemFiles = new Set([".DS_Store", "Thumbs.db", "desktop.ini"])
 
@@ -275,5 +296,6 @@ export {
   isClaimed,
   isFileInput,
   pastedFiles,
+  pastesText,
   readEntries,
 }
