@@ -5,7 +5,8 @@ import {
   tooltipParts,
 } from "tests/fixtures/tooltip.ts"
 
-const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
+const { save, toolbar, profile, info, publish, iconPopover, nested } =
+  tooltipFixture
 const parts = tooltipParts()
 
 const markup = `
@@ -75,6 +76,21 @@ const markup = `
       <ui-popover-trigger><button><span aria-hidden="true">${iconPopover.unnamed}</span></button></ui-popover-trigger>
       <ui-popover-content class="popup">${iconPopover.popover}</ui-popover-content>
     </ui-popover>`
+        : ""
+    }
+    ${
+      parts.nested
+        ? `<ui-tooltip>
+      <ui-tooltip-trigger>
+        <span class="row" tabindex="0">${nested.trigger}
+          <ui-tooltip>
+            <ui-tooltip-trigger><button>${nested.action.trigger}</button></ui-tooltip-trigger>
+            <ui-tooltip-content class="tooltip">${nested.action.content}</ui-tooltip-content>
+          </ui-tooltip>
+        </span>
+      </ui-tooltip-trigger>
+      <ui-tooltip-content class="tooltip">${nested.content}</ui-tooltip-content>
+    </ui-tooltip>`
         : ""
     }
     <button>After</button>

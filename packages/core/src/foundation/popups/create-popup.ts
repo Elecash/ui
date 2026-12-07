@@ -457,6 +457,7 @@ function createPopup<
     onOpenChange(open, closed) {
       rules?.onOpenChange?.(open, closed)
       group?.change(open)
+      hover?.change(open)
       if (open) {
         presentation?.open()
         updateModal()
@@ -506,8 +507,10 @@ function createPopup<
           control.takeOver({ trigger, payload, reason: payloadReason, event })
         }
       },
-      close: (request, close) =>
-        rules?.close ? rules.close(request, close) : close(),
+      close(request, close) {
+        hover?.closing()
+        return rules?.close ? rules.close(request, close) : close()
+      },
     },
   })
 

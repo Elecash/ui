@@ -228,6 +228,28 @@ test.describe("several tooltips", () => {
   })
 })
 
+test.describe("nested triggers", () => {
+  test("the outer tooltip shows again when the pointer leaves the inner trigger for the outer one", async ({
+    page,
+    open,
+  }) => {
+    await open("tooltip", { nested: "" })
+    const row = (await page.locator(".row").boundingBox())!
+    const onRow = () =>
+      page.mouse.move(row.x + 4, row.y + row.height / 2, { steps: 4 })
+    const rowTip = page.getByText("Paid on March 3")
+    const archiveTip = page.getByText("Archive this invoice")
+    await onRow()
+    await expect(rowTip).toBeVisible()
+    await hover(page, "Archive")
+    await expect(archiveTip).toBeVisible()
+    await expect(rowTip).toBeHidden()
+    await onRow()
+    await expect(archiveTip).toBeHidden()
+    await expect(rowTip).toBeVisible()
+  })
+})
+
 test.describe("positioning", () => {
   test("the tooltip opens above the trigger", async ({ page }) => {
     await hover(page, "Save")

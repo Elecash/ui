@@ -29,7 +29,8 @@ const parts = tooltipParts()
 function Fixture() {
   const [action, setAction] = React.useState("")
   const options = tooltipOptions()
-  const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
+  const { save, toolbar, profile, info, publish, iconPopover, nested } =
+    tooltipFixture
   return (
     <div className="fixture tooltip-page">
       <button>Before</button>
@@ -129,6 +130,20 @@ function Fixture() {
             </PopoverContent>
           </Popover>
         </>
+      )}
+      {parts.nested && (
+        <Tooltip {...options}>
+          <TooltipTrigger render={<span className="row" tabIndex={0} />}>
+            {nested.trigger}{" "}
+            <Tooltip {...options}>
+              <TooltipTrigger>{nested.action.trigger}</TooltipTrigger>
+              <TooltipContent className="tooltip">
+                {nested.action.content}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipTrigger>
+          <TooltipContent className="tooltip">{nested.content}</TooltipContent>
+        </Tooltip>
       )}
       <button>After</button>
       <output role="status" aria-label="Last action">

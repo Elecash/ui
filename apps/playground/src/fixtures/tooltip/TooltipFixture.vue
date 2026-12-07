@@ -24,7 +24,8 @@ const controller = createTooltipController()
 const options = tooltipOptions()
 const content = tooltipContentOptions()
 const parts = tooltipParts()
-const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
+const { save, toolbar, profile, info, publish, iconPopover, nested } =
+  tooltipFixture
 const action = ref("")
 
 function publishPress(event: MouseEvent) {
@@ -125,6 +126,22 @@ function publishPress(event: MouseEvent) {
         <PopoverContent class="popup">{{ iconPopover.popover }}</PopoverContent>
       </Popover>
     </template>
+    <Tooltip v-if="parts.nested" v-bind="options">
+      <TooltipTrigger>
+        <template #render="{ props }">
+          <span v-bind="props" class="row" tabindex="0">
+            {{ nested.trigger }}
+            <Tooltip v-bind="options">
+              <TooltipTrigger>{{ nested.action.trigger }}</TooltipTrigger>
+              <TooltipContent class="tooltip">{{
+                nested.action.content
+              }}</TooltipContent>
+            </Tooltip>
+          </span>
+        </template>
+      </TooltipTrigger>
+      <TooltipContent class="tooltip">{{ nested.content }}</TooltipContent>
+    </Tooltip>
     <button>After</button>
     <output role="status" aria-label="Last action">{{ action }}</output>
     <button @click="controller.open()">Open with controller</button>

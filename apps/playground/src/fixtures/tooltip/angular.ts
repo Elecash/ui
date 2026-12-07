@@ -185,6 +185,28 @@ import { mountAngular, state } from "../../angular-mount"
           <div *uiPopoverContent class="popup">{{ f.iconPopover.popover }}</div>
         </ng-container>
       }
+      @if (parts.nested) {
+        <ng-container
+          uiTooltip
+          [delay]="options.delay"
+          [closeDelay]="options.closeDelay"
+        >
+          <span uiTooltipTrigger class="row" tabindex="0">
+            {{ f.nested.trigger }}
+            <ng-container
+              uiTooltip
+              [delay]="options.delay"
+              [closeDelay]="options.closeDelay"
+            >
+              <button uiTooltipTrigger>{{ f.nested.action.trigger }}</button>
+              <div *uiTooltipContent class="tooltip">
+                {{ f.nested.action.content }}
+              </div>
+            </ng-container>
+          </span>
+          <div *uiTooltipContent class="tooltip">{{ f.nested.content }}</div>
+        </ng-container>
+      }
       <button>After</button>
       <output role="status" aria-label="Last action">{{ action() }}</output>
       <button (click)="controller.open()">Open with controller</button>
