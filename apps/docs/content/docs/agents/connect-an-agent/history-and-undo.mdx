@@ -66,6 +66,18 @@ The history restores recorded component values. It doesn't undo a network reques
 
 The history doesn't record its own restoring, but it records every other change made meanwhile. When someone changes a control the history hasn't restored yet, their change stays, and the control is in the result.
 
+Each value put back reports the source `seek` or `undoSource` is called with to change callbacks, `observe` and `agent.subscribe`. A call from your code reports `"programmatic"`. For an Undo button, call it inside `withSource` with the source the handler receives, so the restore reports the person who pressed it:
+
+```tsx
+<Button
+  onClick={(event, { source }) =>
+    withSource(source, () => history.seek(history.position() - 1))
+  }
+>
+  Undo
+</Button>
+```
+
 ## Undo the Agent's Changes
 
 Use `undoSource` to remove the effect of one source from the applied history:

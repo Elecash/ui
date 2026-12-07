@@ -293,6 +293,8 @@ const programmaticReasons: ReadonlySet<string> = new Set<ChangeReason>([
 // The source of the change being dispatched, for changes it causes in turn,
 // like a submenu closing because its parent did.
 let cause: ChangeSource | undefined
+// Whom an agent's call reports while it acts for someone, like a person's undo.
+let actingFor: ChangeSource | undefined
 
 /**
  * How a change came about, from its reason, the source of its event if it
@@ -300,9 +302,9 @@ let cause: ChangeSource | undefined
  * when the reason doesn't settle it, since reading it installs input tracking.
  */
 function resolveSource(reason: string, eventSource?: () => ChangeSource) {
-  // An agent's call, and every change it causes, reports the agent.
+  // An agent's call, and every change it causes, reports the agent, or whom it acts for.
   if (cause === "agent") {
-    return cause
+    return actingFor ?? cause
   }
   if (programmaticReasons.has(reason)) {
     return "programmatic"
@@ -340,8 +342,23 @@ function withSource<T>(source: ChangeSource | undefined, run: () => T) {
   }
 }
 
-// Whether the change running now is an agent's.
+// Runs an agent's call that reports `source`, like a restore a person asked for.
+function withAgentFor<T>(source: ChangeSource | undefined, run: () => T) {
+  const outer = actingFor
+  actingFor = source
+  try {
+    return withSource("agent", run)
+  } finally {
+    actingFor = outer
+  }
+}
+
+// Whether the change running now is an agent's, whomever it reports.
 const byAgent = () => cause === "agent"
+
+// The source of whoever calls now, like code inside a person's `withSource`.
+const callerSource = () =>
+  cause === "agent" ? (actingFor ?? cause) : (cause ?? "programmatic")
 
 /**
  * The details a callback receives: the `reason`, the `event` and anything
@@ -381,6 +398,7 @@ function createDetails<
 
 export {
   byAgent,
+  callerSource,
   type ChangeDetails,
   type ChangeOptions,
   type ChangeReason,
@@ -394,5 +412,6 @@ export {
   type ReasonVocabulary,
   resolveSource,
   type TextChangeDetails,
+  withAgentFor,
   withSource,
 }

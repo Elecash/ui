@@ -244,3 +244,107 @@ for (const operation of ["undo", "seek"] as const) {
     }
   )
 }
+
+// An agent-checked checkbox that records the source of every change it hears.
+async function sourcesOfCheckbox() {
+  const agent = createAgent()
+  const history = createHistory(agent)
+  const reported: string[] = []
+  const heard: string[] = []
+  const instance = checkbox({
+    id: "digest",
+    onCheckedChange: (_checked, details) => reported.push(details.source),
+  })
+  const el = document.body.appendChild(document.createElement("button"))
+  el.setAttribute("aria-label", "Weekly digest")
+  const stop = agent.subscribe((change) => heard.push(change.source))
+  cleanups.push(
+    bind(instance.part("root"), el),
+    () => instance.destroy(),
+    stop,
+    history.destroy
+  )
+  await agent.act({
+    steps: [{ ref: "Weekly digest", action: "setChecked", args: [true] }],
+  })
+  reported.length = 0
+  heard.length = 0
+  return { instance, history, reported, heard }
+}
+
+test("a seek a person asks for reports that person's source, and isn't recorded", async () => {
+  const { instance, history, reported, heard } = await sourcesOfCheckbox()
+  expect(await withSource("keyboard", () => history.seek(0))).toEqual([])
+  expect(instance.get().checked).toBe(false)
+  expect(reported).toEqual(["keyboard"])
+  expect(heard).toEqual(["keyboard"])
+  expect(history.entries()).toHaveLength(1)
+  expect(history.position()).toBe(0)
+})
+
+test("an undo called from code reports the source programmatic, not the agent", async () => {
+  const { instance, history, reported, heard } = await sourcesOfCheckbox()
+  expect(await history.undoSource("agent")).toEqual([])
+  expect(instance.get().checked).toBe(false)
+  expect(reported).toEqual(["programmatic"])
+  expect(heard).toEqual(["programmatic"])
+  expect(history.entries()).toHaveLength(1)
+})
+
+test("an undo an agent calls still reports the agent", async () => {
+  const { history, reported } = await sourcesOfCheckbox()
+  await withSource("agent", () => history.undoSource("agent"))
+  expect(reported).toEqual(["agent"])
+})
+
+test("a restored value that commits reports the caller's source in its commit", async () => {
+  const commits: string[] = []
+  const instance = numberInput({
+    id: "volume",
+    defaultValue: 1,
+    onValueCommit: (_value, details) => commits.push(details.source),
+  })
+  const element = document.body.appendChild(document.createElement("div"))
+  element.setAttribute("aria-label", "Volume")
+  const agent = createAgent()
+  const history = createHistory(agent)
+  cleanups.push(
+    bind(instance.part("root"), element),
+    () => instance.destroy(),
+    history.destroy
+  )
+  await agent.act({
+    steps: [{ ref: "Volume", action: "setValue", args: [5] }],
+  })
+  commits.length = 0
+  expect(await withSource("mouse", () => history.seek(0))).toEqual([])
+  expect(instance.get().value).toBe(1)
+  expect(commits).toEqual(["mouse"])
+  expect(history.entries()).toHaveLength(1)
+})
+
+test("a seek during a person's uncommitted edit isn't recorded, and keeps the entries ahead", async () => {
+  const instance = numberInput({ id: "seats", defaultValue: 1 })
+  const element = document.body.appendChild(document.createElement("div"))
+  element.setAttribute("aria-label", "Seats")
+  const agent = createAgent()
+  const history = createHistory(agent)
+  cleanups.push(
+    bind(instance.part("root"), element),
+    () => instance.destroy(),
+    history.destroy
+  )
+  for (const value of [5, 7]) {
+    await agent.act({
+      steps: [{ ref: "Seats", action: "setValue", args: [value] }],
+    })
+  }
+  expect(history.position()).toBe(2)
+  withSource("keyboard", () =>
+    instance.api.setValue(9, { reason: "input-change" })
+  )
+  expect(await withSource("mouse", () => history.seek(1))).toEqual([])
+  expect(instance.get().value).toBe(5)
+  expect(history.entries()).toHaveLength(2)
+  expect(history.position()).toBe(1)
+})

@@ -5,7 +5,11 @@
 import type { AgentComponent } from "../agent/agent"
 import { fieldOf } from "../../foundation/forms/field-root"
 import { commitFrom } from "../../foundation/kernel/change"
-import type { ChangeSource } from "../../foundation/kernel/details"
+import {
+  byAgent,
+  callerSource,
+  type ChangeSource,
+} from "../../foundation/kernel/details"
 import type {
   AgentSurface,
   Part,
@@ -613,7 +617,9 @@ function report(
     keepSeen(entry)
   }
   const { source } = details
-  if (source === "agent" && entry.commits?.includes(key)) {
+  // An agent restoring a person's undo reports that person, and is still the agent's step.
+  const agent = source === "agent" || byAgent()
+  if (agent && entry.commits?.includes(key)) {
     const changed: Uncommitted = uncommitted.get(entry) ?? new Map()
     const from = changed.has(key) ? changed.get(key)!.from : previous
     uncommitted.set(entry, changed.set(key, { details, from }))
@@ -622,9 +628,7 @@ function report(
     return
   }
   const held =
-    !!entry.commits?.includes(key) &&
-    source !== "programmatic" &&
-    source !== "agent"
+    !!entry.commits?.includes(key) && source !== "programmatic" && !agent
   // A person's first step keeps the value before it. A change no person made
   // between steps is reported now, so the commit starts after it.
   if (entry.started.has(key) !== held) {
@@ -663,7 +667,7 @@ function commitStep(step?: { entry: Entry; secret: boolean }) {
   const state = instance.get() as Record<string, unknown>
   const commit = commitFrom(
     { id: entry.id, label: entry.component, options },
-    () => "agent"
+    callerSource
   )
   let failed: { error: unknown } | undefined
   for (const [key, { details, from }] of changed) {
@@ -746,7 +750,7 @@ function install() {
   watchers.change = report
   watchers.commit = settle
   watchers.cancel = (id, key, source) => {
-    if (source === "agent") {
+    if (source === "agent" || byAgent()) {
       canceled.set(id, key)
     }
   }

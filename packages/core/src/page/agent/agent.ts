@@ -6,7 +6,10 @@
 // its elements decide what an agent may do alone (`./marks`).
 import { dev, warn } from "#dev"
 import { isDisabledElement } from "../../foundation/forms/form"
-import { withSource } from "../../foundation/kernel/details"
+import {
+  withAgentFor,
+  type ChangeSource,
+} from "../../foundation/kernel/details"
 import { documentOrder, inDocumentOrder } from "../../foundation/kernel/order"
 import { partState } from "../../foundation/kernel/part"
 import type { PrimitiveInstance } from "../../foundation/kernel/primitive-types"
@@ -1228,10 +1231,12 @@ function createAgent(
     }
     return scanned
   }
+  // Whom the running call restores values for, like a person's undo.
+  let actingFor: ChangeSource | undefined
   // Calls the api as the agent, so its changes report the source `"agent"`, and reads the page again after.
   const asAgent = <T>(call: () => T) => {
     try {
-      return withSource("agent", call)
+      return withAgentFor(actingFor, call)
     } finally {
       scanned = undefined
     }
@@ -3580,13 +3585,14 @@ function createAgent(
       try {
         const prior = capture()
         let found: ReturnType<typeof capture> | undefined
+        // The commit at the step's end is the agent's too, whomever it reports.
         const { ref, result } = await perform(
           step.ref,
           step.action,
           step.args ?? [],
           guard,
           () => (found = capture())
-        ).finally(() => commitStep(stepped))
+        ).finally(() => withAgentFor(actingFor, () => commitStep(stepped)))
         touched.add(ref)
         const { changes, gone } = since(prior, ref, false, found)
         log.push({
@@ -3985,8 +3991,15 @@ function createAgent(
      */
     tools: agentTools,
   }
-  guardedActions.set(agent.act, (steps, guard) =>
-    inTurn(() => act({ steps }, guard))
+  guardedActions.set(agent.act, (steps, guard, source) =>
+    inTurn(async () => {
+      actingFor = source
+      try {
+        return await act({ steps }, guard)
+      } finally {
+        actingFor = undefined
+      }
+    })
   )
   allowing.set(agent, {
     act: (input, allow, signal) =>
