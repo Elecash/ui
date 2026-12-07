@@ -20,44 +20,50 @@ function hasChild(children: React.ReactNode, type: React.ElementType) {
 // inside a component of the app's own, like a styled `SelectContent`, so the
 // part tells its root as it renders, which the root's own part reads after it.
 function createPlacing(rerender: () => void) {
-  // The content parts that rendered, by id, and the ones that mounted.
+  // The content parts that rendered since the root last rendered, by id, and
+  // the ones that mounted.
   let rendered = new Set<string>()
   const mounted = new Set<string>()
+  // Parts that rendered and didn't mount in that commit, like one that
+  // suspended, which count once they mount.
+  const unmounted = new Set<string>()
   // As of the last commit: whether the root would render its own part, and
   // whether that part showed.
   let wanted = false
   let own = false
-  // A render may never commit, like one that suspends or one inside a hidden
-  // Activity, so what rendered only counts until the root's first commit.
-  let committed = false
   const changed = () => {
     if (wanted) {
       rerender()
     }
   }
   return {
+    // A render that never commits, like one that suspends in a transition or
+    // one inside a hidden Activity, leaves nothing behind once the root renders.
+    begin: () => void (rendered = new Set()),
     // Safe to repeat, as a render may be.
     render: (id: string) => void rendered.add(id),
     mount(id: string) {
-      rendered.add(id)
       mounted.add(id)
+      unmounted.delete(id)
       changed()
       return () => {
-        rendered.delete(id)
         mounted.delete(id)
         changed()
       }
     },
-    placed: () => (committed ? mounted : rendered).size > 0,
+    placed: () =>
+      mounted.size > 0 || [...rendered].some((id) => !unmounted.has(id)),
     showed(value: boolean) {
       own = value
     },
-    // After a commit, a part that rendered and never mounted, like one that
-    // suspended, isn't placed, and an own part out of step renders again.
+    // After a commit, an own part out of step renders again.
     settle(wants: boolean) {
       wanted = wants
-      committed = true
-      rendered = new Set(mounted)
+      for (const id of rendered) {
+        if (!mounted.has(id)) {
+          unmounted.add(id)
+        }
+      }
       if (wants && own !== !mounted.size) {
         rerender()
       }
@@ -79,6 +85,7 @@ const PlacedContext = React.createContext<Placing | null>(null)
 function usePlacedContent(wanted: boolean) {
   const [version, rerender] = React.useReducer((count: number) => count + 1, 0)
   const [placing] = React.useState(() => createPlacing(rerender))
+  placing.begin()
   // Children's effects run first, so this sees the parts that mounted or left
   // in this commit.
   React.useLayoutEffect(() => placing.settle(wanted))

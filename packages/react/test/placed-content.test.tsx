@@ -123,3 +123,35 @@ test("a styled content in a hidden Activity leaves the root's own content alone"
     expect(shown()).toEqual([own])
   }
 })
+
+test("content inside a component of the app's own that mounts as the root opens is the only one, and Escape closes it", async () => {
+  let show = () => {}
+  function App() {
+    const [open, setOpen] = React.useState(false)
+    show = () => setOpen(true)
+    return (
+      <Select items={items} open={open} onOpenChange={setOpen}>
+        <SelectTrigger />
+        {open && <Styled />}
+      </Select>
+    )
+  }
+  root = createRoot(host())
+  await React.act(async () => root!.render(<App />))
+  await React.act(async () => show())
+  expect(contents()).toHaveLength(1)
+  expect(contents()[0]!.classList.contains("styled")).toBe(true)
+  const errors: unknown[] = []
+  const onError = (event: ErrorEvent) => errors.push(event.error)
+  window.addEventListener("error", onError)
+  await React.act(async () => {
+    contents()[0]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    )
+  })
+  window.removeEventListener("error", onError)
+  expect(errors).toEqual([])
+  expect(
+    document.querySelector('[data-slot="select-trigger"]')!.ariaExpanded
+  ).toBe("false")
+})
