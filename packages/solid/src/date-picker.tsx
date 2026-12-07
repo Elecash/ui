@@ -31,7 +31,7 @@ import {
   monthCount,
   type CalendarHandle,
 } from "./calendar-context"
-import { joinField, useFieldControl } from "./field-context"
+import { FieldContext, joinField, useFieldControl } from "./field-context"
 import {
   noContainer,
   type PopupContainer,
@@ -344,17 +344,20 @@ function DatePickerContent(
       return props.children ?? fallback
     },
   })
-  // Present, it renders into its container, in the viewport while it presents as a sheet.
+  // Present, it renders into its container, in the viewport while it presents
+  // as a sheet. A field around the date picker doesn't reach into it.
   return (
-    <Show when={picker.present("content", content)}>
-      {renderPopup(
-        () =>
-          sheetViewport(picker, () =>
-            usePart(picker, "content", content, body, "div")
-          ),
-        target
-      )}
-    </Show>
+    <FieldContext value={null}>
+      <Show when={picker.present("content", content)}>
+        {renderPopup(
+          () =>
+            sheetViewport(picker, () =>
+              usePart(picker, "content", content, body, "div")
+            ),
+          target
+        )}
+      </Show>
+    </FieldContext>
   )
 }
 

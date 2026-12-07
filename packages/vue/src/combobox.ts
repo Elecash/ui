@@ -55,7 +55,7 @@ import {
   usePlaceContent,
   usePlacedContent,
 } from "./children"
-import { useFieldControl } from "./field-context"
+import { FieldKey, useFieldControl } from "./field-context"
 import { defineItemIcon, defineValueIcon } from "./item-icon"
 import { markSegments, slotText } from "./list-text"
 import {
@@ -388,6 +388,8 @@ const ComboboxContent = withElement(
     slots: Object as PartSlots<typeof comboboxPrimitive, "content">,
     setup(props, { slots }) {
       usePlaceContent()
+      // A field around the combobox doesn't reach into its popup: an input there searches the list.
+      provide(FieldKey, null)
       const combobox = useCombobox()
       const inherited = inject(ContainerKey, () => undefined)
       const content = () => copyProps(props, "container")

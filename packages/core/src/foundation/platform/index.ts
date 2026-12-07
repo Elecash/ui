@@ -44,6 +44,7 @@ export {
   isApple,
   matchedShortcut,
   matchesShortcut,
+  placeOf,
   prefersReducedMotion,
   rendersInside,
   supportsTopLayer,

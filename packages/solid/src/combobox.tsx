@@ -55,7 +55,7 @@ import {
   useContext,
   type ComponentProps,
 } from "solid-js"
-import { joinField, useFieldControl } from "./field-context"
+import { FieldContext, joinField, useFieldControl } from "./field-context"
 import { formInputs } from "./form-inputs"
 import { ListItems, type ListParts } from "./list-items"
 import { markSegments, textToMark } from "./list-text"
@@ -284,17 +284,20 @@ function ComboboxContent(
       },
     }
   )
-  // The popup goes around the content only while it's present.
+  // The popup goes around the content only while it's present. A field
+  // around the combobox doesn't reach into it: an input there searches the list.
   return (
-    <Show when={combobox.present("content", content)}>
-      {renderPopup(
-        () =>
-          sheetViewport(combobox, () =>
-            usePart(combobox, "content", content, rest, "div")
-          ),
-        target
-      )}
-    </Show>
+    <FieldContext value={null}>
+      <Show when={combobox.present("content", content)}>
+        {renderPopup(
+          () =>
+            sheetViewport(combobox, () =>
+              usePart(combobox, "content", content, rest, "div")
+            ),
+          target
+        )}
+      </Show>
+    </FieldContext>
   )
 }
 

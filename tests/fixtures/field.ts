@@ -47,6 +47,20 @@ function fieldRadiosOptions() {
   return { disabledField: params.has("disabled-field") }
 }
 
+// What every field-popup fixture renders: a Field around a combobox with its
+// input beside the trigger. ?presentation=sheet presents it as a sheet.
+const fieldPopupFixture = {
+  project: {
+    label: "Project",
+    description: "Where the file goes",
+    trigger: "Show projects",
+    items: [
+      { value: "studio", label: "Studio library" },
+      { value: "archive", label: "Archive" },
+    ],
+  },
+}
+
 function fieldChoiceCardOptions() {
   const params = new URLSearchParams(location.search)
   return { alone: params.has("alone"), later: params.has("later") }
@@ -55,6 +69,7 @@ function fieldChoiceCardOptions() {
 export {
   fieldChoiceCardFixture,
   fieldChoiceCardOptions,
+  fieldPopupFixture,
   fieldRadiosFixture,
   fieldRadiosOptions,
 }

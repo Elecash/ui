@@ -16,6 +16,7 @@ import {
   setComponentValidity,
   takeTypedText,
 } from "../../foundation/forms/form"
+import { closeToFields } from "../../foundation/forms/field-root"
 import { afterReset } from "../../foundation/forms/value"
 import { pageLocale } from "../../foundation/text/locale"
 import {
@@ -305,7 +306,15 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
       finalFocus: "string",
       keepMounted: "boolean",
     },
-    connect: registerPopupElement,
+    // A field around the date picker doesn't reach into its popup: an input there is its own.
+    connect(el) {
+      const unregister = registerPopupElement(el)
+      const release = closeToFields(el)
+      return () => {
+        unregister()
+        release()
+      }
+    },
     state: (state) => ({ open: state.open, presentation: state.presentation }),
     present: (state, { props }) => state.mounted || !!props.keepMounted,
     attrs: (state, { id }) => ({
@@ -324,7 +333,8 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
     },
     bind(el, part) {
       const { internal } = part.api
-      return internal.presentation.bind(el, {
+      const release = closeToFields(el)
+      const unbind = internal.presentation.bind(el, {
         anchor: () =>
           contentAnchor(
             el,
@@ -336,6 +346,10 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
         rendered: (listener) => onProps(part, listener),
         initialFocus: internal.initialFocus,
       })
+      return () => {
+        unbind()
+        release()
+      }
     },
   }),
 

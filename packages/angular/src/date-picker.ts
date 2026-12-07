@@ -28,7 +28,7 @@ import {
   withStar,
 } from "./inputs.ts"
 import { emitChange } from "./outputs.ts"
-import { useFieldControl } from "./field-context.ts"
+import { FieldContext, useFieldControl } from "./field-context.ts"
 import { useNativeInput } from "./native-input.ts"
 import {
   PopupRoot,
@@ -179,7 +179,8 @@ class DatePickerTrigger {
 @Directive({
   selector: "[uiDatePickerContent]",
   exportAs: "uiDatePickerContent",
-  providers: [PopupScope],
+  // A field around the date picker doesn't reach into its popup: an input there is its own.
+  providers: [PopupScope, { provide: FieldContext, useValue: null }],
 })
 class DatePickerContent {
   /** Which side of the input the popup opens on. */

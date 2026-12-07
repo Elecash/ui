@@ -9,12 +9,13 @@ grid for each month; every Calendar part works inside it.
     DatePickerContentProps,
     DatePickerContentState,
   } from "@ui-sdk/core/date-picker"
-  import { getContext } from "svelte"
+  import { getContext, setContext } from "svelte"
   import CalendarGrid from "../calendar/calendar-grid.svelte"
   import CalendarHeading from "../calendar/calendar-heading.svelte"
   import CalendarNext from "../calendar/calendar-next.svelte"
   import CalendarPrevious from "../calendar/calendar-previous.svelte"
   import { monthOffsets } from "../calendar/context"
+  import { FieldKey } from "../field/context"
   import Part from "../part.svelte"
   import {
     portalTo,
@@ -45,6 +46,8 @@ grid for each month; every Calendar part works inside it.
     } = $props()
 
   const picker = useDatePicker("DatePickerContent")
+  // A field around the date picker doesn't reach into its popup: an input there is its own.
+  setContext(FieldKey, undefined)
   const fromRoot = getContext<ContainerContext | undefined>(ContainerKey)
   const target = usePopupContainer(() => container ?? fromRoot?.())
   providePopupContainer(target)
