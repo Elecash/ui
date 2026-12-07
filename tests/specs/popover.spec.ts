@@ -1152,3 +1152,16 @@ test("inline content stays where it renders, and the page places it", async ({
   await expect(dialog(page)).toBeHidden()
   await expect(trigger(page)).toBeFocused()
 })
+
+test("a popover shown as a sheet renders no arrow, which would point at nothing", async ({
+  page,
+  open,
+}) => {
+  await open("popover", { presentation: "sheet" })
+  await trigger(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page)).toHaveAttribute("data-presentation", "sheet")
+  await expect(
+    page.locator('.arrow, [data-slot="popover-arrow"]').first()
+  ).toBeHidden()
+})

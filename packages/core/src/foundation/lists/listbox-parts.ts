@@ -497,10 +497,12 @@ function groupLabelPart<State extends GroupLabelsState, Api>() {
 }
 
 function arrowPart<
-  State extends { open: boolean },
+  State extends { open: boolean; presentation?: string },
   Api extends { internal: { popup: { checkPlacement: () => void } } },
 >() {
   return {
+    // A sheet isn't placed against the trigger, so there's nothing to point at.
+    present: (state) => state.presentation !== "sheet",
     state: (state) => ({ open: state.open }),
     attrs: (state) => ({ "aria-hidden": "true", ...openAttrs(state.open) }),
     // An arrow that binds after its list was placed points at the trigger at once.

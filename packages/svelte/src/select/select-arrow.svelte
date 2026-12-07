@@ -17,4 +17,6 @@ An arrow on the popup's edge that points at the trigger.
   const arrow = useHandlePart(owner, "arrow")
 </script>
 
-<Part tag="div" part={arrow} {props} />
+{#if arrow.present}
+  <Part tag="div" part={arrow} {props} />
+{/if}

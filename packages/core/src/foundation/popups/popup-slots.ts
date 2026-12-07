@@ -418,6 +418,8 @@ function popupArrow<State extends PopupState, Api extends PopupApi>(
   slot: SlotFactory<State, Api>
 ) {
   return slot<{}, PopupPartState>({
+    // A sheet isn't placed against the trigger, so there's nothing to point at.
+    present: (state) => state.presentation !== "sheet",
     state: (state) => ({ open: state.open }),
     attrs: (state) => ({ "aria-hidden": "true", ...openAttrs(state.open) }),
     // An arrow that binds after its popup was placed, like one Svelte binds

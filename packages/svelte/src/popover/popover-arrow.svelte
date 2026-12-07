@@ -14,4 +14,6 @@ An arrow on the panel's edge that points at its trigger.
   const arrow = usePart(popover, "arrow")
 </script>
 
-<Part tag="div" part={arrow} {props} />
+{#if arrow.present}
+  <Part tag="div" part={arrow} {props} />
+{/if}

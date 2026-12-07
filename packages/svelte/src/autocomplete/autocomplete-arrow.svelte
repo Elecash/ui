@@ -17,4 +17,6 @@ An arrow on the popup's edge that points at the field.
   const arrow = usePart(autocomplete, "arrow")
 </script>
 
-<Part tag="div" part={arrow} {props} />
+{#if arrow.present}
+  <Part tag="div" part={arrow} {props} />
+{/if}

@@ -1014,8 +1014,6 @@ const menuArrow = /* @__PURE__ */ (() => ({
     arrow: menuSlot<{}, MenuArrowState>({
       ...arrowPart<MenuState, MenuApi>(),
       selects: selects(unreadBesides("open", "presentation")),
-      // A sheet isn't placed against the trigger, so there's nothing to point at.
-      present: (state) => state.presentation !== "sheet",
     }),
   },
 }))()
