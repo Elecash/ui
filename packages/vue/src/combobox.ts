@@ -253,15 +253,12 @@ const Combobox = /* @__PURE__ */ renderless(
         learnLabels(combobox.api.internal, children)
         // A data combobox renders its list, unless the app placed a ComboboxContent
         // or a ComboboxList: in the markup, or inside a component of its own.
-        // Only a data one asks, so a composed one never renders again when its content mounts.
-        const own =
-          !props.items ||
-          placed() ||
-          hasChild(children, ComboboxContent) ||
-          hasChild(children, ComboboxList)
         return [
           children,
-          props.items && !own && h(NotPlaced, () => h(ComboboxContent)),
+          props.items &&
+            !hasChild(children, ComboboxContent) &&
+            !hasChild(children, ComboboxList) &&
+            h(NotPlaced, { placed }, () => h(ComboboxContent)),
           h(FormInputs, { handle: combobox }),
         ]
       }

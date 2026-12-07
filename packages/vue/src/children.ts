@@ -4,12 +4,14 @@ import {
   Fragment,
   inject,
   isVNode,
+  onActivated,
   onBeforeUnmount,
-  onMounted,
+  onDeactivated,
   provide,
   shallowRef,
   type Component,
   type InjectionKey,
+  type PropType,
   type Slots,
   type VNode,
   type VNodeArrayChildren,
@@ -29,14 +31,13 @@ function notLabel<Part extends object>(part: Part) {
 
 // Where a root's content part says it's there. `hasChild` can't see a part
 // inside a component of the app's own, like a styled `SelectContent`, so the
-// part tells its root when it mounts.
+// part tells its root as it sets up.
 const placedKey: InjectionKey<(() => () => void) | null> =
   Symbol("ui-sdk.placed")
 
 /**
  * For a root that renders its own content part when the app places none:
- * whether one is placed. Render the root's own part inside `NotPlaced`, so it
- * doesn't count.
+ * whether one is placed. Pass it to `NotPlaced`, which holds the root's own part.
  */
 function usePlacedContent() {
   const count = shallowRef(0)
@@ -53,17 +54,30 @@ function usePlaceContent() {
   if (!register) {
     return
   }
-  let unregister: (() => void) | undefined
-  onMounted(() => (unregister = register()))
-  onBeforeUnmount(() => unregister?.())
+  let leave: (() => void) | undefined = register()
+  const left = () => {
+    leave?.()
+    leave = undefined
+  }
+  // A content KeepAlive puts away isn't placed until it comes back.
+  onActivated(() => (leave ??= register()))
+  onDeactivated(left)
+  onBeforeUnmount(left)
 }
 
-/** Renders a root's own content part without counting it as placed. */
+/**
+ * Renders a root's own content part while the app places none, without
+ * counting it as placed. It goes after the root's children: those that set
+ * up synchronously have, so the first render and the server show one part.
+ */
 const NotPlaced = defineComponent({
   name: "NotPlaced",
-  setup(_, { slots }) {
+  props: {
+    placed: { type: Function as PropType<() => boolean>, required: true },
+  },
+  setup(props, { slots }) {
     provide(placedKey, null)
-    return () => slots.default?.()
+    return () => (props.placed() ? null : slots.default?.())
   },
 })
 

@@ -184,12 +184,11 @@ const Autocomplete = /* @__PURE__ */ renderless(
         const children = slots.default?.() ?? []
         // A data autocomplete renders its list, unless the app placed an
         // AutocompleteContent: in the markup, or inside a component of its own.
-        // Only a data one asks, so a composed one never renders again when its content mounts.
-        const own =
-          !props.items || placed() || hasChild(children, AutocompleteContent)
         return [
           children,
-          props.items && !own && h(NotPlaced, () => h(AutocompleteContent)),
+          props.items &&
+            !hasChild(children, AutocompleteContent) &&
+            h(NotPlaced, { placed }, () => h(AutocompleteContent)),
         ]
       }
     },

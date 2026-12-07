@@ -152,8 +152,11 @@ const TriggerMenu = /* @__PURE__ */ renderless(
         const children = slots.default?.() ?? []
         // A data menu renders its list, unless the app placed a TriggerMenuContent:
         // in the markup, or inside a component of its own.
-        const own = placed() || hasChild(children, TriggerMenuContent)
-        return [children, !own && h(NotPlaced, () => h(TriggerMenuContent))]
+        return [
+          children,
+          !hasChild(children, TriggerMenuContent) &&
+            h(NotPlaced, { placed }, () => h(TriggerMenuContent)),
+        ]
       }
     },
   })

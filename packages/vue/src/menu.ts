@@ -183,12 +183,11 @@ const Menu = /* @__PURE__ */ renderless(
         const children = slots.default?.() ?? []
         // A data menu renders its content, unless the app placed a MenuContent:
         // in the markup, or inside a component of its own.
-        const own = !props.items || placed() || hasChild(children, MenuContent)
         return [
           children,
           props.items &&
-            !own &&
-            h(NotPlaced, () =>
+            !hasChild(children, MenuContent) &&
+            h(NotPlaced, { placed }, () =>
               h(MenuContent, null, () => h(MenuItems, { items: props.items! }))
             ),
         ]

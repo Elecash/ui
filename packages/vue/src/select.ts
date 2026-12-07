@@ -225,12 +225,11 @@ const Select = /* @__PURE__ */ renderless(
         learnLabels(select.api.internal, children)
         // A data select renders its list, unless the app placed a SelectContent:
         // in the markup, or inside a component of its own.
-        // Only a data one asks, so a composed one never renders again when its content mounts.
-        const own =
-          !props.items || placed() || hasChild(children, SelectContent)
         return [
           children,
-          props.items && !own && h(NotPlaced, () => h(SelectContent)),
+          props.items &&
+            !hasChild(children, SelectContent) &&
+            h(NotPlaced, { placed }, () => h(SelectContent)),
           h(FormInputs, { handle: select }),
         ]
       }
