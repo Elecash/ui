@@ -30,10 +30,11 @@ const sourceDir = path.join(packageDir, "src")
 const outDir = path.join(packageDir, "dist")
 
 rmSync(outDir, { recursive: true, force: true })
+let serverModules = []
 if (flags.solid) {
   await transpileSolid({ packageDir, sourceDir, outDir })
 } else {
-  await transpile({
+  serverModules = await transpile({
     sourceDir,
     outDir,
     useClient: flags["use-client"],
@@ -59,11 +60,7 @@ if (problems.length) {
   process.exitCode = 1
 }
 const serverProblems = flags["use-client"]
-  ? findServerModuleProblems({
-      packageDir,
-      outDir,
-      serverModules: flags.server,
-    })
+  ? findServerModuleProblems({ packageDir, outDir, serverModules })
   : []
 if (serverProblems.length) {
   console.error(

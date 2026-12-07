@@ -26,22 +26,34 @@ async function transpile({ sourceDir, outDir, useClient, serverModules = [] }) {
     logLevel: "warning",
   })
   if (!useClient) {
-    return
+    return []
   }
-  // Every module marks itself as client code for React Server Components, so
-  // any entry a Server Component imports is a client boundary, except
-  // `serverModules`: those use no hooks or context, and under "use client"
-  // every export, re-exports included, would become a client reference a
-  // Server Component can't call.
+  // Under "use client" every export, re-exports included, becomes a client
+  // reference a Server Component can't call, so server modules and modules
+  // that only re-export another package, like core, ship without it.
+  const servers = []
   for (const [output, { entryPoint }] of Object.entries(metafile.outputs)) {
-    if (
-      !entryPoint ||
-      serverModules.includes(path.relative(sourceDir, entryPoint))
-    ) {
+    if (!entryPoint) {
       continue
     }
-    writeFileSync(output, `"use client";\n${readFileSync(output, "utf8")}`)
+    const source = path.relative(sourceDir, entryPoint)
+    const code = readFileSync(output, "utf8")
+    if (serverModules.includes(source) || reexportsPackagesOnly(code)) {
+      servers.push(source)
+      continue
+    }
+    writeFileSync(output, `"use client";\n${code}`)
   }
+  return servers
+}
+
+function reexportsPackagesOnly(code) {
+  return (
+    code
+      .replace(/^\/\/.*$/gm, "")
+      .replace(/^(import|export) \{[^}]*\}( from "[^."][^"]*")?;$/gm, "")
+      .trim() === ""
+  )
 }
 
 function listSourceFiles(sourceDir) {
