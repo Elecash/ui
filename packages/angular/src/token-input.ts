@@ -192,10 +192,7 @@ class TokenInputEditor {
     effect(() =>
       untracked(() => {
         if (!el.firstChild) {
-          el.innerHTML = renderStaticHtml(
-            handle.api.getValue(),
-            handle.api.internal.describe
-          )
+          el.innerHTML = renderStaticHtml(handle.api.getValue())
         }
       })
     )

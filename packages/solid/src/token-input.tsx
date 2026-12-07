@@ -165,7 +165,7 @@ function TokenInputEditor(
   // The first value as markup, so a server render shows it. Solid never
   // touches it again: it skips `innerHTML` while hydrating, and the core
   // renders the value itself once the editor binds.
-  const html = renderStaticHtml(input.state.value, input.api.internal.describe)
+  const html = renderStaticHtml(input.state.value)
   const own = merge(omit(props, "placeholder"), { innerHTML: html })
   return usePart(input, "editor", part, joinField(field, own, "div"), "div")
 }

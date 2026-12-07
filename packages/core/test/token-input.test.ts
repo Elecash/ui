@@ -158,7 +158,7 @@ describe("setValue", () => {
 
 describe("static markup", () => {
   test("text that reads like the sentinel attribute stays text", () => {
-    const html = renderStaticHtml(["data-ui-sentinel"], () => "")
+    const html = renderStaticHtml(["data-ui-sentinel"])
     expect(html).toBe("data-ui-sentinel")
   })
 })

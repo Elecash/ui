@@ -36,10 +36,7 @@ style it, and show the placeholder with `data-empty`.
   // The first value as markup, so a server render shows it. Svelte never
   // touches it again: the core owns the content once it binds, and takes
   // the anchor Svelte left with the rest.
-  const html = renderStaticHtml(
-    input.api.getValue(),
-    input.api.internal.describe
-  )
+  const html = renderStaticHtml(input.api.getValue())
 </script>
 
 {#snippet content()}{@html html}{/snippet}

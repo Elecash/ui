@@ -186,6 +186,22 @@ for (const { name, policy, meta, layers } of policies) {
   })
 }
 
+test("a token input rendered in the browser writes no style attribute, so a policy without style-src-attr allows it", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework.endsWith("-ssr"), "Server markup needs style-src-attr.")
+  await serve(page, { ...policies[1], policy: "style-src 'self'" })
+  await open("token-input", {
+    value: "Summarize [@a.ts](file:src/a.ts) and [@b.ts](file:src/b.ts)",
+  })
+  await expect(page.locator("[data-slot='token-input-token']")).toHaveCount(2)
+  const label = page.locator("[data-slot='token-input-token-label']").first()
+  expect(await label.evaluate((el) => el.getBoundingClientRect().width)).toBe(1)
+  expect(await blockedStyles(page)).toEqual([])
+})
+
 test("ui-sdk's sheets go after the page's adopted ones, and the page's layers still win", async ({
   page,
   open,

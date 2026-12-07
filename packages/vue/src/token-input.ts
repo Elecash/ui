@@ -188,10 +188,7 @@ const TokenInputEditor = withElement(
       const input = useTokenInput()
       const field = useFieldControl(attrs)
       // The first value as markup, so a server render shows it. Vue never touches it again.
-      const html = renderStaticHtml(
-        input.api.getValue(),
-        input.api.internal.describe
-      )
+      const html = renderStaticHtml(input.api.getValue())
       return usePart(
         input,
         "editor",

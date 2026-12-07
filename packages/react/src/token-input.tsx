@@ -111,7 +111,7 @@ function TokenInputEditor({
   // The first value as markup, so a server render shows it. React never touches
   // it again, and leaves anything typed into it before hydration to the core.
   const [html] = React.useState(() => ({
-    __html: renderStaticHtml(input.state.value, input.api.internal.describe),
+    __html: renderStaticHtml(input.state.value),
   }))
   const element = {
     ...props,
