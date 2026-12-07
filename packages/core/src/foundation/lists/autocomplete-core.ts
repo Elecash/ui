@@ -458,7 +458,7 @@ function optionPart<
       group: { kind: "string", from: "group.id" },
     },
     role: "option",
-    focus: "active-descendant",
+    focus: (state) => (state.focusInList ? "roving" : "active-descendant"),
     attrs: (state, { id, key, props, api }) => ({
       id: `${id}-option-${idPart(key)}`,
       // Real focus reaches options only after a screen reader's tap moved it into the list.

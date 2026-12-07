@@ -65,6 +65,7 @@ The cell slot sends its keys, its presses and its element to the range. `cellAtt
 
 ```ts
 cell: slot<{ id: string; row: number; col: number }>({
+  focus: "roving",
   props: { row: "number", col: "number" },
   selects: selects({ active: byCell, range: byCellRange }),
   attrs: (state, { props, api }) => ({

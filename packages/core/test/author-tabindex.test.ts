@@ -3,8 +3,13 @@
 // toast's, except on a roving group's item, whose tabindex the group manages.
 import { afterEach, expect, test } from "vitest"
 import { checkbox } from "../src/components/checkbox/checkbox"
+import { createRovingFocus } from "../src/foundation/focus/roving-focus"
 import { attrs, bind, yieldToAuthor } from "../src/foundation/kernel/part"
-import { applyAttrs } from "../src/foundation/kernel/live"
+import {
+  adoptAuthored,
+  applyAttrs,
+  markAuthored,
+} from "../src/foundation/kernel/live"
 import { definePrimitive } from "../src/foundation/kernel/primitive"
 import { selectAllFeature } from "../src/foundation/lists/listbox-select-all"
 
@@ -32,6 +37,22 @@ const group = definePrimitive({
   }),
 })
 
+const rows = definePrimitive({
+  name: "rows",
+  state: () => ({ focused: null as string | null }),
+  api: (context) => ({
+    roving: createRovingFocus(context, { slot: "row", key: "focused" }),
+  }),
+  slots: (slot) => ({
+    row: slot<{ value: string }>({
+      props: { value: "string" },
+      attrs: (state, part) => ({
+        tabindex: part.api.roving.tabIndex(state, part),
+      }),
+    }),
+  }),
+})
+
 const authored = () => true
 
 test("an author's tabindex replaces a part's own", () => {
@@ -52,6 +73,11 @@ test("a roving item keeps the tabindex its group gives it", () => {
   expect(yieldToAuthor(attrs(alone.part("member")), authored).tabindex).toBe(
     undefined
   )
+})
+
+test("an item of createRovingFocus keeps its tabindex without declaring it roving", () => {
+  const part = rows({ id: "r" }).part("row", { value: "a" })
+  expect(yieldToAuthor(attrs(part), authored).tabindex).toBe("0")
 })
 
 test("core keeps an author's tabindex on an element it writes to itself", () => {
@@ -94,4 +120,25 @@ test("a combobox's select-all option is the list's roving item while focus is in
   ] as unknown as { focus: (state: { focusInList: boolean }) => string }
   expect(focus({ focusInList: true })).toBe("roving")
   expect(focus({ focusInList: false })).toBe("active-descendant")
+})
+
+test("a tabindex the element had before any write stays the author's, even matching the part's", () => {
+  const instance = group({ id: "g" })
+  for (const mark of [
+    adoptAuthored,
+    (el: HTMLElement) => markAuthored(el, "tabindex"),
+  ]) {
+    const el = document.body.appendChild(document.createElement("div"))
+    el.setAttribute("tabindex", "-1")
+    mark(el)
+    for (const disabled of [true, false]) {
+      applyAttrs(el, attrs(instance.part("button", { disabled })))
+      expect(el.getAttribute("tabindex")).toBe("-1")
+    }
+    el.removeAttribute("tabindex")
+    applyAttrs(el, attrs(instance.part("button", { disabled: true })))
+    expect(el.getAttribute("tabindex")).toBe("-1")
+    applyAttrs(el, attrs(instance.part("button", { disabled: false })))
+    expect(el.getAttribute("tabindex")).toBe("0")
+  }
 })

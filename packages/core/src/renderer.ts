@@ -90,6 +90,7 @@ export { canceledAction, isPromise } from "./foundation/kernel/action"
 export { createListSnapshots } from "./foundation/kernel/controlled-lists"
 export { on } from "./foundation/kernel/events"
 export {
+  adoptAuthored,
   applyAttrs,
   markAuthored,
   releaseAttrs,

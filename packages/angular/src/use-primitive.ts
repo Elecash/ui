@@ -9,6 +9,7 @@ import {
   effect,
   ElementRef,
   ErrorHandler,
+  HostAttributeToken,
   inject,
   Injectable,
   NgZone,
@@ -36,6 +37,7 @@ import {
   attrs as partAttrs,
   bind,
   conditional,
+  markAuthored,
   partState,
   portalTarget,
   present as isPresent,
@@ -432,6 +434,11 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
   const own = inject(Ids).next()
   const renders = inject(Renders)
   const sanitizer = inject(Sanitizer, { optional: true })
+  // A tabindex in the template is the author's, even one the part would also
+  // write, which the element alone can't tell after server rendering.
+  let authorsTabindex =
+    !template &&
+    inject(new HostAttributeToken("tabindex"), { optional: true }) !== null
   const channel = `render:${own}`
   let claimed: { instance: object; lone: boolean } | undefined
   // Angular evaluates a class binding on the part's own element before it sets
@@ -663,6 +670,10 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
         (conditional(current) || "hidden" in attrs)
       ) {
         el.removeAttribute("hidden")
+      }
+      if (authorsTabindex && el === host) {
+        authorsTabindex = false
+        markAuthored(el, "tabindex")
       }
       applyRenderAttrs(el, attrs, channel)
       // A bare `disabled` in the template stays on the element, where it

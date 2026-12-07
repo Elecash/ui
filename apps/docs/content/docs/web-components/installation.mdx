@@ -83,6 +83,7 @@ To host the files yourself, copy the `browser` folder from the `@ui-sdk/web` pac
       root: slot({ attrs: () => ({ role: "grid" }) }),
       row: slot({ attrs: () => ({ role: "row" }) }),
       cell: slot({
+        focus: "roving",
         props: { row: "number", col: "number" },
         attrs: (state, { props, api }) => ({
           role: "gridcell",

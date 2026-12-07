@@ -60,6 +60,7 @@ Each cell has a zero-based `row` and `col`. Connect its tab stop, its keys and i
 
 ```ts
 seat: slot<{ id: string; row: number; col: number }>({
+  focus: "roving",
   props: { id: "string", row: "number", col: "number" },
   selects: selects({ active: byCell }),
   attrs: (state, { props, api }) => ({
@@ -75,7 +76,7 @@ seat: slot<{ id: string; row: number; col: number }>({
 }),
 ```
 
-Render the cells inside rows with `role="row"`, inside a root with `role="grid"`. Give each cell a stable `id`, such as `"1:2"`, so the primitive can tell them apart.
+Render the cells inside rows with `role="row"`, inside a root with `role="grid"`. Give each cell a stable `id`, such as `"1:2"`, so the primitive can tell them apart. `focus: "roving"` keeps each cell's `tabindex` the grid's, even when the author passes one.
 
 `selects({ active: byCell })` lets a move reach only the cell it leaves and the cell it lands on, so a grid with thousands of cells stays fast. [Live State](../kernel/handle-changes#live-state) explains `selects`.
 

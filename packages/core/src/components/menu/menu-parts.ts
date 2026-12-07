@@ -178,7 +178,8 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
       return triggerElement(state, part.key) === "other" ? "button" : undefined
     },
     roles: ["menuitem", "button"],
-    focus: "roving",
+    focus: (state, part) =>
+      state.nested || inMenubar(state, part) ? "roving" : "tab-stop",
     state: (state, { key, props }) => ({
       open:
         state.open &&

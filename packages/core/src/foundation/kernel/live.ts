@@ -177,6 +177,23 @@ function markAuthored(el: HTMLElement, name: string) {
   for (const values of Object.values(found.get(el) ?? {})) {
     values.delete(name)
   }
+  if (el.hasAttribute(name)) {
+    markAuthor(el, name)
+  }
+}
+
+/**
+ * Marks the attributes an element has before any channel writes to it as the
+ * author's, like the markup a custom element upgrades with, so one that
+ * matches the part's own value, like `tabindex="-1"` on a disabled button,
+ * stays theirs once the part's changes.
+ */
+function adoptAuthored(el: HTMLElement) {
+  if (!applied.has(el)) {
+    for (const name of el.getAttributeNames()) {
+      markAuthor(el, name)
+    }
+  }
 }
 
 function writeAttrs(
@@ -240,7 +257,7 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
     }
     if (
       current !== null &&
-      current !== value &&
+      (current !== value || authored.get(el)?.has(name)) &&
       ownedByAuthor(name, attrs) &&
       !(name === "aria-labelledby" && madeLabel(current))
     ) {
@@ -518,6 +535,7 @@ function styleDeclarations(css: string) {
 }
 
 export {
+  adoptAuthored,
   applyAttrs,
   direct,
   type Direct,

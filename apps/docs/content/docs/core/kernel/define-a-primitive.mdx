@@ -198,7 +198,7 @@ item: slot({
 
 Leave one out and TypeScript names it: an option without `focus` fails with "Property 'focus' is missing". The role decides what's required:
 
-- **`focus`** for roles that take focus, like `option`, `tab` or `menuitem`: `"roving"`, `"tab-stop"`, `"active-descendant"` or `"native"`. Development builds check the bound element can take focus that way, like a `"native"` part that renders a `<div>`.
+- **`focus`** for roles that take focus, like `option`, `tab` or `menuitem`: `"roving"`, `"tab-stop"`, `"active-descendant"` or `"native"`. Development builds check the bound element can take focus that way, like a `"native"` part that renders a `<div>`. A part of any role can declare it: an author's `tabindex` replaces the part's own unless the part is `"roving"` or an item of `createRovingFocus`, whose group moves the stop.
 - **`press`** for roles that activate, like `button`, `option` or `tab`.
 - **`keys`** for roles whose pattern moves with keys, like `listbox`, `menu` or `slider`: the keys its `on.keydown` handles, or a function of state when they depend on it.
 

@@ -7,7 +7,7 @@ import { moveIndex, rovingStop, stepFor } from "./collection"
 import type { Part, PrimitiveContext } from "../kernel/primitive-types"
 import { isRTL } from "../platform/env"
 import { createOrder } from "../kernel/order"
-import { onProps } from "../kernel/part"
+import { markRoving, onProps } from "../kernel/part"
 
 /**
  * An item of a roving group, as the group's callbacks see it.
@@ -44,7 +44,7 @@ type RovingFocusMoveContext<Props = any> = {
  * @stable
  */
 type RovingFocusOptions<State extends object, Props = any> = {
-  /** The slot whose parts are the group's items. Each joins in the slot's `bind` with `roving.bind(el, part)`. */
+  /** The slot whose parts are the group's items. Each joins in the slot's `bind` with `roving.bind(el, part)`, and keeps the `tabindex` the group gives it over one the author passes. */
   slot: string
   /** The state key that holds the key of the item with the tab stop. Start it at `null`, and set it back to `null` to forget the item focused last. */
   key: keyof State & string
@@ -117,7 +117,6 @@ function createClaim() {
  *
  * ```ts
  * item: slot({
- *   focus: "roving",
  *   selects: selects({ focused: ({ key }) => [key, null] }),
  *   attrs: (state, part) => ({ tabindex: part.api.roving.tabIndex(state, part) }),
  *   on: { keydown: (event, { el, api }) => api.roving.keydown(event, el!) },
@@ -136,6 +135,7 @@ function createRovingFocus<State extends object, Props = any>(
   options: RovingFocusOptions<State, Props>
 ) {
   const { store } = context
+  markRoving(store, options.slot)
   const key = options.key
   const remember = options.remember ?? true
   // Bound items in document order, sorted once and again only after one

@@ -403,7 +403,6 @@ const timelinePrimitive = /* @__PURE__ */ definePrimitive({
     item: slot<TimelineItemProps, TimelineItemState>({
       role: (state) => (state.feed ? "article" : "listitem"),
       roles: ["listitem", "article"],
-      focus: "roving",
       props: { value: "id", status: "string" },
       selects: selects({
         stop: ({ key }) => [key, null],

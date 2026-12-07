@@ -8,6 +8,7 @@ import type {
   TypesOf,
 } from "@ui-sdk/core"
 import {
+  adoptAuthored,
   applyRenderAttrs,
   attachFormInternals,
   attrs as partAttrs,
@@ -2019,6 +2020,7 @@ function defineRootElement<P extends Primitive>(
         this.#rendering = part.el === this
         this.#applying.add(part)
         try {
+          adoptAuthored(part.el)
           applyRenderAttrs(part.el, attrs, this.#channel)
           part.authored = readAuthored(part.el, attrs)
         } finally {

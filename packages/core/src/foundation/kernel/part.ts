@@ -385,8 +385,9 @@ function attrs(part: Part, props = part.props, state = part.store.get()) {
   if (own?.tabindex !== undefined) {
     const focus = definition.focus
     const roving =
+      rovingSlots.get(part.store)?.has(part.slot) ||
       (typeof focus === "function" ? focus(state, context!) : focus) ===
-      "roving"
+        "roving"
     if (!roving) {
       ;(result as Record<symbol, boolean>)[authorsTabindex] = true
     }
@@ -418,6 +419,17 @@ const authorOwned = new Set([
 ])
 
 const authorsTabindex = Symbol("authorsTabindex")
+const rovingSlots = new WeakMap<object, Set<string>>()
+
+/** Makes a slot's parts the items of a roving group, which keep the tabindex the group gives them. */
+function markRoving(store: object, slot: string) {
+  const slots = rovingSlots.get(store)
+  if (slots) {
+    slots.add(slot)
+  } else {
+    rovingSlots.set(store, new Set([slot]))
+  }
+}
 
 /** Whether the author's value for `name` replaces the one in `attrs`. */
 const ownedByAuthor = (name: string, attrs: Attrs) =>
@@ -1202,6 +1214,7 @@ export {
   isAsleep,
   liveAttrs,
   madeLabel,
+  markRoving,
   nextAsleep,
   onProps,
   ordered,
