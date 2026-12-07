@@ -38,8 +38,9 @@ type PopupBehavior = {
   // Whether the open popup pauses keyboard shortcuts registered outside it.
   // A function picks from the modal effects, read when it shows.
   blocking: boolean | ((modal: PopupModal) => boolean)
-  // Whether the popup ever moves focus: in when it opens, and back when it
-  // closes. A tooltip never does, since focus stays on its trigger.
+  // Whether the popup ever moves focus: in when it opens, back when it closes,
+  // and to itself while open when the focused element inside it can't keep focus.
+  // A tooltip never does, since focus stays on its trigger.
   movesFocus: boolean
 }
 

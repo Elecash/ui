@@ -16,7 +16,9 @@ import {
   addScroller,
   addShadowButton,
   composingEscape,
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   openCloseWatchers,
   pressBack,
 } from "../fixtures/popup"
@@ -293,6 +295,28 @@ test.describe("dismissal", () => {
   test("clicking inside the popover keeps it open", async ({ page }) => {
     await trigger(page).click()
     await page.getByRole("heading", { name: "Edit profile" }).click()
+    await expect(dialog(page)).toBeVisible()
+  })
+
+  test("a press on empty space inside leaves focus where the browser put it", async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dialog(page).evaluate((el) => {
+      el.removeAttribute("tabindex")
+      el.addEventListener("mousedown", () =>
+        setTimeout(() =>
+          document.activeElement?.setAttribute("data-pressed-focus", "")
+        )
+      )
+    })
+    await page.getByRole("heading", { name: "Edit profile" }).click()
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 50)))
+    expect(
+      await page.evaluate(() =>
+        document.activeElement?.hasAttribute("data-pressed-focus")
+      )
+    ).toBe(true)
     await expect(dialog(page)).toBeVisible()
   })
 
@@ -1152,6 +1176,26 @@ test("inline content stays where it renders, and the page places it", async ({
   await expect(dialog(page)).toBeHidden()
   await expect(trigger(page)).toBeFocused()
 })
+
+for (const how of [
+  "remove",
+  "disable",
+  "hide",
+  "invisible",
+  "shadow",
+  "inert-host",
+  "closed-class",
+  "closed-data",
+] as const) {
+  test(`focus stays in the popover when its focused element can't keep it (${how})`, async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dropFocus(dialog(page), how)
+    await expect.poll(() => holdsFocus(dialog(page))).toBe(true)
+    await expect(dialog(page)).toBeVisible()
+  })
+}
 
 test("a popover shown as a sheet renders no arrow, which would point at nothing", async ({
   page,

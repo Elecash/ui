@@ -13,7 +13,7 @@ export {
 } from "./collection"
 export { createFocusRecovery } from "./focus-recovery"
 export { type GridCell, type GridFocus } from "./grid-focus"
-export { keepFocus } from "./keep-focus"
+export { focusLost, keepFocus } from "./keep-focus"
 export {
   createTouchPress,
   holdFocus,
