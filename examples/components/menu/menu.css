@@ -8,7 +8,8 @@
     [data-example="menu/checkboxes"],
     [data-example="menu/radio-group"],
     [data-example="menu/disabled"],
-    [data-example="menu/animation"]
+    [data-example="menu/animation"],
+    [data-example="menu/arrow"]
   ) {
     justify-content: flex-start;
     min-height: 20rem;

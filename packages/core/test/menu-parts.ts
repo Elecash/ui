@@ -1,5 +1,6 @@
 import { menu as bareMenu } from "../src/components/menu/menu"
 import {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -9,7 +10,12 @@ import {
 // them. Tests read their slots without an adapter, which would register them.
 function menu(options: Parameters<typeof bareMenu>[0]) {
   const instance = bareMenu(options)
-  for (const feature of [menuCheckable, menuContextTrigger, menuItemIcons]) {
+  for (const feature of [
+    menuArrow,
+    menuCheckable,
+    menuContextTrigger,
+    menuItemIcons,
+  ]) {
     instance.use(feature)
   }
   return instance

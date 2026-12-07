@@ -134,6 +134,17 @@ Set `disabled` to leave that area’s native browser menu available. Context tri
 ></ui-menu-content>
 ```
 
+## Arrow
+
+`ui-menu-arrow` inside the content points at the trigger. It follows the side the menu actually uses, including after a flip, and gets the same `data-side`. `side-offset` is measured from the menu's own edge, so add the arrow's height to it. `arrow-padding` keeps the arrow away from the corners.
+
+<ComponentExample
+  name="menu/arrow"
+  caption="Open Share. The arrow points at the middle of the button, and the arrow keys still move through the items."
+/>
+
+Keep overflow visible on a menu whose arrow extends outside it. If a long menu needs to scroll, put its items in an inner element that scrolls. Screen readers and the arrow keys skip the arrow. A sheet has nothing to point at, so the arrow isn't rendered in one. A context menu opens with its corner at the pointer, so leave the arrow out of it.
+
 ## Modal
 
 The default `modal="pointer"` consumes an outside press while closing the menu. `true` also locks scrolling and makes the page inert. `false` lets the outside press reach its target after closing.
@@ -375,6 +386,10 @@ Each part has a `data-slot`, such as `menu-item`, and its state attributes are l
 
 <DataAttributes component="menu" part="item-icon" />
 
+### `<ui-menu-arrow>` [#data-attributes-menuarrow]
+
+<DataAttributes component="menu" part="arrow" />
+
 ## API Reference
 
 Props are attributes in kebab case, like `default-checked` and `side-offset`. Attributes can change at any time, including the options on `<ui-menu>`: `"false"` is false, and numbers are numbers. Callbacks are DOM events.
@@ -451,6 +466,10 @@ A trigger outside the menu names it with `for="menu-id"`, and takes `payload` as
   name="MenuItemIconProps"
 />
 
+### MenuArrow
+
+Points at the trigger from the side the menu landed on.
+
 ### MenuSub
 
 <TypeTable
@@ -525,6 +544,13 @@ The same state shows as data attributes on each element.
 <StateTable
   path="../../packages/core/src/components/menu/menu.ts"
   name="MenuItemIconState"
+/>
+
+`MenuArrow`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuArrowState"
 />
 
 ### Reasons

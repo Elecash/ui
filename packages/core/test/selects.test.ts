@@ -47,6 +47,7 @@ describe("menu items select on the highlighted item and on their checked entry",
     { slot: "trigger", props: {} },
     { slot: "content", props: {} },
     { slot: "viewport", props: {} },
+    { slot: "arrow", props: {} },
     { slot: "item", props: { value: "new" } },
     { slot: "item", props: { value: "save", disabled: true } },
     { slot: "group", props: { id: "view" } },
@@ -153,10 +154,10 @@ describe("menu items select on the highlighted item and on their checked entry",
       ["trigger", "shortcut", "item-icon"].includes(part.slot)
     )
     expect(heard["highlight another item"]).toBe(loud.length + 2)
-    // Opening reaches those and the content, and closing also the item that
-    // loses the highlight.
-    expect(heard["open"]).toBe(loud.length + 1)
-    expect(heard["close"]).toBe(loud.length + 2)
+    // Opening reaches those, the content and the arrow, and closing also the
+    // item that loses the highlight.
+    expect(heard["open"]).toBe(loud.length + 2)
+    expect(heard["close"]).toBe(loud.length + 3)
   })
 
   test("the trigger drops aria-controls once an animated close unmounts the content", async () => {

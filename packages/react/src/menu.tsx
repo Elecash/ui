@@ -1,6 +1,7 @@
 import { formatShortcut } from "@ui-sdk/core"
 import {
   menu as menuPrimitive,
+  type MenuArrowState,
   type MenuCheckboxItemProps,
   type MenuCheckboxItemState,
   type MenuContentProps,
@@ -25,6 +26,7 @@ import {
   type MenuTriggerState,
 } from "@ui-sdk/core/menu"
 import {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -457,6 +459,16 @@ function MenuItemIcon({
 }
 
 /**
+ * An arrow on the content's edge that points at the trigger.
+ * @experimental
+ */
+function MenuArrow(props: PartProps<"div", MenuArrowState>) {
+  const menu = useMenu()
+  menu.instance.use(menuArrow)
+  return usePart(menu, "arrow", {}, props)
+}
+
+/**
  * A group of items, named by its `MenuGroupLabel`.
  * @stable
  */
@@ -626,6 +638,7 @@ function MenuItems({ items }: { items: MenuData }) {
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,
@@ -664,6 +677,7 @@ export type {
 
 export {
   Menu,
+  MenuArrow,
   MenuCheckboxItem,
   MenuContent,
   MenuContextTrigger,

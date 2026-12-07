@@ -103,7 +103,7 @@ Set `dismissible` to false while there is unsaved work. Escape and outside press
   caption="Open Help, then press Top, Right, Bottom, or Left. The popover stays open while it and its arrow move to that side."
 />
 
-Keep overflow visible around an arrow that extends outside the panel. If the body needs to scroll, put scrolling on an inner element. You can also draw an arrow with `::before`, using `data-side` and `--arrow-offset` to position it.
+`sideOffset` is measured from the popover's own edge, so add the arrow's height to it. Keep overflow visible around an arrow that extends outside the panel. If the body needs to scroll, put scrolling on an inner element. You can also draw an arrow with `::before`, using `data-side` and `--arrow-offset` to position it.
 
 ## Anchor
 

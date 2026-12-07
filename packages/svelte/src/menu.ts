@@ -1,4 +1,5 @@
 export { default as Menu } from "./menu/menu.svelte"
+export { default as MenuArrow } from "./menu/menu-arrow.svelte"
 export { default as MenuCheckboxItem } from "./menu/menu-checkbox-item.svelte"
 export { default as MenuContent } from "./menu/menu-content.svelte"
 export { default as MenuContextTrigger } from "./menu/menu-context-trigger.svelte"
@@ -20,6 +21,7 @@ export { default as MenuTrigger } from "./menu/menu-trigger.svelte"
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,

@@ -1267,6 +1267,30 @@
     }
   }
 
+  /* These popups draw their line inside their edge, so their arrow sits a pixel further in. */
+  :is(
+    [data-slot="menu-arrow"],
+    [data-slot="select-arrow"],
+    [data-slot="combobox-arrow"],
+    [data-slot="autocomplete-arrow"]
+  ) {
+    &[data-side="bottom"] {
+      top: -5px;
+    }
+
+    &[data-side="top"] {
+      bottom: -5px;
+    }
+
+    &[data-side="left"] {
+      right: -5px;
+    }
+
+    &[data-side="right"] {
+      left: -5px;
+    }
+  }
+
   :is(
     [data-slot="alert-dialog-backdrop"],
     [data-slot="dialog-backdrop"],

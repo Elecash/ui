@@ -137,6 +137,17 @@ Set `disabled` to leave that area’s native browser menu available. Context tri
 ></div>
 ```
 
+## Arrow
+
+`uiMenuArrow` inside the content points at the trigger. It follows the side the menu actually uses, including after a flip, and gets the same `data-side`. `sideOffset` is measured from the menu's own edge, so add the arrow's height to it. `arrowPadding` keeps the arrow away from the corners.
+
+<ComponentExample
+  name="menu/arrow"
+  caption="Open Share. The arrow points at the middle of the button, and the arrow keys still move through the items."
+/>
+
+Keep overflow visible on a menu whose arrow extends outside it. If a long menu needs to scroll, put its items in an inner element that scrolls. Screen readers and the arrow keys skip the arrow. A sheet has nothing to point at, so the arrow isn't rendered in one. A context menu opens with its corner at the pointer, so leave the arrow out of it.
+
 ## Modal
 
 The default `modal="pointer"` consumes an outside press while closing the menu. `true` also locks scrolling and makes the page inert. `false` lets the outside press reach its target after closing.
@@ -391,6 +402,10 @@ Each part has a `data-slot`, such as `menu-item`, and its state attributes are l
 
 <DataAttributes component="menu" part="item-icon" />
 
+### MenuArrow [#data-attributes-menuarrow]
+
+<DataAttributes component="menu" part="arrow" />
+
 ## API Reference
 
 Each option below is an input on the directive, and each callback an output. A change callback is two outputs: `(beforeOpenChange)`, with the details and `cancel()`, then `(openChange)` with the new value alone. `open`, `checked` and `value` can be bound with `[(open)]`, `[(checked)]` and `[(value)]`.
@@ -467,6 +482,10 @@ A trigger outside the menu also takes `controller`.
   path="../../packages/core/src/components/menu/menu.ts"
   name="MenuItemIconProps"
 />
+
+### MenuArrow
+
+Points at the trigger from the side the menu landed on. Goes on a `div`.
 
 ### MenuSub
 
@@ -549,6 +568,13 @@ What each part's `state()` signal holds, per part.
 <StateTable
   path="../../packages/core/src/components/menu/menu.ts"
   name="MenuItemIconState"
+/>
+
+`uiMenuArrow`:
+
+<StateTable
+  path="../../packages/core/src/components/menu/menu.ts"
+  name="MenuArrowState"
 />
 
 ### Reasons

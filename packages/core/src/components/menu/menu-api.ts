@@ -953,6 +953,7 @@ function menuApiBody(
         pointerY = event.clientY
       },
       popup,
+      arrowElement: () => element("arrow"),
       presentation,
       firstTrigger: kit.internal.firstTrigger,
       layer: () => popup.layer(),

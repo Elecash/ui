@@ -25,6 +25,7 @@ export {
   comboboxValue,
 } from "./components/combobox/combobox-parts"
 export {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,

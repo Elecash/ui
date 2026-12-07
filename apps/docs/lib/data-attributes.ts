@@ -34,6 +34,7 @@ import {
   comboboxStatus,
   comboboxTrigger,
   comboboxValue,
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -156,7 +157,12 @@ function withFeatures<T extends Pick<PrimitiveInstance, "use">>(
   return instance
 }
 
-const menuFeatures = [menuCheckable, menuContextTrigger, menuItemIcons]
+const menuFeatures = [
+  menuArrow,
+  menuCheckable,
+  menuContextTrigger,
+  menuItemIcons,
+]
 
 // A slider with its first thumb grabbed, for data-dragging.
 function dragging(instance: ReturnType<typeof slider>) {
@@ -284,6 +290,7 @@ const components: Record<
       separator: [{}],
       shortcut: [{}],
       "item-icon": [{ id: "i", mirror: true }],
+      arrow: [{}],
     },
     interactive: [
       { file: "motion/presence.ts", slot: "content" },
@@ -296,8 +303,16 @@ const components: Record<
       item: ["data-has-icon"],
       content: ["data-has-icons"],
       "context-trigger": ["data-open"],
+      arrow: arrowAttributes,
     },
     descriptions: {
+      "data-arrow-clamped": {
+        text: "Present on the arrow when it stops short of the middle of the trigger, held back by `arrowPadding`.",
+      },
+      "arrow:data-open": { text: "Present while the menu is open." },
+      "arrow:data-closed": {
+        text: "Present while the menu is closed, including while it animates out.",
+      },
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },

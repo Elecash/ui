@@ -22,6 +22,7 @@ import {
 } from "@ui-sdk/core/menu"
 import type { Side } from "@ui-sdk/core"
 import {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -579,6 +580,24 @@ const MenuItemIcon = /* @__PURE__ */ defineItemIcon(
 )
 
 /**
+ * An arrow on the content's edge that points at the trigger.
+ * @experimental
+ */
+const MenuArrow = /* @__PURE__ */ withElement(
+  "div",
+  /* @__PURE__ */ defineComponent({
+    name: "MenuArrow",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof menuPrimitive, "arrow">,
+    setup() {
+      const menu = useMenu()
+      menu.instance.use(menuArrow)
+      return usePart(menu, "arrow")
+    },
+  })
+)
+
+/**
  * A group of items, named by its `MenuGroupLabel`.
  * @stable
  */
@@ -792,6 +811,7 @@ const MenuItems = /* @__PURE__ */ renderless(
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,
@@ -830,6 +850,7 @@ export type {
 
 export {
   Menu,
+  MenuArrow,
   MenuCheckboxItem,
   MenuContent,
   MenuContextTrigger,

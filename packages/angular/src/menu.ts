@@ -35,6 +35,7 @@ import {
 } from "@ui-sdk/core/menu"
 import {
   isApple,
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -722,6 +723,21 @@ class MenuItemIcon {
 }
 
 /**
+ * An arrow on the content's edge that points at the trigger.
+ * @experimental
+ */
+@Directive({ selector: "[uiMenuArrow]", exportAs: "uiMenuArrow" })
+class MenuArrow {
+  readonly #menu = inject(MenuScope).handle
+  /** The arrow's state, as a signal. */
+  readonly state = usePart(this.#menu, "arrow").state
+
+  constructor() {
+    useFeature(this.#menu, menuArrow)
+  }
+}
+
+/**
  * A group of items, named by its `uiMenuGroupLabel`.
  * @experimental
  */
@@ -913,6 +929,7 @@ class MenuItems {
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,
@@ -952,6 +969,7 @@ export type {
 export {
   Menu,
   type MenuAction,
+  MenuArrow,
   MenuCheckboxItem,
   type MenuCheckboxItemCheckedChange,
   type MenuCheckedChange,

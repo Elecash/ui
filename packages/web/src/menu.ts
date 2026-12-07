@@ -1,6 +1,7 @@
 import { formatShortcut } from "@ui-sdk/core"
 import { menu, type MenuData, type MenuDataItem } from "@ui-sdk/core/menu"
 import {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -207,6 +208,11 @@ function defineMenuElements() {
   definePart(menu, "item-icon", {
     tag: "ui-menu-item-icon",
     feature: menuItemIcons,
+  })
+  definePart(menu, "arrow", {
+    tag: "ui-menu-arrow",
+    display: "block",
+    feature: menuArrow,
   })
 }
 
