@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Component, input, signal } from "@angular/core"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { Dialog, DialogContent, DialogTrigger } from "../src/dialog"
 import { Drawer, DrawerContent, DrawerTrigger } from "../src/drawer"
 import { Menu, MenuContent, MenuTrigger } from "../src/menu"
@@ -139,6 +139,12 @@ async function close(name: (typeof names)[number], button: string) {
   const { instance, settle } = await mount(Page)
   instance[name].set(true)
   await settle()
+  // A drawer's content shows once its sheet's code has loaded.
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector<HTMLElement>(`#${name}-content`)?.hidden
+    ).toBe(false)
+  )
   const pressed = document.querySelector<HTMLElement>(`#${name}-${button}`)!
   pressed.focus()
   pressed.click()

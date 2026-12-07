@@ -4,15 +4,8 @@
 import { dev, warn } from "#dev"
 import { dialogApi, type DialogState } from "../dialog/dialog-api"
 import type { DialogSharedOptions } from "../dialog/dialog"
-import {
-  attachSheet,
-  isDragSurface,
-  parentSheet,
-  prepareSheet,
-  sheetLayers,
-  type Sheet,
-  type SheetOutlet,
-} from "../../foundation/popups/sheet"
+import type { Sheet, SheetOutlet } from "../../foundation/popups/sheet"
+import { parentSheet, sheetLayers } from "../../foundation/popups/sheet-layers"
 import type { PhysicalSide } from "../../foundation/platform/sides"
 import type {
   DrawerOptions,
@@ -32,6 +25,21 @@ import { deriveFromOptions, deriveState } from "../../foundation/kernel/derive"
 import { createChange } from "../../foundation/kernel/input-source"
 import { drawerPreset } from "../../foundation/popups/popup-presets"
 import { whenKept } from "../../foundation/kernel/keep"
+
+// The sheet's code loads apart from the page's, from the moment a drawer is
+// made in a browser, so it's there long before anyone opens one.
+let sheetCode: typeof import("../../foundation/popups/sheet") | undefined
+let loadingSheet: Promise<void> | undefined
+const loadSheet = () =>
+  (loadingSheet ??= import("../../foundation/popups/sheet").then(
+    (code) => {
+      sheetCode = code
+      code.prepareSheet()
+    },
+    // Without its code, the drawer opens and closes like a dialog.
+    () => {}
+  ))
+const sheetLoaded = () => !!sheetCode
 
 type DrawerState = DialogState & {
   snapPoint: SnapPoint | null
@@ -122,7 +130,9 @@ function drawerApiBody(
   let outlets: SheetOutlet[] = []
   // What moves the sheet, while the content is bound.
   let sheet: Sheet | undefined
-  whenKept(prepareSheet)
+  whenKept(() => {
+    loadSheet()
+  })
 
   // Drawer options are Dialog's, with a wider `onDismissAttempt` that accepts every dialog reason.
   const dialog = dialogApi(
@@ -329,6 +339,11 @@ function drawerApiBody(
     attached = [el, host, backdrop]
     // One sheet per drawer: a content bound again replaces the last one.
     sheet?.destroy()
+    sheet = undefined
+    if (!sheetCode) {
+      return
+    }
+    const { attachSheet, isDragSurface } = sheetCode
     sheet = attachSheet(el, {
       host,
       side: () => options().side ?? "bottom",
@@ -470,4 +485,6 @@ export {
   type DrawerState,
   handleTouchAction,
   interactiveByOrder,
+  loadSheet,
+  sheetLoaded,
 }

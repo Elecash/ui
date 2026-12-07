@@ -46,6 +46,8 @@ import {
   drawerApi,
   handleTouchAction,
   interactiveByOrder,
+  loadSheet,
+  sheetLoaded,
   type DrawerApi,
   type DrawerState,
 } from "./drawer-api"
@@ -560,18 +562,42 @@ const drawerPrimitive = /* @__PURE__ */ definePrimitive({
               api.internal.detach()
             }
           }
-          // Vue can bind refs before it inserts the element into its parent.
-          if (el.parentElement) {
-            start()
+          const begin = () => {
+            // Vue can bind refs before it inserts the element into its parent.
+            if (el.parentElement) {
+              start()
+            } else {
+              queueMicrotask(() => {
+                if (!cancelled) {
+                  start()
+                }
+              })
+            }
+          }
+          let waiting: MutationObserver | undefined
+          if (sheetLoaded()) {
+            begin()
           } else {
-            queueMicrotask(() => {
+            // Content opened before the sheet's code arrives would sit in the
+            // page's flow until then, so it stays hidden. Content open from
+            // the start keeps what the server rendered.
+            const hide = () => el.hidden || (el.hidden = true)
+            waiting = new MutationObserver(hide)
+            if (store.get().open && api.internal.popup.opener() !== "initial") {
+              hide()
+            }
+            waiting.observe(el, { attributeFilter: ["hidden"] })
+            loadSheet().then(() => {
+              waiting?.disconnect()
               if (!cancelled) {
-                start()
+                el.hidden = !store.get().mounted
+                begin()
               }
             })
           }
           return () => {
             cancelled = true
+            waiting?.disconnect()
             detach?.()
             contents.delete(el)
           }

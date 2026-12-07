@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 // Every popup that moves focus gives it back the same way, whichever opened
 // it and whatever happened to its trigger meanwhile.
-import { afterEach, describe, expect, test } from "vitest"
+import { afterEach, beforeAll, describe, expect, test } from "vitest"
 import { alertDialog } from "../src/components/dialog/alert-dialog"
 import { datePicker } from "../src/components/date-picker/date-picker"
 import { dialog } from "../src/components/dialog/dialog"
 import { drawer } from "../src/components/drawer/drawer"
+import { loadSheet } from "../src/components/drawer/drawer-api"
 import { menu } from "../src/components/menu/menu"
 import { popover } from "../src/components/popover/popover"
 import { select } from "../src/components/select/select"
 import { mount } from "../src/testing/mount"
+
+// A drawer binds its content once the sheet's code has loaded.
+beforeAll(loadSheet)
 
 type Opening = { defaultOpen?: boolean }
 type View = Pick<

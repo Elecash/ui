@@ -1,10 +1,16 @@
 // What the after-mount tests share in core and in every adapter: the values
 // to try, the changes a case makes, and markup made comparable.
+import { beforeAll } from "vitest"
+import { loadSheet } from "../src/components/drawer/drawer-api"
 import { schemaOf } from "../src/foundation/kernel/primitive"
 import type { Primitive } from "../src/foundation/kernel/primitive-types"
 import { parseMarkup, type MarkupNode } from "../src/testing/markup"
 import { kindOf, slotProps } from "../src/testing/schema"
 import type { Case } from "./after-mount.cases"
+
+// A drawer binds its content once the sheet's code has loaded, so a first
+// render and a later one are compared only after it has.
+beforeAll(loadSheet)
 
 // jsdom has no ResizeObserver or IntersectionObserver. Nothing here changes
 // size or scrolls, so each element's size is reported once, as a browser reports the first.

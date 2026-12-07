@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test } from "vitest"
+import { afterEach, beforeAll, expect, test } from "vitest"
 import { dialog } from "../src/components/dialog/dialog"
 import { drawer } from "../src/components/drawer/drawer"
+import { loadSheet } from "../src/components/drawer/drawer-api"
 import { mount } from "../src/testing/mount"
 
 globalThis.ResizeObserver ??= class {
@@ -9,6 +10,9 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 } as never
+
+// A drawer binds its content once the sheet's code has loaded.
+beforeAll(loadSheet)
 
 const unmounts: (() => void)[] = []
 afterEach(() => {
