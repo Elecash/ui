@@ -6,6 +6,7 @@ import { checkbox } from "../src/components/checkbox/checkbox"
 import { attrs, bind, yieldToAuthor } from "../src/foundation/kernel/part"
 import { applyAttrs } from "../src/foundation/kernel/live"
 import { definePrimitive } from "../src/foundation/kernel/primitive"
+import { selectAllFeature } from "../src/foundation/lists/listbox-select-all"
 
 afterEach(() => document.body.replaceChildren())
 
@@ -16,6 +17,10 @@ const group = definePrimitive({
   api: () => ({}),
   slots: (slot) => ({
     stop: slot({ attrs: () => ({ tabindex: "0" }) }),
+    button: slot<{ disabled?: boolean }>({
+      props: { disabled: "boolean" },
+      attrs: (_, { props }) => ({ tabindex: props.disabled ? "-1" : "0" }),
+    }),
     item: slot({
       focus: "roving",
       attrs: () => ({ tabindex: "-1" }),
@@ -71,4 +76,22 @@ test("a checkbox rendered as a custom element leaves the tab order when the auth
   applyAttrs(el, own)
   expect(el.getAttribute("tabindex")).toBe("-1")
   instance.destroy()
+})
+
+test("an author's tabindex stays theirs once the part's own matches it and changes again", () => {
+  const instance = group({ id: "g" })
+  const el = document.body.appendChild(document.createElement("div"))
+  el.setAttribute("tabindex", "-1")
+  for (const disabled of [false, true, false]) {
+    applyAttrs(el, attrs(instance.part("button", { disabled })))
+    expect(el.getAttribute("tabindex")).toBe("-1")
+  }
+})
+
+test("a combobox's select-all option is the list's roving item while focus is in it", () => {
+  const { focus } = selectAllFeature({ focus: "active-descendant" }).slots[
+    "select-all"
+  ] as unknown as { focus: (state: { focusInList: boolean }) => string }
+  expect(focus({ focusInList: true })).toBe("roving")
+  expect(focus({ focusInList: false })).toBe("active-descendant")
 })

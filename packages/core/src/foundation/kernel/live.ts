@@ -122,6 +122,16 @@ type Direct = ReturnType<typeof direct>
 
 const applied = new WeakMap<HTMLElement, Record<string, Map<string, string>>>()
 const found = new WeakMap<HTMLElement, Record<string, Map<string, string>>>()
+// Names a channel found the author's, which stay theirs while they're set, even
+// once the part's own value matches, like a tabindex of "-1" while disabled.
+const authored = new WeakMap<HTMLElement, Set<string>>()
+const markAuthor = (el: HTMLElement, name: string) => {
+  let names = authored.get(el)
+  if (!names) {
+    authored.set(el, (names = new Set()))
+  }
+  names.add(name)
+}
 let writing: HTMLElement | undefined
 
 /**
@@ -224,6 +234,7 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
       ownedByAuthor(name, attrs) &&
       !(name === "aria-labelledby" && madeLabel(current))
     ) {
+      markAuthor(el, name)
       continue
     }
     written.set(name, value)
@@ -311,8 +322,15 @@ function writeAgain(
       }
       const current = el.getAttribute(name)
       read!.set(name, current)
+      if (current === null) {
+        authored.get(el)?.delete(name)
+        return
+      }
+      if (authored.get(el)?.has(name)) {
+        authors!.add(name)
+        return
+      }
       if (
-        current === null ||
         current === written.get(name) ||
         (name === "aria-labelledby" && madeLabel(current))
       ) {
@@ -335,6 +353,7 @@ function writeAgain(
     }
     for (const name of authors) {
       written.delete(name)
+      markAuthor(el, name)
     }
   }
   if (previous) {
