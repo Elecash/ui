@@ -7,7 +7,7 @@ import { createPointerDriver } from "../src/foundation/popups/sheet-pointer"
 const animations: Keyframe[][] = []
 Element.prototype.animate = function (keyframes) {
   animations.push(keyframes as Keyframe[])
-  return { onfinish: null, startTime: 0, cancel() {} } as never
+  return { onfinish: null, startTime: 0, cancel() {}, pause() {} } as never
 }
 
 let driver: SheetDriver | undefined

@@ -48,3 +48,32 @@ test("an enter lets a transition inside ease back from where its exit left it", 
   expect(back.finish).not.toHaveBeenCalled()
   stop()
 })
+
+test("an enter waits for an animation held paused at its start, like a sheet's open, past its own duration", () => {
+  vi.useFakeTimers({
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+    ],
+  })
+  const el = document.createElement("div")
+  const open = {
+    playState: "paused",
+    startTime: null,
+    currentTime: 0,
+    pending: false,
+    effect: { getComputedTiming: () => ({ endTime: 300, localTime: 0 }) },
+    finished: new Promise(() => {}),
+  } as unknown as Animation
+  el.getAnimations = () => [open]
+  const done = vi.fn()
+  const stop = animateIn(el, done)
+  vi.advanceTimersByTime(500)
+  expect(done).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(1000)
+  expect(done).toHaveBeenCalledOnce()
+  stop()
+  vi.useRealTimers()
+})

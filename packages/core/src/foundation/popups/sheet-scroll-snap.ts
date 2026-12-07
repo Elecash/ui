@@ -34,6 +34,7 @@ import {
   openHold,
   sampleTranslate,
   setStyles,
+  startAt,
   toolbarBleed,
   type SheetDriver,
   type SheetDriverOptions,
@@ -384,7 +385,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
         fill: "both",
       }
     )
-    animation.startTime = startTime
+    startAt(animation, startTime)
     flip = { animation, to: target, extentAt, startTime }
     options.onMotion({ type: "settle", extentAt, startTime, duration })
     animation.onfinish = () => {

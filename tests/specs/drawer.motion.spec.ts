@@ -76,8 +76,8 @@ test(
           .querySelector(selector)!
           .getAnimations()
           .filter((animation) => animation.playState === "running")
-      // The open is held a second ahead until the drawer's first frame moves it there.
-      // Before that every start time is the same anyway, so compare only once it moved.
+      // The open waits paused until the drawer's first frame starts it, so compare
+      // start times only once it runs.
       await waitFor(() =>
         running('[data-slot="drawer-content"]').some(
           (animation) =>

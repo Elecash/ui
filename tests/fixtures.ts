@@ -122,7 +122,7 @@ async function waitForStill(popup: Locator) {
           .getAnimations()
           .every(
             (animation) =>
-              animation.playState !== "running" ||
+              !["running", "paused"].includes(animation.playState) ||
               animation.timeline !== document.timeline
           )
       )

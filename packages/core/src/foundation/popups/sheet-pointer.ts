@@ -33,6 +33,7 @@ import {
   reducedFade,
   reducedSettle,
   sampleTranslate,
+  startAt,
   type SheetDriver,
   type SheetDriverOptions,
 } from "./sheet-driver"
@@ -216,7 +217,7 @@ function createPointerDriver(options: SheetDriverOptions) {
         finishSettle()
       }
     }
-    animation.startTime = startTime
+    startAt(animation, startTime)
     options.onMotion({
       type: "settle",
       extentAt: motion.extentAt,

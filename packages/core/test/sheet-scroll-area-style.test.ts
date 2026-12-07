@@ -6,7 +6,7 @@ import { createScrollSnapDriver } from "../src/foundation/popups/sheet-scroll-sn
 
 const animations: { onfinish: (() => void) | null }[] = []
 Element.prototype.animate = function () {
-  const animation = { onfinish: null, startTime: 0, cancel() {} }
+  const animation = { onfinish: null, startTime: 0, cancel() {}, pause() {} }
   animations.push(animation)
   return animation as never
 }

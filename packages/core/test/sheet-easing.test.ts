@@ -15,7 +15,7 @@ Element.prototype.animate = function (keyframes, options) {
   if (translate) {
     settles.push({ frames: translate.length, easing })
   }
-  return { onfinish: null, startTime: 0, cancel() {} } as never
+  return { onfinish: null, startTime: 0, cancel() {}, pause() {} } as never
 }
 globalThis.IntersectionObserver = class {
   observe() {}

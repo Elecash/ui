@@ -53,7 +53,7 @@ async function waitForRest(page: Page, name = "Move goal") {
             .getAnimations()
             .every(
               (animation) =>
-                animation.playState !== "running" ||
+                !["running", "paused"].includes(animation.playState) ||
                 animation.timeline !== document.timeline
             )
       )

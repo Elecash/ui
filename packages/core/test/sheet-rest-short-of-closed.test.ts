@@ -7,7 +7,7 @@ import type { SheetDriver } from "../src/foundation/popups/sheet-driver"
 import { createScrollSnapDriver } from "../src/foundation/popups/sheet-scroll-snap"
 
 Element.prototype.animate = function () {
-  return { onfinish: null, startTime: 0, cancel() {} } as never
+  return { onfinish: null, startTime: 0, cancel() {}, pause() {} } as never
 }
 globalThis.IntersectionObserver = class {
   observe() {}

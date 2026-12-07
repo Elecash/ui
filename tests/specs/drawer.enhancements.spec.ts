@@ -272,14 +272,17 @@ test.describe("touch", { tag: "@enhancement" }, () => {
 })
 
 test.describe("compositor", { tag: "@enhancement" }, () => {
-  // The running animations on an element, with the properties they animate and their easing.
+  // The animations playing on an element, or held paused for an open's first frame,
+  // with the properties they animate and their easing.
   const animations = (page: Page, selector: string) =>
     page.evaluate(
       (selector) =>
         document
           .querySelector(selector)!
           .getAnimations()
-          .filter((animation) => animation.playState === "running")
+          .filter((animation) =>
+            ["running", "paused"].includes(animation.playState)
+          )
           .map((animation) => {
             const effect = animation.effect as KeyframeEffect
             const keyframe = effect.getKeyframes()[0]

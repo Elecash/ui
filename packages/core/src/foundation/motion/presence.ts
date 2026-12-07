@@ -121,10 +121,20 @@ function remaining(animations: Animation[]) {
     if (!timing || !Number.isFinite(end)) {
       continue
     }
-    longestLeft = Math.max(longestLeft, end - (Number(timing.localTime) || 0))
+    const left = end - (Number(timing.localTime) || 0)
+    longestLeft = Math.max(longestLeft, left + (isHeld(animation) ? held : 0))
   }
   return longestLeft
 }
+
+// An animation held paused at its start until a first frame, like a sheet's
+// open, hasn't started yet: it may start as late as a slow first frame.
+const held = 1000
+
+const isHeld = (animation: Animation) =>
+  animation.playState === "paused" &&
+  animation.startTime === null &&
+  !Number(animation.currentTime)
 
 // A scroll-driven animation runs on its scroller's timeline, so it has no end in time.
 const onClock = (animation: Animation) =>
