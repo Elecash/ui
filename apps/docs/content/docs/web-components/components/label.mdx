@@ -95,6 +95,10 @@ The label is unstyled. It has a `data-slot` of `label`.
 
 A double click on the label doesn't select its text, so you don't need `user-select: none` for that.
 
+Browsers pass `:hover` and `:active` from a `<label>` to its control, but not from `ui-label`. So a control's own `:hover` styles don't follow `ui-label`. To style a control inside the label while the label is hovered or pressed, select it from the label, like `ui-label:hover ui-checkbox` and `ui-label:active ui-checkbox`.
+
+Or wrap the control in a native `<label>`. `ui-checkbox` and `ui-switch` join forms like inputs, so once they're defined, a `<label>` around one passes `:hover` and `:active` to it.
+
 ## API Reference
 
 Attributes are the same as below, along with `for`, which names the control's `id`.

@@ -114,6 +114,8 @@ The label is unstyled. It has a `data-slot` of `label`.
 
 A double click on the label doesn't select its text, so you don't need `user-select: none` for that.
 
+Label renders a `<label>`, and the browser passes its `:hover` and `:active` to an input or button it labels, like a checkbox. So the checkbox's own `:hover` styles follow the label. A label rendered as another element, like a `<span>`, doesn't pass them on. In that case, select the control from the label, like `[data-slot="label"]:hover [data-slot="checkbox"]`.
+
 ## API Reference
 
 Each option below is an input on the directive, along with a native label's `for`.
