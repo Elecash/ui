@@ -66,5 +66,6 @@ export {
   entering,
   registerUninherited,
   setStyle,
+  visuallyHiddenStyle,
   writeStyle,
 } from "./style"

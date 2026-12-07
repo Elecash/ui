@@ -3,6 +3,7 @@
 // a press opens it, files arriving in a drop zone, or a toast. Live regions
 // stay live over modals, since `inertOutside` keeps them, so announcements
 // reach a screen reader from anywhere.
+import { visuallyHiddenStyle } from "./style"
 
 /**
  * How urgently a screen reader reads an announcement: `"polite"` waits for a pause, `"assertive"` interrupts.
@@ -50,8 +51,7 @@ function regionIn(doc: Document, priority: AnnouncePriority) {
     "data-ui-sdk-announcer",
     priority === "assertive" ? "assertive" : ""
   )
-  region.style.cssText =
-    "position:fixed;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"
+  region.style.cssText = `${visuallyHiddenStyle};position:fixed`
   doc.body.append(region)
   found[priority] = region
   return region

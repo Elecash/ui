@@ -5,6 +5,7 @@ import {
   moveIntoShadowRoot,
   pressBack,
 } from "../fixtures/popup"
+import { overflowAroundScrollArea } from "./forms.helpers"
 
 // A select-only combobox: a button that opens a listbox, following the WAI-ARIA
 // APG pattern https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
@@ -454,6 +455,14 @@ test.describe("forms", () => {
     await expect(page.getByRole("status", { name: "Submitted" })).toHaveText(
       "fruit=apple"
     )
+  })
+
+  test("the form input adds no overflow to the scroller around a scroll area", async ({
+    page,
+    open,
+  }) => {
+    await open("select", { required: "" })
+    expect(await overflowAroundScrollArea(page)).toEqual({ x: 0, y: 0 })
   })
 
   test("a disabled select can't be opened", async ({ page, open }) => {
