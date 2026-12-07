@@ -104,6 +104,15 @@ Put Command inside a [Dialog](./dialog) for a command palette. Give the dialog a
   caption="Press Search or use Cmd+K / Ctrl+K. Choose a command to run it and close the palette; the console logs what ran."
 />
 
+## Popover
+
+Put Command inside a [Popover](./popover) for a menu you can search, and close it when a command runs. The popover takes its name from the trigger, handles dismissal and returns focus to the trigger.
+
+<ComponentExample
+  name="command/popover"
+  caption="Press Actions and type to filter. Arrow keys move through the actions, and Enter runs one and closes the popover; the console logs what ran."
+/>
+
 ## Shortcuts
 
 An item’s `shortcut` can run it while the command list is mounted, even when the search or current page hides it. `CommandShortcut` displays the keys for the current platform, and the item gets `aria-keyshortcuts`. Shortcuts inside a dialog run while it is open.

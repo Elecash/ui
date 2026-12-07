@@ -23,6 +23,7 @@ const examplesIn = (folder: string) =>
 const fixtureNames = [
   "demo",
   "dialog",
+  "popover",
   "shortcuts",
   "highlight",
   "filter",
@@ -41,6 +42,7 @@ const fixtureNames = [
 const order = [
   "demo",
   "dialog",
+  "popover",
   "shortcuts",
   "highlight",
   "filter",
@@ -79,6 +81,15 @@ for (const framework of frameworks) {
         await expect(dialog.getByRole("option").first(), name).toBeVisible()
         await page.keyboard.press("Escape")
         await expect(dialog, `${name} closes`).toBeHidden()
+        continue
+      }
+      if (name === "popover") {
+        await preview.getByRole("button", { name: "Actions" }).click()
+        const popover = page.getByRole("dialog", { name: "Actions" })
+        await expect(popover, name).toBeVisible()
+        await expect(popover.getByRole("option").first(), name).toBeVisible()
+        await page.keyboard.press("Escape")
+        await expect(popover, `${name} closes`).toBeHidden()
         continue
       }
       await expect(
