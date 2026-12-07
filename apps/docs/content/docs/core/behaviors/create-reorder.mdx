@@ -63,7 +63,7 @@ api: (context) => {
 Render the items from `reorder.order(state)`. It reads the draft while an item moves and the committed value the rest of the time, so the list shows each step as it happens:
 
 ```ts
-root: slot<{}, { order: string[] }>({
+root: slot<object, { order: string[] }>({
   state: (state, { api }) => ({ order: api.reorder.order(state) }),
 }),
 ```

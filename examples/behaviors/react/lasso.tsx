@@ -61,7 +61,7 @@ const shapes = definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<ShapesState, any, {}>((state, { api }) => ({
+      live: live<ShapesState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

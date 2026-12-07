@@ -35,7 +35,7 @@ const notice = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}>({
+    root: slot<object>({
       present: (state) => state.open,
       attrs: () => ({ role: "region" }),
       on: {

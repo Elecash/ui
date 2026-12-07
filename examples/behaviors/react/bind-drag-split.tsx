@@ -136,7 +136,7 @@ const workspace = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { folder: string }>({
+    root: slot<object, { folder: string }>({
       state: (state) => ({ folder: state.folder }),
       attrs: (state) => {
         const size = state.draft ?? state.size

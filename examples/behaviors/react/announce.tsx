@@ -32,7 +32,7 @@ const copy = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { copied: boolean }>({
+    root: slot<object, { copied: boolean }>({
       state: (state) => ({ copied: state.copied }),
       attrs: (state) => ({
         type: "button",

@@ -119,7 +119,7 @@ const visits = definePrimitive({
         style: `--x:${across(state.day)}%;--y:${up(days[state.day].visitors)}%`,
       }),
     }),
-    tip: slot<{}, { day: number }>({
+    tip: slot<object, { day: number }>({
       present: showing,
       state: (state) => ({ day: state.day }),
       attrs: () => ({ "aria-hidden": "true" }),

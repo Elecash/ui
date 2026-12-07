@@ -99,7 +99,7 @@ const tagger = definePrimitive({
         keydown: (event, { api, key }) => api.keydown(event, key),
       },
     }),
-    note: slot<{}, { tags: string[] }>({
+    note: slot<object, { tags: string[] }>({
       state: (state) => ({ tags: state.value }),
       attrs: (state) => ({ "data-over": state.over ? "" : undefined }),
     }),

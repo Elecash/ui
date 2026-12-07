@@ -71,7 +71,7 @@ const seats = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { selected: string[] }>({
+    root: slot<object, { selected: string[] }>({
       state: (state) => ({ selected: state.selected }),
       attrs: () => ({ role: "group" }),
     }),
@@ -79,7 +79,7 @@ const seats = definePrimitive({
       attrs: () => ({
         style: "position:relative;touch-action:none;user-select:none",
       }),
-      live: live<SeatsState, any, {}>((state) => ({
+      live: live<SeatsState, any, object>((state) => ({
         "data-drawing": state.lasso ? "" : undefined,
       })),
       on: {
@@ -112,7 +112,7 @@ const seats = definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<SeatsState, any, {}>((state, { api }) => ({
+      live: live<SeatsState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

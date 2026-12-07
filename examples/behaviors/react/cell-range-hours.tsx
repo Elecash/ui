@@ -135,7 +135,7 @@ const availability = definePrimitive({
       },
       bind: (el, { api, props }) => api.range.bind(el, props),
     }),
-    total: slot<{}, { hours: number }>({
+    total: slot<object, { hours: number }>({
       state: (state) => ({ hours: state.free.flat().filter(Boolean).length }),
     }),
   }),

@@ -99,7 +99,7 @@ const marks = definePrimitive({
     }),
     drawing: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<MarksState, any, {}>((state) => {
+      live: live<MarksState, any, object>((state) => {
         const box =
           state.draft && !state.boxes[state.draft.key]
             ? state.draft.box

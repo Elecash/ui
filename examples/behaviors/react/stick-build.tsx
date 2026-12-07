@@ -87,7 +87,7 @@ const deploy = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { shown: number }>({
+    root: slot<object, { shown: number }>({
       state: (state) => ({ shown: state.shown }),
     }),
     output: slot({

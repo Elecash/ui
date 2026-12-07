@@ -127,7 +127,7 @@ const feed = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { shown: string[]; muted: string[] }>({
+    root: slot<object, { shown: string[]; muted: string[] }>({
       state: (state) => ({ shown: state.shown, muted: state.muted }),
     }),
     list: slot({ attrs: () => ({ role: "list" }) }),

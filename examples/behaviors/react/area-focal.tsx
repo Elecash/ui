@@ -38,7 +38,7 @@ const focal = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { point: FocalPoint }>({
+    root: slot<object, { point: FocalPoint }>({
       state: (state) => ({ point: state.point }),
     }),
     photo: slot({

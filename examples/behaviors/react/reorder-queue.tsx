@@ -83,7 +83,7 @@ const playQueue = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { order: string[] }>({
+    root: slot<object, { order: string[] }>({
       state: (state, { api }) => ({ order: api.reorder.order(state) }),
     }),
     list: slot({

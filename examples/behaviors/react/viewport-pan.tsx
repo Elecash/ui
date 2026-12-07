@@ -92,7 +92,7 @@ const journey = definePrimitive({
       attrs: () => ({
         style: css({ position: "absolute", left: "0", top: "0" }),
       }),
-      live: live<JourneyState, any, {}>((state, { api }) => ({
+      live: live<JourneyState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),

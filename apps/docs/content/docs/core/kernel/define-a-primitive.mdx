@@ -27,7 +27,7 @@ const copyButton = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, { copied: boolean }>({
+    root: slot<object, { copied: boolean }>({
       state: (state) => ({ copied: state.copied }),
       attrs: () => ({ type: "button" }),
       press: ({ api }) => api.copy(),
@@ -107,14 +107,14 @@ For a part nested inside another part, `{ kind: "string", from: "item" }` inheri
 Attributes are enough for styling. To let the component's content read state too, add `state` to its slot:
 
 ```ts
-root: slot<{}, { copied: boolean }>({
+root: slot<object, { copied: boolean }>({
   state: (state) => ({ copied: state.copied }),
   attrs: () => ({ type: "button" }),
   press: ({ api }) => api.copy(),
 }),
 ```
 
-The first type argument describes the part's props; the second describes what its `state` returns. In React, the copy button's children can now read `copied`:
+The first type argument describes the part's props, or `object` when it takes none; the second describes what its `state` returns. In React, the copy button's children can now read `copied`:
 
 ```tsx
 <CopyButton text="npm add @ui-sdk/core">

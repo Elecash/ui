@@ -93,7 +93,7 @@ const map = definePrimitive({
       attrs: () => ({
         style: css({ position: "absolute", left: "0", top: "0" }),
       }),
-      live: live<MapState, any, {}>((state, { api }) => ({
+      live: live<MapState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),
@@ -118,7 +118,7 @@ const map = definePrimitive({
       },
     }),
     zoom: slot({
-      live: live<MapState, any, {}>((state) => ({
+      live: live<MapState, any, object>((state) => ({
         "data-zoom": `${Math.round(state.viewport.zoom * 100)}%`,
       })),
     }),

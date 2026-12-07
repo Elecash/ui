@@ -12,7 +12,7 @@ const commandSearch = definePrimitive({
     search: (query: string) => context.store.set({ query }),
   }),
   slots: (slot) => ({
-    root: slot<{}, CommandSearchState>({
+    root: slot<object, CommandSearchState>({
       state: (state) => ({ query: state.query }),
     }),
     input: slot({

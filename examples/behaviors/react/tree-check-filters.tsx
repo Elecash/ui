@@ -109,7 +109,7 @@ const catalogFilters = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    results: slot<{}, { filters: string[]; shown: typeof products }>({
+    results: slot<object, { filters: string[]; shown: typeof products }>({
       state: (state, { api }) => ({
         filters: state.filters,
         shown: state.filters.length

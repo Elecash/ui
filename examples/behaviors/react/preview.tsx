@@ -59,7 +59,7 @@ const fonts = definePrimitive({
     return { roving, preview }
   },
   slots: (slot) => ({
-    root: slot<{}, { shown: string }>({
+    root: slot<object, { shown: string }>({
       state: (state) => ({ shown: state.preview ?? state.value }),
       attrs: () => ({ role: "radiogroup" }),
       on: {

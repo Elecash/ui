@@ -67,7 +67,7 @@ const contacts = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { items: VirtualItem[]; count: number }>({
+    root: slot<object, { items: VirtualItem[]; count: number }>({
       state: (state) => ({ items: state.items, count: state.count }),
     }),
     scroller: slot({

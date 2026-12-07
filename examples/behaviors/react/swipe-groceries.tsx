@@ -104,7 +104,7 @@ const shopping = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { items: Grocery[] }>({
+    root: slot<object, { items: Grocery[] }>({
       state: (state) => ({ items: state.items }),
     }),
     form: slot({

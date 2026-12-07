@@ -114,7 +114,7 @@ const notices = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { notices: Notice[] }>({
+    root: slot<object, { notices: Notice[] }>({
       state: (state) => ({ notices: state.notices }),
     }),
     action: slot<{ value: string }>({

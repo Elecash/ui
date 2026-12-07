@@ -111,7 +111,7 @@ const docnav = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    nav: slot<{}, { rows: TreeRow[] }>({
+    nav: slot<object, { rows: TreeRow[] }>({
       state: (state) => ({ rows: visibleTreeRows(sections, state.expanded) }),
     }),
     section: slot<{ value: string }>({
@@ -137,7 +137,7 @@ const docnav = definePrimitive({
         },
       },
     }),
-    page: slot<{}, DocnavPage>({
+    page: slot<object, DocnavPage>({
       state: (state, { api }) => ({
         title: api.items[state.current].label,
         summary: summaries[state.current],

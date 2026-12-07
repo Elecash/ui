@@ -158,7 +158,7 @@ const backupPlan = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    tree: slot<{}, { rows: readonly string[] }>({
+    tree: slot<object, { rows: readonly string[] }>({
       state: (state) => ({ rows: tree.visible(state.expanded) }),
       attrs: () => ({ role: "tree" }),
     }),
@@ -191,7 +191,7 @@ const backupPlan = definePrimitive({
       props: { value: "string" },
       attrs: () => ({ "aria-hidden": "true" }),
     }),
-    summary: slot<{}, { total: number; count: number }>({
+    summary: slot<object, { total: number; count: number }>({
       state: (state) => ({
         total: state.folders.reduce((sum, key) => sum + sizeOf(key), 0),
         count: state.folders.length,

@@ -78,7 +78,7 @@ const basket = definePrimitive({
           }),
       })
     return {
-      root: slot<{}, BasketState>({
+      root: slot<object, BasketState>({
         state: (state) => ({ quantities: state.quantities }),
       }),
       decrease: step(-1),

@@ -62,7 +62,7 @@ const scrub = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, ScrubState>({
+    root: slot<object, ScrubState>({
       state: (state) => ({ value: state.value }),
       attrs: (state) => ({
         role: "slider",

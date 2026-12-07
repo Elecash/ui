@@ -81,12 +81,12 @@ const viewer = definePrimitive({
           width: "100%",
         }),
       }),
-      live: live<ViewerState, any, {}>((state, { api }) => ({
+      live: live<ViewerState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),
     zoom: slot({
-      live: live<ViewerState, any, {}>((state) => ({
+      live: live<ViewerState, any, object>((state) => ({
         "data-zoom": `${Math.round(state.viewport.zoom * 100)}%`,
       })),
     }),

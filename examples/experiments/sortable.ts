@@ -186,7 +186,7 @@ const sortable = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, SortableRootState>({
+    root: slot<object, SortableRootState>({
       state: (state, { api }) => ({
         order: api.reorder.order(state),
         moving: !!state.moving,

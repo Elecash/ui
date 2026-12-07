@@ -28,7 +28,7 @@ const todos = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, TodosState>({
+    root: slot<object, TodosState>({
       state: (state) => ({ done: state.done }),
     }),
     check: slot<{ value: string }>({

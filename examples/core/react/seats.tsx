@@ -31,7 +31,7 @@ const seats = definePrimitive({
         pointerleave: (_event, { api }) => api.hover(null),
       },
     }),
-    label: slot<{}, { seat: string | null }>({
+    label: slot<object, { seat: string | null }>({
       state: (state) => ({ seat: state.hovered ?? state.selected }),
     }),
   }),

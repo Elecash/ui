@@ -42,7 +42,7 @@ const share = definePrimitive({
       }),
       press: ({ api }) => api.toggle(),
     }),
-    panel: slot<{}, { access: Access }>({
+    panel: slot<object, { access: Access }>({
       present: (state) => state.open,
       state: (state) => ({ access: state.access }),
       attrs: (_state, { id }) => ({

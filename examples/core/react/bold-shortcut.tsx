@@ -44,7 +44,7 @@ const boldText = definePrimitive({
         el.textContent = formatShortcut(shortcut)
       },
     }),
-    text: slot<{}, BoldState>({ state: (state) => ({ bold: state.bold }) }),
+    text: slot<object, BoldState>({ state: (state) => ({ bold: state.bold }) }),
   }),
 })
 

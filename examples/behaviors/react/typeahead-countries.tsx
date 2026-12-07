@@ -104,7 +104,7 @@ const shipTo = definePrimitive({
       on: { keydown: (event, { el, api }) => api.keydown(event, el!) },
       bind: (el, part) => part.api.roving.bind(el, part),
     }),
-    summary: slot<{}, { country: string }>({
+    summary: slot<object, { country: string }>({
       state: (state) => ({ country: state.country }),
     }),
   }),

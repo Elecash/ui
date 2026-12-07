@@ -44,7 +44,7 @@ const connection = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, Pick<ConnectionState, "online" | "banner">>({
+    root: slot<object, Pick<ConnectionState, "online" | "banner">>({
       state: (state) => ({ online: state.online, banner: state.banner }),
     }),
     toggle: slot({

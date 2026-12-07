@@ -169,7 +169,7 @@ An item can carry `keywords` and `disabled` too. A group with no matching items 
 The command palette on top reads `items()` in its list slot's `state`:
 
 ```ts
-list: slot<{}, { sections: Section[] }>({
+list: slot<object, { sections: Section[] }>({
   state: (_state, { api }) => ({
     sections: api.listbox.items() as Section[],
   }),

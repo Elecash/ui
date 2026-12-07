@@ -12,7 +12,7 @@ const readMore = definePrimitive({
   }),
   slots: (slot) => ({
     root: slot({ attrs: (state) => openAttrs(state.open) }),
-    trigger: slot<{}, { open: boolean }>({
+    trigger: slot<object, { open: boolean }>({
       state: (state) => ({ open: state.open }),
       attrs: (state, part) => ({
         type: "button",

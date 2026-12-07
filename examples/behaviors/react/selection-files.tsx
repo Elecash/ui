@@ -138,7 +138,10 @@ const drive = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { kept: string[]; selected: string[]; starred: string[] }>({
+    root: slot<
+      object,
+      { kept: string[]; selected: string[]; starred: string[] }
+    >({
       state: (state) => ({
         kept: state.kept,
         selected: state.value,

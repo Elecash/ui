@@ -58,7 +58,7 @@ const sheet = definePrimitive({
       props: { id: "string" },
       attrs: () => ({ role: "row" }),
     }),
-    summary: slot<{}, SheetSummaryState>({
+    summary: slot<object, SheetSummaryState>({
       state: (state, { api }) => {
         const bounds = state.active && api.range.bounds(state)
         return bounds ?? { top: -1, left: -1, bottom: -1, right: -1 }

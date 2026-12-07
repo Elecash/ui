@@ -70,7 +70,7 @@ const split = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { size: number }>({
+    root: slot<object, { size: number }>({
       state: (state) => ({ size: state.draft ?? state.size }),
       attrs: (state) => ({
         style: `--split:${state.draft ?? state.size}%`,

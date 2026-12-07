@@ -81,7 +81,7 @@ const volumeDial = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, DialState>({
+    root: slot<object, DialState>({
       state: (state) => ({ volume: state.volume }),
       attrs: (state) => ({
         role: "slider",

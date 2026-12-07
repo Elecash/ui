@@ -125,7 +125,7 @@ const filmstrip = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { items: VirtualItem[]; current: number }>({
+    root: slot<object, { items: VirtualItem[]; current: number }>({
       state: (state) => ({ items: state.items, current: state.current }),
     }),
     strip: slot({

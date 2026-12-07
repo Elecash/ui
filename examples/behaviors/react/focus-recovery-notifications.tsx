@@ -75,7 +75,7 @@ const notifications = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, NotificationsState>({
+    root: slot<object, NotificationsState>({
       state: (state) => ({ items: state.items }),
       attrs: () => ({ role: "group" }),
     }),

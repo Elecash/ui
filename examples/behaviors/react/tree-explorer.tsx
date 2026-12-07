@@ -150,7 +150,7 @@ const explorer = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    tree: slot<{}, { shown: readonly string[]; expanded: string[] }>({
+    tree: slot<object, { shown: readonly string[]; expanded: string[] }>({
       state: (state, { api }) => ({
         shown: api.tree.visible(state.expanded),
         expanded: state.expanded,
@@ -181,7 +181,7 @@ const explorer = definePrimitive({
       },
       bind: (el, part) => part.api.roving.bind(el, part),
     }),
-    details: slot<{}, SelectedInfo>({
+    details: slot<object, SelectedInfo>({
       state: (state, { api }) => {
         const key = state.selected
         const files = api.tree

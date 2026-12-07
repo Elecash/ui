@@ -103,7 +103,7 @@ const invitees = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    count: slot<{}, { count: number }>({
+    count: slot<object, { count: number }>({
       state: (state) => ({ count: state.invited.length }),
     }),
     list: slot({

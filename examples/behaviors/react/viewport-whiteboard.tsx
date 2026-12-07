@@ -78,7 +78,7 @@ const whiteboard = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { notes: string[] }>({
+    root: slot<object, { notes: string[] }>({
       state: (state) => ({ notes: Object.keys(state.notes) }),
     }),
     frame: slot({
@@ -109,7 +109,7 @@ const whiteboard = definePrimitive({
       attrs: () => ({
         style: css({ position: "absolute", left: "0", top: "0" }),
       }),
-      live: live<WhiteboardState, any, {}>((state, { api }) => ({
+      live: live<WhiteboardState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),

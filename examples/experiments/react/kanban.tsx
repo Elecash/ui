@@ -134,7 +134,7 @@ const kanban = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, KanbanRootState>({
+    root: slot<object, KanbanRootState>({
       state: (state, { api }) => ({
         lists: api.transfer.lists(state),
         moving: !!state.moving,
@@ -190,7 +190,7 @@ const kanban = /* @__PURE__ */ definePrimitive({
         }
       },
     }),
-    undo: slot<{}, KanbanActionState>({
+    undo: slot<object, KanbanActionState>({
       state: (state) => ({ disabled: !state.canUndo }),
       attrs: (state) => ({
         type: "button",
@@ -198,7 +198,7 @@ const kanban = /* @__PURE__ */ definePrimitive({
       }),
       press: ({ api }, event) => api.undo(event),
     }),
-    redo: slot<{}, KanbanActionState>({
+    redo: slot<object, KanbanActionState>({
       state: (state) => ({ disabled: !state.canRedo }),
       attrs: (state) => ({
         type: "button",

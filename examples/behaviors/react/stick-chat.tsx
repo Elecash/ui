@@ -57,7 +57,7 @@ const thread = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { messages: string[] }>({
+    root: slot<object, { messages: string[] }>({
       state: (state) => ({ messages: state.messages }),
     }),
     log: slot({

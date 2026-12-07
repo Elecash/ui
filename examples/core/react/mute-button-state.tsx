@@ -11,7 +11,7 @@ const muteButton = definePrimitive({
     toggle: () => context.store.set({ muted: !context.store.get().muted }),
   }),
   slots: (slot) => ({
-    root: slot<{}, { muted: boolean }>({
+    root: slot<object, { muted: boolean }>({
       state: (state) => ({ muted: state.muted }),
       attrs: (state) => ({
         type: "button",

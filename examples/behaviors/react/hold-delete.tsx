@@ -55,7 +55,7 @@ const dangerZone = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, DangerZoneState>({
+    root: slot<object, DangerZoneState>({
       state: (state) => ({ done: state.done, early: state.early }),
     }),
     action: slot<{ value: string }>({

@@ -97,7 +97,7 @@ const roster = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { selected: number; roles: Record<string, string> }>({
+    root: slot<object, { selected: number; roles: Record<string, string> }>({
       state: (state) => ({ selected: state.value.length, roles: state.roles }),
     }),
     table: slot({

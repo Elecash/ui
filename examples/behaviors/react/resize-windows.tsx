@@ -54,7 +54,7 @@ const desktop = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { mail: ResizeBox | null }>({
+    root: slot<object, { mail: ResizeBox | null }>({
       state: (state, { api }) => ({ mail: api.resize.box(state, "mail") }),
     }),
     screen: slot({

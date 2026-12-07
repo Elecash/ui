@@ -158,7 +158,7 @@ const placesSheet = definePrimitive({
   slots: (slot) => ({
     root: slot({}),
     sheet: slot({
-      live: live<PlacesState, any, {}>((state) => ({
+      live: live<PlacesState, any, object>((state) => ({
         "data-moving": state.offset === null ? undefined : "",
         style: css({
           translate: `0 ${

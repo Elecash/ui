@@ -59,7 +59,7 @@ const photos = definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<PhotosState, any, {}>((state, { api }) => ({
+      live: live<PhotosState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

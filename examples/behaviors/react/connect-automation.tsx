@@ -200,7 +200,7 @@ const automation = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { wires: Wire[] }>({
+    root: slot<object, { wires: Wire[] }>({
       state: (state) => ({ wires: state.wires }),
       attrs: () => ({ role: "group", style: "position:relative" }),
     }),
@@ -269,7 +269,7 @@ const automation = definePrimitive({
       }),
     }),
     draft: slot({
-      live: live<AutomationState, any, {}>((state) => {
+      live: live<AutomationState, any, object>((state) => {
         const draft = state.connecting
         if (!draft) {
           return { d: "" }

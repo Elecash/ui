@@ -32,7 +32,7 @@ const toasts = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { toasts: string[] }>({
+    root: slot<object, { toasts: string[] }>({
       state: (state) => ({ toasts: state.toasts }),
     }),
     add: slot({

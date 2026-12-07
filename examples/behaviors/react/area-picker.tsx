@@ -69,7 +69,7 @@ const shade = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { hex: string }>({
+    root: slot<object, { hex: string }>({
       state: (state) => ({ hex: toHex(state.hue, state.tone) }),
       attrs: (state) => ({
         style: css({

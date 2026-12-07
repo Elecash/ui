@@ -60,7 +60,7 @@ const pins = definePrimitive({
         keydown: (event, { el, api }) => api.keydown(event, el!),
       },
     }),
-    card: slot<{}, { pin: Point | null }>({
+    card: slot<object, { pin: Point | null }>({
       present: (state) => state.open,
       state: (state) => ({ pin: state.pin }),
       attrs: () => ({

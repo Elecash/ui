@@ -52,7 +52,7 @@ const emojiPicker = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { open: boolean }>({
+    root: slot<object, { open: boolean }>({
       state: (state) => ({ open: state.open }),
     }),
     emoji: slot<{ value: string }>({

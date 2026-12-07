@@ -79,7 +79,7 @@ const react = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { picked: string | null }>({
+    root: slot<object, { picked: string | null }>({
       state: (state) => ({ picked: state.picked }),
       attrs: () => ({ style: css({ position: "relative" }) }),
     }),

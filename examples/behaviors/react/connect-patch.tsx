@@ -93,7 +93,7 @@ const bay = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { cables: Cable[] }>({
+    root: slot<object, { cables: Cable[] }>({
       state: (state) => ({ cables: state.cables }),
       attrs: () => ({ style: css({ position: "relative" }) }),
     }),
@@ -139,7 +139,7 @@ const bay = definePrimitive({
       }),
     }),
     draft: slot({
-      live: live<BayState, any, {}>((state) => {
+      live: live<BayState, any, object>((state) => {
         const draft = state.drawing
         if (!draft) {
           return { d: "" }

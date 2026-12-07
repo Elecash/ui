@@ -68,7 +68,7 @@ api: (context) => {
 Render the lists from `transfer.lists(state)`. It reads the draft while an item moves and your saved lists the rest of the time:
 
 ```ts
-root: slot<{}, { lists: TransferLists }>({
+root: slot<object, { lists: TransferLists }>({
   state: (state, { api }) => ({ lists: api.transfer.lists(state) }),
 }),
 ```

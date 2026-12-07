@@ -113,7 +113,7 @@ const monthView = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { title: string }>({
+    root: slot<object, { title: string }>({
       state: (state) => ({
         title: formatDate(state.month, "en-US", {
           month: "long",
@@ -163,7 +163,7 @@ const monthView = definePrimitive({
       },
       bind: (el, { api, props }) => api.grid.bind(el, props),
     }),
-    agenda: slot<{}, { date: string; event: string | undefined }>({
+    agenda: slot<object, { date: string; event: string | undefined }>({
       state: (state) => ({
         date: formatDate(state.picked, "en-US", {
           weekday: "long",

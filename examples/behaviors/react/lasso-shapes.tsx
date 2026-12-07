@@ -203,7 +203,7 @@ const canvas = definePrimitive({
         "aria-multiselectable": "true",
         style: "position:relative;touch-action:none;user-select:none",
       }),
-      live: live<CanvasState, any, {}>((state) => ({
+      live: live<CanvasState, any, object>((state) => ({
         "data-drawing": state.lasso ? "" : undefined,
       })),
       on: {
@@ -260,7 +260,7 @@ const canvas = definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<CanvasState, any, {}>((state, { api }) => ({
+      live: live<CanvasState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

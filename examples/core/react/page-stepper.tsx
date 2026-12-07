@@ -28,7 +28,7 @@ const pager = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, PagerState>({
+    root: slot<object, PagerState>({
       state: (state) => ({ page: state.page }),
       attrs: (state) => ({
         role: "spinbutton",

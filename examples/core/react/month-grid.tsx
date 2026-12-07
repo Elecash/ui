@@ -95,7 +95,7 @@ const month = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, MonthRootState>({
+    root: slot<object, MonthRootState>({
       state: (state, { api }) => {
         const { title, weekdays, weeks } = api.viewOf(state)
         return { title, weekdays, weeks }

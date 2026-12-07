@@ -23,7 +23,7 @@ Use `data-slot` rather than generated ids, which can change.
 Give a part an attribute for each state you want to style. Here, the root's `attrs` adds `data-copied` while the text is copied:
 
 ```ts
-root: slot<{}, { copied: boolean }>({
+root: slot<object, { copied: boolean }>({
   state: (state) => ({ copied: state.copied }),
   attrs: (state) => ({ type: "button", "data-copied": state.copied ? "" : undefined }),
   press: ({ api }) => api.copy(),

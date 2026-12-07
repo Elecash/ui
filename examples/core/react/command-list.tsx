@@ -40,7 +40,7 @@ const editList = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}>({
+    root: slot<object>({
       attrs: (state, part) => ({
         role: "listbox",
         tabindex: "0",

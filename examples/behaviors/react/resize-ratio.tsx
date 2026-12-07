@@ -54,7 +54,7 @@ const video = definePrimitive({
       attrs: (state, { api }) => ({
         style: `${api.resize.boxStyle(state, "video")};touch-action:none`,
       }),
-      live: live<VideoState, any, {}>((state, { api }) => ({
+      live: live<VideoState, any, object>((state, { api }) => ({
         style: api.resize.style(state, "video"),
       })),
       on: {

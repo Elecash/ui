@@ -147,7 +147,7 @@ const day = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { plan: Record<string, number> }>({
+    root: slot<object, { plan: Record<string, number> }>({
       state: (state) => ({ plan: state.plan }),
     }),
     hours: slot({ attrs: () => ({ role: "list" }) }),

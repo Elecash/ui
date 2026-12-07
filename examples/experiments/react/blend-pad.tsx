@@ -307,7 +307,7 @@ const blendPad = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, BlendPadRootState>({
+    root: slot<object, BlendPadRootState>({
       state: (state) => ({ dragging: state.dragging, gliding: state.gliding }),
       attrs: (state) => ({
         "data-dragging": state.dragging ? "" : undefined,
@@ -323,7 +323,7 @@ const blendPad = /* @__PURE__ */ definePrimitive({
           el && api.padPointerdown(event, el),
       },
     }),
-    puck: slot<{}, BlendPadPuckState>({
+    puck: slot<object, BlendPadPuckState>({
       state: (state) => ({
         weights: blendWeights(state.value, state.anchors),
         x: state.value.x,

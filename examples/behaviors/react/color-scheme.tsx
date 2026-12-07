@@ -51,7 +51,7 @@ const schemePicker = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { colorScheme: ColorSchemeState }>({
+    root: slot<object, { colorScheme: ColorSchemeState }>({
       state: (state) => ({ colorScheme: state.colorScheme }),
       attrs: (state) => ({ "data-color-scheme": state.colorScheme.value }),
       bind: (_el, part) => colorScheme.follow(part.store, "colorScheme"),

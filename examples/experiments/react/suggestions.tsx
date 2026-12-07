@@ -272,7 +272,7 @@ const suggestions = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    list: slot<{}, SuggestionsListState>({
+    list: slot<object, SuggestionsListState>({
       state: (state) => ({
         pending: state.suggestions.filter(
           (s) => statusOf(state, s.id) === "pending"
@@ -337,7 +337,7 @@ const suggestions = /* @__PURE__ */ definePrimitive({
       press: ({ api, props }, event) =>
         void api.reject(props.value, { reason: "item-press", event }),
     }),
-    "accept-all": slot<{}, SuggestionsAcceptAllState>({
+    "accept-all": slot<object, SuggestionsAcceptAllState>({
       state: (state) => ({ disabled: !anyPending(state) }),
       attrs: (state) => ({
         type: "button",
@@ -349,7 +349,7 @@ const suggestions = /* @__PURE__ */ definePrimitive({
     spotlight: slot({
       present: (state) => !!state.previewing,
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<SuggestionsState, any, {}>((state) =>
+      live: live<SuggestionsState, any, object>((state) =>
         state.spot
           ? {
               "data-placed": "",

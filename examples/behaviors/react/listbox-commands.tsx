@@ -183,7 +183,7 @@ const launcher = definePrimitive({
         keydown: (event, { api }) => api.keydown(event),
       },
     }),
-    list: slot<{}, { sections: Section[] }>({
+    list: slot<object, { sections: Section[] }>({
       state: (_state, { api }) => ({
         sections: api.listbox.items() as Section[],
       }),

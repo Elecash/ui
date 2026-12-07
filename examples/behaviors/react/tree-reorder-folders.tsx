@@ -159,7 +159,7 @@ const filetree = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    tree: slot<{}, { rows: TreeReorderRow[] }>({
+    tree: slot<object, { rows: TreeReorderRow[] }>({
       state: (state, { api }) => ({
         rows: openRows(api.tree.rows(state), state.expanded, state.moving?.key),
       }),
@@ -216,7 +216,7 @@ const filetree = definePrimitive({
         },
       },
     }),
-    pane: slot<{}, { folder: string; path: string[] }>({
+    pane: slot<object, { folder: string; path: string[] }>({
       state: (state) => ({
         folder: state.current,
         path: pathOf(state.rows, state.current),

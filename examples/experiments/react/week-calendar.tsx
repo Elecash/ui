@@ -220,7 +220,7 @@ const weekCalendar = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, WeekCalendarRootState>({
+    root: slot<object, WeekCalendarRootState>({
       state: (state, { api }) => ({ events: api.spans.spans(state) }),
       attrs: (_state, { id }) => ({ "aria-describedby": `${id}-instructions` }),
       on: { keydown: (event, { api }) => api.rootKeydown(event) },
@@ -291,7 +291,7 @@ const weekCalendar = /* @__PURE__ */ definePrimitive({
       },
       bind: (el, { api }) => api.edit.bindInput(el as HTMLInputElement),
     }),
-    undo: slot<{}, WeekCalendarActionState>({
+    undo: slot<object, WeekCalendarActionState>({
       state: (state) => ({ disabled: !state.canUndo }),
       attrs: (state) => ({
         type: "button",
@@ -299,7 +299,7 @@ const weekCalendar = /* @__PURE__ */ definePrimitive({
       }),
       press: ({ api }, event) => api.undo(event),
     }),
-    redo: slot<{}, WeekCalendarActionState>({
+    redo: slot<object, WeekCalendarActionState>({
       state: (state) => ({ disabled: !state.canRedo }),
       attrs: (state) => ({
         type: "button",

@@ -160,7 +160,7 @@ const desktop = definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<DesktopState, any, {}>((state, { api }) => ({
+      live: live<DesktopState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

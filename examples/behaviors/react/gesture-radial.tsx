@@ -193,17 +193,19 @@ const moodboard = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { placed: Placed[]; pointing: number; isOpen: boolean }>({
-      state: (state) => ({
-        placed: state.placed,
-        pointing: state.pointing,
-        isOpen: state.menu !== null,
-      }),
-      on: {
-        focusout: (event, { el, api }) =>
-          !el!.contains(event.relatedTarget as Node | null) && api.close(),
-      },
-    }),
+    root: slot<object, { placed: Placed[]; pointing: number; isOpen: boolean }>(
+      {
+        state: (state) => ({
+          placed: state.placed,
+          pointing: state.pointing,
+          isOpen: state.menu !== null,
+        }),
+        on: {
+          focusout: (event, { el, api }) =>
+            !el!.contains(event.relatedTarget as Node | null) && api.close(),
+        },
+      }
+    ),
     canvas: slot({
       attrs: (state) => ({
         role: "button",
@@ -228,7 +230,7 @@ const moodboard = definePrimitive({
     }),
     stroke: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<MoodboardState, any, {}>((state) => ({
+      live: live<MoodboardState, any, object>((state) => ({
         hidden: state.stroke ? undefined : "",
         style: state.stroke
           ? css({

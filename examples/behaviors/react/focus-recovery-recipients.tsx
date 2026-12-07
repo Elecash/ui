@@ -58,7 +58,7 @@ const recipients = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { people: string[] }>({
+    root: slot<object, { people: string[] }>({
       state: (state) => ({ people: state.people }),
     }),
     label: slot({

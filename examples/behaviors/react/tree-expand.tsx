@@ -49,7 +49,7 @@ const fileList = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { shown: readonly string[] }>({
+    root: slot<object, { shown: readonly string[] }>({
       state: (state) => ({ shown: files.visible(state.expanded) }),
     }),
     row: slot<{ value: string }>({

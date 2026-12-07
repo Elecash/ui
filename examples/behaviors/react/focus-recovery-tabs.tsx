@@ -77,7 +77,7 @@ const workbench = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { files: string[]; active: string | null }>({
+    root: slot<object, { files: string[]; active: string | null }>({
       state: (state) => ({ files: state.files, active: state.active }),
     }),
     tabs: slot({ attrs: () => ({ role: "tablist" }) }),

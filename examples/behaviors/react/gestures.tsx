@@ -120,7 +120,7 @@ const fan = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { speed: number }>({
+    root: slot<object, { speed: number }>({
       state: (state) => ({ speed: state.speed }),
       attrs: () => ({ style: css({ position: "relative" }) }),
     }),
@@ -133,7 +133,7 @@ const fan = definePrimitive({
         "aria-valuenow": String(state.speed),
         "aria-valuetext": speeds[state.speed],
       }),
-      live: live<FanState, any, {}>((state) => ({
+      live: live<FanState, any, object>((state) => ({
         "data-dragging": state.offset === null ? undefined : "",
         style: css({
           position: "absolute",

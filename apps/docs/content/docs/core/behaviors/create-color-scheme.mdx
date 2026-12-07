@@ -89,7 +89,7 @@ Map `data-color-scheme` to the CSS `color-scheme` property. Use `light-dark()` t
 }
 ```
 
-For `"system"`, the browser chooses the scheme. Form controls and scrollbars follow it too. Declare the color variables on each element with its own scheme, so a dark sidebar can use different colors from the page.
+For `"system"`, the browser chooses the scheme. Form controls and scrollbars follow it too. Declare the color variables on each element with its own scheme, so a dark sidebar can use different colors from the page. This also keeps the colors right in Next.js, whose build turns `light-dark()` into variables that these `color-scheme` rules set.
 
 For a page with one global scheme, Tailwind's `dark:` variant can handle both Dark and System:
 

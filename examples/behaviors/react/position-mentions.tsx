@@ -140,7 +140,7 @@ const mentions = definePrimitive({
       },
       bind: (el, { api }) => api.connect(el as HTMLTextAreaElement),
     }),
-    list: slot<{}, { found: Person[] }>({
+    list: slot<object, { found: Person[] }>({
       present: isOpen,
       state: (state) => ({ found: matching(state.query ?? "") }),
       attrs: (_state, { id }) => ({ id: `${id}-people`, role: "listbox" }),

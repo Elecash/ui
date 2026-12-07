@@ -460,7 +460,7 @@ const spreadsheet = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    grid: slot<{}, SpreadsheetGridState>({
+    grid: slot<object, SpreadsheetGridState>({
       state: (state) => ({ editing: !!state.editing }),
       attrs: (_state, { api }) => ({
         role: "grid",
@@ -478,14 +478,14 @@ const spreadsheet = /* @__PURE__ */ definePrimitive({
         paste: (event, { api }) => api.paste(event),
       },
     }),
-    name: slot<{}, SpreadsheetNameBoxState>({
+    name: slot<object, SpreadsheetNameBoxState>({
       state: (state, { api }) => {
         const bounds = api.range.bounds(state)
         return { selection: bounds ? rangeName(bounds) : "A1" }
       },
       attrs: () => ({ "aria-label": "Selection" }),
     }),
-    formula: slot<{}, SpreadsheetFormulaBarState>({
+    formula: slot<object, SpreadsheetFormulaBarState>({
       state: (state) => ({
         formula: state.active
           ? (state.cells[cellName(state.active)] ?? "")
@@ -493,7 +493,7 @@ const spreadsheet = /* @__PURE__ */ definePrimitive({
       }),
       attrs: () => ({ "aria-label": "Formula" }),
     }),
-    summary: slot<{}, SpreadsheetSummaryState>({
+    summary: slot<object, SpreadsheetSummaryState>({
       state: (state, { api }) => api.summary(state),
       attrs: () => ({ role: "status" }),
     }),

@@ -115,7 +115,7 @@ const chooser = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { lists: TransferLists }>({
+    root: slot<object, { lists: TransferLists }>({
       state: (state, { api }) => ({ lists: api.transfer.lists(state) }),
       attrs: () => ({ role: "group" }),
     }),

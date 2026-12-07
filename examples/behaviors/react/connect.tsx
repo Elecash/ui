@@ -90,7 +90,7 @@ const flow = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { edges: FlowEdge[] }>({
+    root: slot<object, { edges: FlowEdge[] }>({
       state: (state) => ({ edges: state.edges }),
       attrs: () => ({ style: css({ position: "relative" }) }),
     }),
@@ -147,7 +147,7 @@ const flow = definePrimitive({
       }),
     }),
     draft: slot({
-      live: live<FlowState, any, {}>((state) => {
+      live: live<FlowState, any, object>((state) => {
         const draft = state.connecting
         if (!draft) {
           return { d: "" }

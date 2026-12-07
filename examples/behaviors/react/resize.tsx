@@ -52,7 +52,7 @@ const frame = definePrimitive({
       attrs: (state, { api }) => ({
         style: `${api.resize.boxStyle(state, "frame")};touch-action:none`,
       }),
-      live: live<FrameState, any, {}>((state, { api }) => ({
+      live: live<FrameState, any, object>((state, { api }) => ({
         style: api.resize.style(state, "frame"),
       })),
       on: {

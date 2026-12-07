@@ -12,7 +12,7 @@ const languageTag = definePrimitive({
     change: (tag: string) => context.store.set({ tag }),
   }),
   slots: (slot) => ({
-    root: slot<{}, { locale: string | undefined }>({
+    root: slot<object, { locale: string | undefined }>({
       state: (state) => ({ locale: toLocale(state.tag) }),
     }),
     input: slot({

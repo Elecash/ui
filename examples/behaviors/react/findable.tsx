@@ -17,7 +17,7 @@ const recipe = definePrimitive({
     show: () => context.store.set({ shown: true }),
   }),
   slots: (slot) => ({
-    root: slot<{}, { shown: boolean; findable: boolean }>({
+    root: slot<object, { shown: boolean; findable: boolean }>({
       state: (state) => ({
         shown: state.shown,
         findable: supportsHiddenUntilFound(),

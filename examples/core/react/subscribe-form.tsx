@@ -36,7 +36,7 @@ const subscribe = definePrimitive({
         "aria-invalid": state.error ? "true" : undefined,
       }),
     }),
-    error: slot<{}, { error: string | null }>({
+    error: slot<object, { error: string | null }>({
       present: (state) => state.error !== null,
       state: (state) => ({ error: state.error }),
     }),

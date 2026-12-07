@@ -96,7 +96,7 @@ const replies = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { top: readonly string[] }>({
+    root: slot<object, { top: readonly string[] }>({
       state: (_state, { api }) => ({ top: api.thread.children(null) }),
     }),
     comment: slot<

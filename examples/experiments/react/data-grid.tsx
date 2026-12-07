@@ -310,7 +310,7 @@ const dataGrid = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, Omit<DataGridRootState, "items">>({
+    root: slot<object, Omit<DataGridRootState, "items">>({
       state: (state, { api }) => ({
         rows: api.sorted(),
         selected: state.selected.length,

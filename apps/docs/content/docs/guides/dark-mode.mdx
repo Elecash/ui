@@ -287,6 +287,7 @@ body {
 - With `"system"`, the browser picks the scheme from the device's setting, so the page is right even before any JavaScript runs.
 - Form controls and scrollbars follow `color-scheme` too, so they match without extra styles.
 - In Tailwind, `dark:` covers both a Dark choice and System on a dark device.
+- In Next.js, the build turns `light-dark()` into variables that follow the `color-scheme` rules in your stylesheet. Set the scheme with rules like these, and declare the colors on each element with its own scheme, as `[data-color-scheme]` does here.
 
 ## Add a Switcher
 

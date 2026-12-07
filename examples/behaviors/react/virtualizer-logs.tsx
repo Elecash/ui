@@ -171,7 +171,7 @@ const logview = definePrimitive({
     return { virtual, line: (index: number) => shown[index] }
   },
   slots: (slot) => ({
-    root: slot<{}, { items: VirtualItem[] }>({
+    root: slot<object, { items: VirtualItem[] }>({
       state: (state) => ({ items: state.items }),
     }),
     scroller: slot({

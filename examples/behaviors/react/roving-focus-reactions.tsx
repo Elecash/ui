@@ -92,7 +92,7 @@ const reactionBar = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { shown: string[]; unused: string[]; adding: boolean }>({
+    root: slot<object, { shown: string[]; unused: string[]; adding: boolean }>({
       state: (state) => ({
         shown: Object.keys(state.counts),
         unused: unused(state),

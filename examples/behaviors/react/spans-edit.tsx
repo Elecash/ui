@@ -103,7 +103,7 @@ const room = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { bookings: Booking[] }>({
+    root: slot<object, { bookings: Booking[] }>({
       state: (state, { api }) => ({ bookings: api.spans.spans(state) }),
     }),
     track: slot<{ value: string }>({

@@ -117,7 +117,7 @@ const imageCropper = /* @__PURE__ */ definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, ImageCropperRootState>({
+    root: slot<object, ImageCropperRootState>({
       state: (state, { api }) => ({
         crop: api.resize.box(state, "crop")!,
         dragging: api.resize.dragging(state, "crop"),
@@ -133,7 +133,7 @@ const imageCropper = /* @__PURE__ */ definePrimitive({
         }),
       }),
     }),
-    box: slot<{}, ImageCropperBoxState>({
+    box: slot<object, ImageCropperBoxState>({
       state: (state, { api }) => ({
         dragging: api.resize.dragging(state, "crop"),
       }),
@@ -147,7 +147,7 @@ const imageCropper = /* @__PURE__ */ definePrimitive({
           style: `${api.resize.boxStyle(state, "crop")};cursor:move;touch-action:none`,
         }
       },
-      live: live<ImageCropperState, any, {}>((state, { api }) => ({
+      live: live<ImageCropperState, any, object>((state, { api }) => ({
         style: api.resize.style(state, "crop"),
         "data-dragging": api.resize.dragging(state, "crop"),
       })),

@@ -78,7 +78,7 @@ const auditorium = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { chosen: string[] }>({
+    root: slot<object, { chosen: string[] }>({
       attrs: () => ({ role: "group" }),
       state: (state) => ({ chosen: state.chosen }),
     }),

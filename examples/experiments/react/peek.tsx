@@ -86,7 +86,7 @@ const peek = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, PeekRootState>({
+    root: slot<object, PeekRootState>({
       state: (state) => ({ value: state.value, preview: state.preview }),
       attrs: () => ({
         role: "radiogroup",

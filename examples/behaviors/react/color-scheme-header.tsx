@@ -114,7 +114,7 @@ const masthead = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, { section: string }>({
+    root: slot<object, { section: string }>({
       state: (state) => ({ section: state.section }),
       bind: (_el, part) => colorScheme.follow(part.store, "colorScheme"),
     }),

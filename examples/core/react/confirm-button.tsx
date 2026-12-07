@@ -44,7 +44,7 @@ const confirmButton = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, ConfirmButtonState>({
+    root: slot<object, ConfirmButtonState>({
       state: (state) => ({ armed: state.armed }),
       attrs: (state) => ({
         type: "button",

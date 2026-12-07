@@ -134,7 +134,7 @@ const emojiSearch = definePrimitive({
         keydown: (event, { api }) => api.keydown(event),
       },
     }),
-    list: slot<{}, { items: ListItem[] }>({
+    list: slot<object, { items: ListItem[] }>({
       state: (_state, { api }) => ({
         items: api.listbox.items() as ListItem[],
       }),

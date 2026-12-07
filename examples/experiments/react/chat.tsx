@@ -51,7 +51,7 @@ const chat = /* @__PURE__ */ definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, ChatRootState>({ state: (state) => state }),
+    root: slot<object, ChatRootState>({ state: (state) => state }),
     log: slot({
       attrs: () => ({
         role: "log",
@@ -61,10 +61,10 @@ const chat = /* @__PURE__ */ definePrimitive({
       }),
       bind: (el, { api }) => api.stick.connect(el),
     }),
-    jump: slot<{}, ChatJumpState>({
+    jump: slot<object, ChatJumpState>({
       state: (state) => ({ visible: away(state), unseen: state.unseen }),
       attrs: () => ({ type: "button" }),
-      live: live<StickToBottomState, any, {}>((state) => ({
+      live: live<StickToBottomState, any, object>((state) => ({
         "data-visible": away(state) ? "" : undefined,
         "data-unseen": state.unseen ? "" : undefined,
         tabindex: away(state) ? undefined : "-1",

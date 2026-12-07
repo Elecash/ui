@@ -99,7 +99,7 @@ const desktop = definePrimitive({
         "aria-multiselectable": "true",
         style: "position:relative;touch-action:none;user-select:none",
       }),
-      live: live<DesktopState, any, {}>((state) => ({
+      live: live<DesktopState, any, object>((state) => ({
         "data-drawing": state.lasso ? "" : undefined,
       })),
       on: {
@@ -136,7 +136,7 @@ const desktop = definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<DesktopState, any, {}>((state, { api }) => ({
+      live: live<DesktopState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

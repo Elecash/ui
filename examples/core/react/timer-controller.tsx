@@ -53,7 +53,7 @@ const countdown = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, CountdownState>({
+    root: slot<object, CountdownState>({
       state: (state) => ({ left: state.left }),
       attrs: () => ({ role: "timer" }),
     }),

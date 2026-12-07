@@ -111,7 +111,7 @@ const sidenav = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, { page: PageKey }>({
+    root: slot<object, { page: PageKey }>({
       state: (state) => ({ page: state.page }),
       bind: (_el, part) => sidebar.follow(part.store, "sidebar"),
     }),

@@ -32,7 +32,7 @@ const fileList = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { files: string[] }>({
+    root: slot<object, { files: string[] }>({
       state: (state) => ({ files: state.files }),
       attrs: () => ({ role: "list" }),
     }),

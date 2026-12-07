@@ -156,7 +156,7 @@ const roll = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { albums: Record<string, string[]> }>({
+    root: slot<object, { albums: Record<string, string[]> }>({
       state: (state) => ({ albums: state.albums }),
     }),
     photos: slot({

@@ -61,7 +61,7 @@ const linkPreview = /* @__PURE__ */ definePrimitive({
   api: (context) => createPopup(context, { preset: hoverCardPreset }),
   slots: (slot) => ({
     ...popupSlots(slot),
-    image: slot<{}, LinkPreviewImageState>({
+    image: slot<object, LinkPreviewImageState>({
       present: (state) => !!pageOf(state)?.image,
       state: (state) => ({ open: state.open }),
       attrs: (state) => ({

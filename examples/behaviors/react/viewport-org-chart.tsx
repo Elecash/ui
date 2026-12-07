@@ -100,7 +100,7 @@ const chart = definePrimitive({
       attrs: () => ({
         style: css({ position: "absolute", left: "0", top: "0" }),
       }),
-      live: live<ChartState, any, {}>((state, { api }) => ({
+      live: live<ChartState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),
@@ -122,7 +122,7 @@ const chart = definePrimitive({
       },
     }),
     zoom: slot({
-      live: live<ChartState, any, {}>((state) => ({
+      live: live<ChartState, any, object>((state) => ({
         "data-zoom": `${Math.round(state.viewport.zoom * 100)}%`,
       })),
     }),

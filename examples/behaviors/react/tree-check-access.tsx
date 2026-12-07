@@ -78,7 +78,7 @@ const roleAccess = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({ attrs: () => ({ role: "group" }) }),
-    count: slot<{}, { count: number }>({
+    count: slot<object, { count: number }>({
       state: (state) => ({ count: state.granted.length }),
     }),
     permission: slot<{ value: string }>({

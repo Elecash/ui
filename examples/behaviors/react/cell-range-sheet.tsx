@@ -144,7 +144,7 @@ const workbook = definePrimitive({
       },
       bind: (el, { api, props }) => api.range.bind(el, props),
     }),
-    status: slot<{}, WorkbookStatusState>({
+    status: slot<object, WorkbookStatusState>({
       state: (state, { api }) => {
         const bounds = api.range.bounds(state)!
         return { name: nameOf(bounds), ...totalsOf(bounds) }

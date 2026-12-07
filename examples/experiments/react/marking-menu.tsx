@@ -298,7 +298,7 @@ const markingMenu = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    surface: slot<{}, MarkingMenuSurfaceState>({
+    surface: slot<object, MarkingMenuSurfaceState>({
       state: (state) => ({ mode: state.mode, open: state.open }),
       attrs: (state) => ({
         tabindex: "0",
@@ -318,7 +318,7 @@ const markingMenu = /* @__PURE__ */ definePrimitive({
         contextmenu: (event) => event.preventDefault(),
       },
     }),
-    stroke: slot<{}, MarkingMenuStrokeState>({
+    stroke: slot<object, MarkingMenuStrokeState>({
       present: (state) => state.mode !== "idle",
       state: (state) => ({ mode: state.mode }),
       attrs: (state) => ({
@@ -331,7 +331,7 @@ const markingMenu = /* @__PURE__ */ definePrimitive({
           "pointer-events": "none",
         }),
       }),
-      live: live<MarkingMenuState, any, {}>((state) => ({
+      live: live<MarkingMenuState, any, object>((state) => ({
         style: css({
           "--stroke-length": `${Math.round(Math.hypot(state.stroke.dx, state.stroke.dy))}px`,
           "--stroke-angle": `${Math.atan2(state.stroke.dy, state.stroke.dx)}rad`,

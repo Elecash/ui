@@ -102,7 +102,7 @@ const assistant = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, AssistantRootState>({
+    root: slot<object, AssistantRootState>({
       state: (state) => ({
         messages: state.messages,
         writing: state.writing,

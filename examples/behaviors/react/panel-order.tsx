@@ -86,7 +86,10 @@ const orderSummary = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { open: string[]; promo: string | null; invalid: boolean }>({
+    root: slot<
+      object,
+      { open: string[]; promo: string | null; invalid: boolean }
+    >({
       state: (state) => ({
         open: state.open,
         promo: state.promo,

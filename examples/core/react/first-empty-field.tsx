@@ -23,7 +23,7 @@ const checkout = definePrimitive({
       props: { value: "string" },
       attrs: (_state, part) => ({ name: part.props.value }),
     }),
-    next: slot<{}, CheckoutState>({
+    next: slot<object, CheckoutState>({
       state: (state) => ({ missing: state.missing }),
       attrs: () => ({ type: "button" }),
       press: ({ api }) => api.next(),

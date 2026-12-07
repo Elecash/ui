@@ -26,7 +26,7 @@ const checklist = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, ChecklistState>({
+    root: slot<object, ChecklistState>({
       state: (state) => ({ done: state.done }),
     }),
     list: slot({ attrs: () => ({ role: "list" }) }),

@@ -79,7 +79,7 @@ It hands back the same array while the open keys stay the same, so it's cheap to
 A slot's `state` gives the visible keys to your markup, and each row reads its place in the tree. This is how the file explorer at the top of the page renders a tree where every row sits side by side:
 
 ```ts
-tree: slot<{}, { shown: readonly string[] }>({
+tree: slot<object, { shown: readonly string[] }>({
   state: (state, { api }) => ({ shown: api.tree.visible(state.expanded) }),
   attrs: () => ({ role: "tree" }),
 }),

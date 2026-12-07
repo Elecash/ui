@@ -128,7 +128,7 @@ const mailroom = definePrimitive({
   },
   slots: (slot) => ({
     root: slot<
-      {},
+      object,
       { messages: string[]; last?: { key: string; action: MailAction } }
     >({
       state: (state) => ({

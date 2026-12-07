@@ -302,7 +302,7 @@ const canvas = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, CanvasRootState>({
+    root: slot<object, CanvasRootState>({
       state: (state) => ({ edges: state.edges }),
       attrs: () => ({
         style: css({
@@ -312,7 +312,7 @@ const canvas = /* @__PURE__ */ definePrimitive({
           "user-select": "none",
         }),
       }),
-      live: live<CanvasState, any, {}>((state) => ({
+      live: live<CanvasState, any, object>((state) => ({
         "data-connecting": state.connecting ? "" : undefined,
         style: css({ "--canvas-zoom": state.viewport.zoom }),
       })),
@@ -342,7 +342,7 @@ const canvas = /* @__PURE__ */ definePrimitive({
           height: "1px",
         }),
       }),
-      live: live<CanvasState, any, {}>((state, { api }) => ({
+      live: live<CanvasState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),
@@ -465,7 +465,7 @@ const canvas = /* @__PURE__ */ definePrimitive({
     }),
     wire: slot({
       attrs: () => ({ fill: "none", "aria-hidden": "true" }),
-      live: live<CanvasState, any, {}>((state, { api }) => {
+      live: live<CanvasState, any, object>((state, { api }) => {
         const draft = state.connecting
         if (!draft) {
           return { d: "" }
@@ -484,7 +484,7 @@ const canvas = /* @__PURE__ */ definePrimitive({
     }),
     lasso: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      live: live<CanvasState, any, {}>((state, { api }) => ({
+      live: live<CanvasState, any, object>((state, { api }) => ({
         style: api.lasso.style(state),
       })),
     }),

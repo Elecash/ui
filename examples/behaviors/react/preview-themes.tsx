@@ -45,7 +45,7 @@ const themes = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { shown: string }>({
+    root: slot<object, { shown: string }>({
       state: (state) => ({ shown: state.preview ?? state.value }),
     }),
     list: slot({

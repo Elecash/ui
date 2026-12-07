@@ -72,7 +72,7 @@ const board = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { lists: TransferLists }>({
+    root: slot<object, { lists: TransferLists }>({
       state: (state, { api }) => ({ lists: api.transfer.lists(state) }),
     }),
     column: slot<{ value: string }>({

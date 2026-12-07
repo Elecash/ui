@@ -107,7 +107,7 @@ const orderList = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, OrdersState>({
+    root: slot<object, OrdersState>({
       state: (state) => ({ open: state.open, statuses: state.statuses }),
     }),
     order: slot<{ value: string }>({

@@ -38,7 +38,7 @@ const hiring = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, HiringState>({
+    root: slot<object, HiringState>({
       state: (state) => ({ stage: state.stage }),
     }),
     card: slot<{ value: string }>({

@@ -46,7 +46,7 @@ const support = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { messages: Message[] }>({
+    root: slot<object, { messages: Message[] }>({
       state: (state) => ({ messages: state.messages }),
     }),
     chat: slot({

@@ -193,7 +193,7 @@ const filing = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { open: string; contents: Record<string, string[]> }>({
+    root: slot<object, { open: string; contents: Record<string, string[]> }>({
       state: (state) => ({ open: state.open, contents: state.contents }),
     }),
     folder: slot<{ value: string }>({

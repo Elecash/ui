@@ -33,7 +33,7 @@ const timetable = definePrimitive({
     }),
   }),
   slots: (slot) => ({
-    root: slot<{}, { first: number }>({
+    root: slot<object, { first: number }>({
       state: (state) => ({ first: state.first }),
     }),
     body: slot({

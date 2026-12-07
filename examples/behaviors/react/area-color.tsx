@@ -44,7 +44,7 @@ const color = definePrimitive({
     return { area }
   },
   slots: (slot) => ({
-    root: slot<{}, { swatch: string }>({
+    root: slot<object, { swatch: string }>({
       state: (state, { api }) => {
         const { x, y } = api.area.fractions(state)
         const lightness = y * (1 - x / 2)

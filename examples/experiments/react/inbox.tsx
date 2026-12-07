@@ -122,7 +122,7 @@ const inbox = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    list: slot<{}, InboxListState>({
+    list: slot<object, InboxListState>({
       state: (state) => ({ messages: state.messages }),
       attrs: () => ({ role: "list" }),
     }),

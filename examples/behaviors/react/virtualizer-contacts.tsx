@@ -314,7 +314,7 @@ const phonebook = definePrimitive({
   },
   slots: (slot) => ({
     root: slot<
-      {},
+      object,
       { items: VirtualItem[]; letter: string; selected: number | null }
     >({
       state: (state) => ({

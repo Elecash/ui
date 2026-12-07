@@ -98,7 +98,7 @@ const ledgerGrid = definePrimitive({
       attrs: () => ({ type: "button" }),
       press: ({ api, key }) => api.pick(key),
     }),
-    summary: slot<{}, { text: string }>({
+    summary: slot<object, { text: string }>({
       state: (state, { api }) => {
         const bounds = api.range.bounds(state)
         if (!bounds) {

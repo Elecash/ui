@@ -74,7 +74,7 @@ const voiceChat = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, VoiceChatState>({
+    root: slot<object, VoiceChatState>({
       state: (state) => ({
         messages: state.messages,
         status: state.status,

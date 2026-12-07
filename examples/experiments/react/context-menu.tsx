@@ -185,7 +185,7 @@ const contextMenu = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    area: slot<{}, ContextMenuAreaState>({
+    area: slot<object, ContextMenuAreaState>({
       state: (state) => ({ open: state.open, target: state.target }),
       on: {
         contextmenu: (event, { api }) => api.areaContextmenu(event),
@@ -193,7 +193,7 @@ const contextMenu = /* @__PURE__ */ definePrimitive({
         keydown: (event, { api }) => api.areaKeydown(event),
       },
     }),
-    menu: slot<{}, ContextMenuPopupState>({
+    menu: slot<object, ContextMenuPopupState>({
       present: (state) => state.open,
       state: (state) => ({ target: state.target }),
       attrs: () => ({

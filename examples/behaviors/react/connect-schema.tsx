@@ -218,7 +218,7 @@ const schema = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { relations: Relation[] }>({
+    root: slot<object, { relations: Relation[] }>({
       state: (state) => ({ relations: state.relations }),
       attrs: () => ({ role: "group" }),
     }),
@@ -300,7 +300,7 @@ const schema = definePrimitive({
       }),
     }),
     draft: slot({
-      live: live<SchemaState, any, {}>((state) => {
+      live: live<SchemaState, any, object>((state) => {
         const draft = state.relating
         if (!draft) {
           return { d: "" }

@@ -47,7 +47,7 @@ const board = definePrimitive({
       attrs: () => ({
         style: css({ position: "absolute", left: "0", top: "0" }),
       }),
-      live: live<BoardState, any, {}>((state, { api }) => ({
+      live: live<BoardState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),

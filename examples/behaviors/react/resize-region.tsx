@@ -51,7 +51,7 @@ const capture = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { region: ResizeBox }>({
+    root: slot<object, { region: ResizeBox }>({
       attrs: () => ({ style: "position:relative;overflow:hidden" }),
       state: (state, { api }) => ({
         region: api.resize.box(state, "region") ?? state.region,

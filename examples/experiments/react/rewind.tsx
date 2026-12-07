@@ -82,7 +82,7 @@ const rewind = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, RewindRootState>({
+    root: slot<object, RewindRootState>({
       state: (state) => ({
         entries: state.entries,
         position: state.position,

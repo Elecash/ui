@@ -106,7 +106,7 @@ const livestream = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, LivestreamRootState>({
+    root: slot<object, LivestreamRootState>({
       state: (state) => ({
         comments: state.comments,
         live: state.live,

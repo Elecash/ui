@@ -149,14 +149,14 @@ const layerpanel = definePrimitive({
       }),
       press: ({ api }) => api.toggleLock(),
     }),
-    canvas: slot<{}, { rows: TreeReorderRow[]; selected: string }>({
+    canvas: slot<object, { rows: TreeReorderRow[]; selected: string }>({
       state: (state, { api }) => ({
         rows: api.tree.rows(state),
         selected: state.selected,
       }),
       attrs: () => ({ role: "img" }),
     }),
-    list: slot<{}, { rows: TreeReorderRow[] }>({
+    list: slot<object, { rows: TreeReorderRow[] }>({
       state: (state, { api }) => ({ rows: api.tree.rows(state) }),
       attrs: (_state, { id }) => ({
         role: "tree",

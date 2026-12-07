@@ -65,7 +65,7 @@ const map = definePrimitive({
           "pointer-events": "auto",
         }),
       }),
-      live: live<MapState, any, {}>((state, { api }) => ({
+      live: live<MapState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),

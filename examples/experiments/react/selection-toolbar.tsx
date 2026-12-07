@@ -109,7 +109,7 @@ const selectionToolbar = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, SelectionToolbarRootState>({
+    root: slot<object, SelectionToolbarRootState>({
       state: (state) => ({ open: state.open, text: state.text }),
     }),
     passage: slot({

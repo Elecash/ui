@@ -33,7 +33,7 @@ const priorities = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, PrioritiesState>({
+    root: slot<object, PrioritiesState>({
       state: (state) => ({ order: state.order }),
     }),
     up: slot<{ value: string }>({

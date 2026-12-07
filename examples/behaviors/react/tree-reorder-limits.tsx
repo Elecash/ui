@@ -78,7 +78,7 @@ const folders = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { rows: TreeReorderRow[] }>({
+    root: slot<object, { rows: TreeReorderRow[] }>({
       state: (state, { api }) => ({ rows: api.tree.rows(state) }),
       attrs: () => ({ role: "tree" }),
     }),

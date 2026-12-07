@@ -72,7 +72,7 @@ const handbook = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    list: slot<{}, { rows: TreeReorderRow[] }>({
+    list: slot<object, { rows: TreeReorderRow[] }>({
       state: (state, { api }) => ({ rows: api.tree.rows(state) }),
       attrs: (_state, { id }) => ({
         role: "tree",

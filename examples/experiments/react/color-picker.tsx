@@ -128,7 +128,7 @@ const colorPicker = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, ColorPickerRootState>({
+    root: slot<object, ColorPickerRootState>({
       state: (state) => ({ color: state.color, hex: toHex(state.color) }),
     }),
     area: slot({

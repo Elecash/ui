@@ -68,7 +68,10 @@ const notebook = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { items: VirtualItem[]; newest: boolean; large: boolean }>({
+    root: slot<
+      object,
+      { items: VirtualItem[]; newest: boolean; large: boolean }
+    >({
       state: (state) => ({
         items: state.items,
         newest: state.newest,

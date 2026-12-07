@@ -74,7 +74,7 @@ The [roving focus](./create-roving-focus) lets the arrow keys walk between rows 
 Render from `tree.rows(state)`. It reads the draft while an item moves and the committed rows otherwise. Keep each row's key stable as the order changes:
 
 ```ts
-outline: slot<{}, { rows: TreeReorderRow[] }>({
+outline: slot<object, { rows: TreeReorderRow[] }>({
   state: (state, { api }) => ({ rows: api.tree.rows(state) }),
   attrs: () => ({ role: "tree" }),
 }),

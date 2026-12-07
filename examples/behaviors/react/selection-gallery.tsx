@@ -91,7 +91,7 @@ const album = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { picked: number; shared: number }>({
+    root: slot<object, { picked: number; shared: number }>({
       state: (state) => ({ picked: state.value.length, shared: state.shared }),
     }),
     grid: slot({

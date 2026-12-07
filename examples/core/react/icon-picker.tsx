@@ -221,7 +221,7 @@ const iconPicker = definePrimitive({
         keydown: (event, { api }) => api.searchKeydown(event),
       },
     }),
-    grid: slot<{}, { query: string }>({
+    grid: slot<object, { query: string }>({
       attrs: () => ({ role: "group" }),
       state: (state) => ({ query: state.query }),
       on: { pointerleave: (_event, { api }) => api.setHovered(null) },
@@ -247,7 +247,7 @@ const iconPicker = definePrimitive({
       },
       bind: (el, part) => part.api.roving.bind(el, part),
     }),
-    preview: slot<{}, { active: string | null }>({
+    preview: slot<object, { active: string | null }>({
       state: (state) => ({
         active:
           state.hovered ?? state.focused ?? state.highlighted ?? state.value,

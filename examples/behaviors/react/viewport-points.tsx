@@ -70,7 +70,7 @@ const dots = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { dots: Point[] }>({
+    root: slot<object, { dots: Point[] }>({
       state: (state) => ({ dots: state.dots }),
       attrs: () => ({
         tabindex: "0",
@@ -99,12 +99,12 @@ const dots = definePrimitive({
           "pointer-events": "none",
         }),
       }),
-      live: live<DotsState, any, {}>((state, { api }) => ({
+      live: live<DotsState, any, object>((state, { api }) => ({
         style: api.viewport.style(state),
       })),
     }),
     label: slot({
-      live: live<DotsState, any, {}>((state, { api }) => {
+      live: live<DotsState, any, object>((state, { api }) => {
         const at = api.labelAt(state)
         const dot = state.dots.at(-1)
         return at && dot
@@ -121,7 +121,7 @@ const dots = definePrimitive({
       }),
     }),
     view: slot({
-      live: live<DotsState, any, {}>((state, { api }) => ({
+      live: live<DotsState, any, object>((state, { api }) => ({
         "data-view": state.viewport && api.inView(),
       })),
     }),

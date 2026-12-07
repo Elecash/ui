@@ -211,7 +211,7 @@ const outline = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, OutlineRootState>({
+    root: slot<object, OutlineRootState>({
       state: (state, { api }) => ({
         rows: visibleRows(
           api.tree.rows(state),

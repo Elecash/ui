@@ -74,7 +74,7 @@ const codepad = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, { colorScheme: ColorSchemeState; code: string }>({
+    root: slot<object, { colorScheme: ColorSchemeState; code: string }>({
       state: (state) => ({ colorScheme: state.colorScheme, code: state.code }),
       attrs: (state) => ({ "data-color-scheme": state.colorScheme.value }),
       bind: (_el, part) => editorScheme.follow(part.store, "colorScheme"),

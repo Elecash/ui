@@ -69,7 +69,7 @@ const synth = definePrimitive({
     return { area }
   },
   slots: (slot) => ({
-    root: slot<{}, { curve: string; readout: string }>({
+    root: slot<object, { curve: string; readout: string }>({
       state: (state) => ({
         curve: responseOf(state.filter),
         readout: `${formatHertz(state.filter.x)} · ${state.filter.y}%`,

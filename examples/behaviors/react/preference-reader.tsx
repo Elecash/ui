@@ -69,7 +69,7 @@ const reader = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, { size: Size; face: Face }>({
+    root: slot<object, { size: Size; face: Face }>({
       state: (state) => ({ size: state.size.value, face: state.face.value }),
       bind: (_el, part) => {
         const stops = [

@@ -69,7 +69,7 @@ const chores = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { tasks: Task[]; done: number }>({
+    root: slot<object, { tasks: Task[]; done: number }>({
       state: (state) => ({ tasks: state.tasks, done: state.done }),
     }),
     form: slot({

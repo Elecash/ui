@@ -35,7 +35,7 @@ const buildLog = definePrimitive({
       }),
       bind: (el, { api }) => api.stick.connect(el),
     }),
-    jump: slot<{}, BuildLogJumpState>({
+    jump: slot<object, BuildLogJumpState>({
       state: (state) => ({
         away: !state.following && !state.atBottom,
         unseen: state.unseen,
