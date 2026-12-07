@@ -30,8 +30,7 @@ import {
 import {
   afterFirstFrame,
   openHold,
-  reducedFade,
-  reducedSettle,
+  reducedMotionSettle,
   sampleTranslate,
   startAt,
   type SheetDriver,
@@ -170,9 +169,9 @@ function createPointerDriver(options: SheetDriverOptions) {
     const to = effect.to <= 0 ? closed : effect.to
     const isFade = options.reducedMotion() && (from === closed || to === closed)
     const motion = options.reducedMotion()
-      ? reducedMotion(from, to, isFade)
+      ? reducedMotionSettle(from, to, isFade)
       : springMotion(from, to, effect)
-    writeTranslate(isFade ? Math.max(to, 0) : to)
+    writeTranslate(isFade ? Math.max(from, to) : to)
     if (
       (Math.abs(to - from) < 0.5 && effect.velocity === 0) ||
       motion.duration === 0
@@ -245,17 +244,6 @@ function createPointerDriver(options: SheetDriverOptions) {
     }
   }
 
-  function reducedMotion(from: number, to: number, isFade: boolean) {
-    const duration = isFade ? reducedFade : reducedSettle
-    const ease = (t: number) => 1 - (1 - t) ** 3
-    return {
-      duration,
-      easing: "cubic-bezier(0.33, 1, 0.68, 1)",
-      extentAt: (elapsed: number) =>
-        from + (to - from) * ease(Math.min(1, elapsed / duration)),
-    }
-  }
-
   function stopAnimation() {
     animation?.cancel()
     animation = null
@@ -274,6 +262,7 @@ function createPointerDriver(options: SheetDriverOptions) {
     if (state.restingIndex < 0) {
       closing = null
       targetId = null
+      writeTranslate(options.closedExtent())
       return options.onRest(null)
     }
     targetId = options.config().snapPoints[state.restingIndex].id

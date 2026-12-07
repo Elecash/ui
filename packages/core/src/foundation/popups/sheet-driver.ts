@@ -121,6 +121,17 @@ function sampleTranslate(
 const reducedSettle = 200
 const reducedFade = 150
 
+function reducedMotionSettle(from: number, to: number, isFade: boolean) {
+  const duration = isFade ? reducedFade : reducedSettle
+  const ease = (t: number) => 1 - (1 - t) ** 3
+  return {
+    duration,
+    easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+    extentAt: (elapsed: number) =>
+      from + (to - from) * ease(Math.min(1, Math.max(0, elapsed / duration))),
+  }
+}
+
 // Sets inline styles and returns a function that puts back what was there,
 // property by property, unless something else changed it since.
 function setStyles(el: HTMLElement, styles: Record<string, string>) {
@@ -134,8 +145,7 @@ export {
   afterFirstFrame,
   closedExtentFor,
   openHold,
-  reducedFade,
-  reducedSettle,
+  reducedMotionSettle,
   sampleTranslate,
   setStyles,
   startAt,

@@ -33,6 +33,7 @@ import { setStyle } from "../platform/style"
 import {
   afterFirstFrame,
   openHold,
+  reducedMotionSettle,
   sampleTranslate,
   setStyles,
   startAt,
@@ -64,7 +65,11 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     to: number
     extentAt: (elapsed: number) => number
     startTime: number
+    isFade: boolean
   } | null = null
+  // A finished close holds the sheet out of sight until it opens again, while
+  // presence may still wait on a longer exit beside it.
+  let closedHold: Animation | null = null
   let touching = false
   let scrolledByGesture = false
   // A finger or a wheel that may scroll the sheet's scroller next, like a
@@ -366,47 +371,53 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     onFinish: () => void
   ) {
     stopFlip()
-    const physics = options.config().physics
-    const solver = solveSpring(
-      physics.response,
-      physics.dampingRatio,
-      from - target,
-      0
-    )
-    const duration = Math.max(1, settleTime(solver))
-    const scrolled = Math.max(extentAtTop, target)
+    const reduced = options.reducedMotion()
+    const isFade = reduced && Math.min(from, target) <= -toolbarBleed
+    const shown = isFade ? Math.max(from, target) : target
+    const scrolled = Math.max(extentAtTop, shown)
     host.scrollTop = scrolled - extentAtTop
-    const extentAt = (elapsed: number) =>
-      target + solver.position(Math.max(0, elapsed))
-    const still = Math.abs(target - from) < 0.5
-    const sampled = !still && !supportsLinear()
+    const motion = reduced
+      ? reducedMotionSettle(from, target, isFade)
+      : springMotion(from, target)
+    const sampled = motion.easing === null
     const animation = sheet.animate(
+      isFade
+        ? { opacity: from < target ? [0, 1] : [1, 0] }
+        : {
+            translate: sampled
+              ? sampleTranslate(motion, (extent) => `0 ${scrolled - extent}px`)
+              : [`0 ${scrolled - from}px`, `0 ${scrolled - target}px`],
+          },
       {
-        translate: sampled
-          ? sampleTranslate(
-              { duration, extentAt },
-              (extent) => `0 ${scrolled - extent}px`
-            )
-          : [`0 ${scrolled - from}px`, `0 ${scrolled - target}px`],
-      },
-      {
-        duration,
-        easing:
-          still || sampled
-            ? "linear"
-            : springLinearEasing(solver, from, target, duration),
+        duration: motion.duration,
+        easing: isFade ? "linear" : (motion.easing ?? "linear"),
         fill: "both",
       }
     )
     startAt(animation, startTime)
-    flip = { animation, to: target, extentAt, startTime }
-    options.onMotion({ type: "settle", extentAt, startTime, duration })
+    flip = {
+      animation,
+      to: target,
+      extentAt: isFade ? () => shown : motion.extentAt,
+      startTime,
+      isFade,
+    }
+    options.onMotion({
+      type: "settle",
+      extentAt: motion.extentAt,
+      startTime,
+      duration: motion.duration,
+    })
     animation.onfinish = () => {
       if (flip?.animation !== animation) {
         return
       }
       flip = null
       onFinish()
+      if (target <= -toolbarBleed) {
+        closedHold = animation
+        return
+      }
       animation.cancel()
       // iOS Safari keeps the cancelled translate in the host's scrollable
       // overflow, which halves the resting dim its scroll timeline reads, until
@@ -420,9 +431,32 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     }
   }
 
+  function springMotion(from: number, to: number) {
+    const physics = options.config().physics
+    const solver = solveSpring(
+      physics.response,
+      physics.dampingRatio,
+      from - to,
+      0
+    )
+    const duration = Math.max(1, settleTime(solver))
+    const isStill = Math.abs(to - from) < 0.5
+    return {
+      duration,
+      easing: isStill
+        ? "linear"
+        : supportsLinear()
+          ? springLinearEasing(solver, from, to, duration)
+          : null,
+      extentAt: (elapsed: number) => to + solver.position(Math.max(0, elapsed)),
+    }
+  }
+
   function stopFlip() {
     flip?.animation.cancel()
     flip = null
+    closedHold?.cancel()
+    closedHold = null
   }
 
   function settle(id: string) {
@@ -477,6 +511,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
   return {
     open(id, animate) {
       closing = null
+      stopFlip()
       stopScroll?.()
       targetId = id
       layout()
@@ -563,8 +598,10 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
         if (moving.to !== point.extent || extentAtTop !== top) {
           animateTo(
             point.extent,
-            moving.extentAt(now - moving.startTime),
-            Math.max(now, moving.startTime),
+            moving.isFade
+              ? -toolbarBleed
+              : moving.extentAt(now - moving.startTime),
+            moving.isFade ? moving.startTime : Math.max(now, moving.startTime),
             () => settle(point.id)
           )
           flip = Object.assign(moving, flip)
