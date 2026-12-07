@@ -20,7 +20,7 @@ async function copyText(text: string) {
 }
 ```
 
-`announce` writes to a shared live region. By default, it asks the screen reader to wait for a pause before reading the message. Try it with a screen reader:
+`announce` writes to a shared live region. By default, it asks the screen reader to wait for a pause before reading the message. The region empties again seven seconds later, so someone reading the page doesn't come across an old message. Try it with a screen reader:
 
 <ComponentExample name="behaviors/announce" />
 
