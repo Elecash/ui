@@ -99,7 +99,7 @@ test("a swipe that hides the sheet dismisses it", () => {
 
 test("a wheel scroll that hides the sheet dismisses it", () => {
   const { host, seen } = setup()
-  host.dispatchEvent(new WheelEvent("wheel"))
+  host.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 }))
   scrollClosed(host)
   expect(seen.dismissed).toBe(1)
 })
@@ -116,7 +116,7 @@ test("a flick whose finger lifts before its first scroll event dismisses it", ()
 test("a wheel that scrolled only a list inside the sheet doesn't make a later scroll from code dismiss it", () => {
   vi.useFakeTimers()
   const { host, seen } = setup()
-  host.dispatchEvent(new WheelEvent("wheel"))
+  host.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 }))
   vi.advanceTimersByTime(200)
   scrollClosed(host)
   expect(seen.dismissed).toBe(0)
@@ -146,11 +146,18 @@ test("a scroll while a finger is down counts as the finger's, with no touchmove"
 test("a wheel's scroll that ends while the wheel still turns, as in Safari, rests once the wheel stops", () => {
   vi.useFakeTimers()
   const { host, seen } = setup()
-  host.dispatchEvent(new WheelEvent("wheel"))
+  host.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 }))
   host.scrollTop = 1
   host.dispatchEvent(new Event("scroll"))
   host.dispatchEvent(new Event("scrollend"))
   expect(seen.dismissed).toBe(0)
   vi.advanceTimersByTime(120)
   expect(seen.dismissed).toBe(1)
+})
+
+test("a sideways wheel isn't a gesture that can scroll the sheet closed", () => {
+  const { host, seen } = setup()
+  host.dispatchEvent(new WheelEvent("wheel", { deltaX: 40 }))
+  scrollClosed(host)
+  expect(seen.dismissed).toBe(0)
 })

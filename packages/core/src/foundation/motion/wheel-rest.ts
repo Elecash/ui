@@ -6,8 +6,17 @@ function createWheelRest(wait: number) {
   let wheelAt = -Infinity
   let held = false
   return {
-    wheel() {
+    /** Hears a wheel event, and says whether it scrolls along the scroller's axis. */
+    wheel(event: WheelEvent, vertical: boolean) {
+      // Off macOS, Chromium sends a Shift+wheel's sideways scroll as `deltaY`.
+      const shifted = event.shiftKey && !event.deltaX
+      const sideways = shifted ? event.deltaY : event.deltaX
+      const down = shifted ? 0 : event.deltaY
+      if (!(vertical ? down : sideways)) {
+        return false
+      }
       wheelAt = performance.now()
+      return true
     },
     /** Whether a rest now comes while the wheel still turns, and so waits. */
     holds() {
