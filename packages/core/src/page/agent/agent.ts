@@ -437,13 +437,9 @@ const leftPage = () =>
   )
 
 // An item a person can't reach, like one in a folded column, is left out, but
-// not one in its list's closed content, which opening the list shows. An item
-// with `display: contents` has no box of its own, so its children say.
+// not one in its list's closed content, which opening the list shows.
 const reachable = (el: HTMLElement) =>
-  isShown(el) ||
-  !!el.closest("[hidden]")?.matches('[data-slot$="-content"]') ||
-  (getComputedStyle(el).display === "contents" &&
-    [...el.children].some((child) => isShown(child as HTMLElement)))
+  isShown(el) || !!el.closest("[hidden]")?.matches('[data-slot$="-content"]')
 
 const isItem = (part: Bound) =>
   !!part.key &&
@@ -514,20 +510,38 @@ const visible = { visibilityProperty: true, checkVisibilityCSS: true }
 // Whether an element shows, as far as the browser can tell, and isn't hidden
 // from screen readers, like a decorative avatar. Without `checkVisibility`, a
 // `hidden` ancestor hides it. A popup animating out is already closed.
-const isShown = (el: HTMLElement) =>
-  (el.checkVisibility?.(visible) ?? !el.closest("[hidden]")) &&
-  !el.closest('[aria-hidden="true"], [data-ending-style]')
+const isShown = (el: Element) => boxesOf(el).length > 0
+
+// The elements that show it: its own, or with `display: contents`, which has
+// no box of its own, its children's.
+function boxesOf(el: Element) {
+  const boxes: Element[] = []
+  const queue = [el]
+  for (const at of queue) {
+    if (at.closest('[aria-hidden="true"], [data-ending-style]')) {
+      continue
+    }
+    if (at.checkVisibility?.(visible) ?? !at.closest("[hidden]")) {
+      boxes.push(at)
+    } else if (getComputedStyle(at).display === "contents") {
+      queue.push(...at.children)
+    }
+  }
+  return boxes
+}
+
+const isInertBox = (el: Element) => !!el.closest("[inert]")
 
 // An item's own element, like a group's checkbox, lists it only where the
 // checkbox would be listed itself.
 const onPage = (el: Element) =>
-  isShown(el as HTMLElement) && !el.closest("[inert]") && !isOffLimits([el])
+  boxesOf(el).some((box) => !isInertBox(box)) && !isOffLimits([el])
 
 // Inert content takes nothing from a person, like the page behind a modal
 // dialog or a carousel's slide out of view, so it takes nothing from an agent.
 function isInert(parts: Bound[]) {
-  const shown = parts.filter((part) => isShown(part.el))
-  return shown.length > 0 && shown.every((part) => part.el.closest("[inert]"))
+  const boxes = parts.flatMap((part) => boxesOf(part.el))
+  return boxes.length > 0 && boxes.every(isInertBox)
 }
 
 // A toast's action and close, which are on the page whenever the toast is,

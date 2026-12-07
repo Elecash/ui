@@ -5,7 +5,7 @@ import { agentReachFixture } from "../fixtures/agent-reach"
 // An agent on the page reaches what a person can and nothing else. Only a
 // browser lays the page out, so only here is content hidden by CSS, a closed
 // <details> or the page behind a modal dialog really out of a person's reach.
-const { shown, hidden, inert, dialog } = agentReachFixture
+const { shown, hidden, inert, contents, dialog } = agentReachFixture
 
 type Listed = { label?: string; disabled?: boolean; actions: string[] }
 type Bridge = {
@@ -88,6 +88,28 @@ test("an agent sees a field and a button in an inert region, and neither takes a
   expect(await listed(page, `${inert} field`)).toEqual(off)
   expect(await listed(page, `${inert} button`)).toEqual(off)
   await refusesBoth(page, inert)
+})
+
+test("an agent lists a component with display: contents when a child shows, and not when none does", async ({
+  page,
+  open,
+}) => {
+  await open("agent-reach", { agent: "" })
+  expect(await listed(page, contents.shown)).not.toBeNull()
+  expect(await listed(page, contents.hidden)).toBeNull()
+})
+
+test("an agent can't change a component with display: contents whose children are inert", async ({
+  page,
+  open,
+}) => {
+  await open("agent-reach", { agent: "" })
+  expect(await listed(page, contents.inert)).toEqual({
+    disabled: true,
+    actions: [],
+  })
+  expect(await step(page, contents.inert, "setValue", 80)).toBe(false)
+  expect(await lastAction(page)).toBe("")
 })
 
 test("the page behind an open modal dialog takes no step from an agent, and the dialog does", async ({

@@ -7,11 +7,18 @@ import {
   DialogTrigger,
 } from "@ui-sdk/react/dialog"
 import { Input } from "@ui-sdk/react/input"
+import { Meter } from "@ui-sdk/react/meter"
+import {
+  Slider,
+  SliderControl,
+  SliderThumb,
+  SliderTrack,
+} from "@ui-sdk/react/slider"
 import * as React from "react"
 import { createRoot } from "react-dom/client"
 import { agentReachFixture } from "tests/fixtures/agent-reach.ts"
 
-const { shown, hidden, inert, dialog } = agentReachFixture
+const { shown, hidden, inert, contents, dialog } = agentReachFixture
 
 function Controls({
   name,
@@ -56,6 +63,34 @@ function Fixture() {
       <section inert>
         <Controls name={inert} onAction={setAction} />
       </section>
+      <Meter
+        aria-label={contents.shown}
+        value={42}
+        style={{ display: "contents" }}
+      >
+        <span>42</span>
+      </Meter>
+      <Meter
+        aria-label={contents.hidden}
+        value={42}
+        style={{ display: "contents" }}
+      >
+        <span hidden>42</span>
+      </Meter>
+      <Slider
+        aria-label={contents.inert}
+        defaultValue={20}
+        onValueChange={() => setAction(`${contents.inert} set`)}
+        style={{ display: "contents" }}
+      >
+        <div inert>
+          <SliderControl>
+            <SliderTrack className="slider-track">
+              <SliderThumb className="slider-thumb" />
+            </SliderTrack>
+          </SliderControl>
+        </div>
+      </Slider>
       <Dialog>
         <DialogTrigger>{dialog.trigger}</DialogTrigger>
         <DialogContent className="dialog">

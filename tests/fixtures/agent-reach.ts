@@ -38,6 +38,11 @@ const agentReachFixture = {
     { name: "Details", how: "a closed details element", props: {} },
   ],
   inert: "Inert",
+  contents: {
+    shown: "Contents meter",
+    hidden: "Contents meter, hidden",
+    inert: "Contents slider, inert",
+  },
   dialog: { trigger: "Open dialog", title: "Dialog", name: "Dialog" },
 } as const
 
