@@ -11,7 +11,13 @@ import {
   type TriggerMenuStatusState,
 } from "@ui-sdk/core/trigger-menu"
 import * as React from "react"
-import { hasChild, Placed, usePlaceContent, usePlacedContent } from "./children"
+import {
+  hasChild,
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "./children"
 import { EditorContext } from "./editor-context"
 import {
   renderPopup,
@@ -75,13 +81,16 @@ function TriggerMenu<T = string>({
   // A data menu renders its list, unless the app placed a TriggerMenuContent:
   // in the markup, or inside a component of its own.
   const found = hasChild(children, TriggerMenuContent)
-  const [placed, place] = usePlacedContent(!found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!found)
   return (
     <HandleScope handle={menu}>
       <ContainerContext.Provider value={container}>
         <Placed value={place}>{children}</Placed>
-        <Placed value={null}>{!own && <TriggerMenuContent />}</Placed>
+        {!found && (
+          <NotPlaced own={own}>
+            <TriggerMenuContent />
+          </NotPlaced>
+        )}
       </ContainerContext.Provider>
     </HandleScope>
   )

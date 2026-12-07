@@ -1,5 +1,5 @@
 // A data select whose content sits inside a component of the app's own, like
-// a design system's styled content. Vue only.
+// a design system's styled content.
 const styledContentFixture = {
   label: "Fruit",
   items: [

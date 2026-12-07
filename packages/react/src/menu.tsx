@@ -32,7 +32,13 @@ import {
   menuItemIcons,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
-import { hasChild, Placed, usePlaceContent, usePlacedContent } from "./children"
+import {
+  hasChild,
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "./children"
 import { MenubarContext } from "./menubar-context"
 import {
   Connected,
@@ -123,8 +129,7 @@ function Menu({ children, items, container, ...options }: MenuProps) {
   // A data menu renders its content, unless the app placed a MenuContent: in
   // the markup, or inside a component of its own.
   const found = !!items && hasChild(children, MenuContent)
-  const [placed, place] = usePlacedContent(!!items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!items && !found)
   const body = <Placed value={place}>{children}</Placed>
   return (
     <HandleScope handle={menu}>
@@ -135,12 +140,12 @@ function Menu({ children, items, container, ...options }: MenuProps) {
         ) : (
           body
         )}
-        {items && !own && (
-          <Placed value={null}>
+        {items && !found && (
+          <NotPlaced own={own}>
             <MenuContent>
               <MenuItems items={items} />
             </MenuContent>
-          </Placed>
+          </NotPlaced>
         )}
       </ContainerContext.Provider>
     </HandleScope>

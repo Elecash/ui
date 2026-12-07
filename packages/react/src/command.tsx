@@ -13,7 +13,13 @@ import {
   type CommandShortcutState,
 } from "@ui-sdk/core/command"
 import * as React from "react"
-import { hasChild, Placed, usePlaceContent, usePlacedContent } from "./children"
+import {
+  hasChild,
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "./children"
 import { useControllerEntry } from "./controller-target"
 import { markSegments, textToMark } from "./list-text"
 import {
@@ -109,17 +115,20 @@ function Command({
   // the markup, or inside a component of its own.
   const found =
     typeof children !== "function" && hasChild(children, CommandList)
-  const [placed, place] = usePlacedContent(
+  const [place, own] = usePlacedContent(
     typeof children !== "function" && !!items && !found
   )
-  const own = placed || found
   const content = (state: CommandState) =>
     typeof children === "function" ? (
       <Placed value={place}>{children(state)}</Placed>
     ) : (
       <>
         <Placed value={place}>{children}</Placed>
-        <Placed value={null}>{items && !own && <CommandList />}</Placed>
+        {items && !found && (
+          <NotPlaced own={own}>
+            <CommandList />
+          </NotPlaced>
+        )}
       </>
     )
   return usePart(command, "root", {}, { ...props, children: content })

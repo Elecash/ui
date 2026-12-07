@@ -11,7 +11,13 @@ import {
   type ListData,
 } from "@ui-sdk/core/autocomplete"
 import * as React from "react"
-import { hasChild, Placed, usePlaceContent, usePlacedContent } from "./children"
+import {
+  hasChild,
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "./children"
 import { controlRender, useFieldControl } from "./field-context"
 import { markSegments, textToMark } from "./list-text"
 import {
@@ -81,16 +87,17 @@ function Autocomplete({ children, container, ...options }: AutocompleteProps) {
   // A data autocomplete renders its list, unless the app placed an
   // AutocompleteContent: in the markup, or inside a component of its own.
   const found = hasChild(children, AutocompleteContent)
-  const [placed, place] = usePlacedContent(!!options.items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!options.items && !found)
   return (
     <HandleScope handle={autocomplete}>
       <ContainerContext.Provider value={container}>
         <SheetHeaderContext.Provider value={header}>
           <Placed value={place}>{children}</Placed>
-          <Placed value={null}>
-            {options.items && !own && <AutocompleteContent />}
-          </Placed>
+          {options.items && !found && (
+            <NotPlaced own={own}>
+              <AutocompleteContent />
+            </NotPlaced>
+          )}
         </SheetHeaderContext.Provider>
       </ContainerContext.Provider>
     </HandleScope>

@@ -40,6 +40,7 @@ import {
   hasChild,
   learnLabels,
   notLabel,
+  NotPlaced,
   Placed,
   usePlaceContent,
   usePlacedContent,
@@ -122,15 +123,16 @@ function Select<T = string, Multiple extends boolean | undefined = false>({
   // A data select renders its list, unless the app placed a SelectContent:
   // in the markup, or inside a component of its own.
   const found = hasChild(children, SelectContent)
-  const [placed, place] = usePlacedContent(!!options.items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!options.items && !found)
   return (
     <HandleScope handle={select}>
       <ContainerContext.Provider value={container}>
         <Placed value={place}>{children}</Placed>
-        <Placed value={null}>
-          {options.items && !own && <SelectContent />}
-        </Placed>
+        {options.items && !found && (
+          <NotPlaced own={own}>
+            <SelectContent />
+          </NotPlaced>
+        )}
         <FormInputs handle={select} />
       </ContainerContext.Provider>
     </HandleScope>
