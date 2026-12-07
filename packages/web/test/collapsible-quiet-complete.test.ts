@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeAll, expect, test } from "vitest"
+import { beforeAll, expect, test, vi } from "vitest"
 import { defineCollapsibleElements } from "../src/collapsible"
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
@@ -31,8 +31,9 @@ test("a collapsible opened and closed by its property reports each end without a
     )
   )
   collapsible.open = true
-  await wait()
+  await vi.waitFor(() => expect(events).toEqual(["complete true"]))
   collapsible.open = false
-  await wait()
-  expect(events).toEqual(["complete true", "complete false"])
+  await vi.waitFor(() =>
+    expect(events).toEqual(["complete true", "complete false"])
+  )
 })
