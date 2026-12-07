@@ -1,5 +1,9 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu"
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control"
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle"
 import {
   Toolbar,
@@ -17,6 +21,7 @@ import {
   toolbarLocked,
   toolbarOptions,
   toolbarRenderedToggle,
+  toolbarSegmented,
 } from "tests/fixtures/toolbar.ts"
 
 const controller = createToolbarController()
@@ -137,6 +142,20 @@ function Fixture() {
             </Toggle>
           )
         )}
+        {toolbarSegmented() &&
+          lock(
+            "Locked tool",
+            <SegmentedControl
+              aria-label={f.tool.label}
+              defaultValue={f.tool.defaultValue}
+            >
+              {f.tool.items.map((item) => (
+                <SegmentedControlItem key={item.value} value={item.value}>
+                  {item.label}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          )}
         {lock(
           "Locked help",
           <ToolbarLink href={f.help.href}>{f.help.label}</ToolbarLink>

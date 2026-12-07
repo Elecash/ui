@@ -2,7 +2,9 @@
 // The first write to an element takes a shorter path. It keeps what the
 // element's author gave it, and remembers what it wrote for the writes after.
 import { expect, test } from "vitest"
+import { checkedAttrs, openAttrs } from "../src/foundation/kernel/attrs"
 import { applyAttrs, releaseAttrs } from "../src/foundation/kernel/live"
+import { applyRenderAttrs } from "../src/foundation/kernel/render-attrs"
 
 const element = (html: string) => {
   document.body.innerHTML = html
@@ -48,4 +50,65 @@ test("letting go after a first write puts back the author's value it wrote over"
   expect(el.getAttribute("title")).toBe("Author")
   expect(el.getAttribute("tabindex")).toBe("0")
   expect(el.hasAttribute("role")).toBe(false)
+})
+
+test("a first write takes off the other half of a state it writes, like server HTML's data-checked on an item that starts unchecked", () => {
+  const item = element(`<div data-checked="" data-open=""></div>`)
+  applyRenderAttrs(item, { ...checkedAttrs(false), ...openAttrs(false) })
+  expect(item.outerHTML).toBe(`<div data-unchecked="" data-closed=""></div>`)
+  const shared = element(`<div data-unchecked=""></div>`)
+  applyRenderAttrs(shared, { role: "radio" }, "other")
+  applyRenderAttrs(shared, checkedAttrs(true))
+  expect(shared.outerHTML).toBe(`<div role="radio" data-checked=""></div>`)
+})
+
+test("letting go puts back the other half a first write took off", () => {
+  const panel = element(`<div data-closed=""></div>`)
+  applyRenderAttrs(panel, openAttrs(true))
+  expect(panel.outerHTML).toBe(`<div data-open=""></div>`)
+  releaseAttrs(panel, "render")
+  expect(panel.outerHTML).toBe(`<div data-closed=""></div>`)
+})
+
+test("a first write keeps a state another part on the element wrote, like an open popover trigger that's also a tooltip trigger", () => {
+  const trigger = element(`<button></button>`)
+  applyRenderAttrs(trigger, openAttrs(true), "popover")
+  applyRenderAttrs(trigger, openAttrs(false), "tooltip")
+  expect(trigger.hasAttribute("data-open")).toBe(true)
+  expect(trigger.hasAttribute("data-closed")).toBe(true)
+  applyRenderAttrs(trigger, openAttrs(false), "popover")
+  expect(trigger.hasAttribute("data-open")).toBe(false)
+  expect(trigger.hasAttribute("data-closed")).toBe(true)
+})
+
+test("a first write keeps a data attribute that isn't the other half of a state, like a star's data-partial or an author's data-disabled", () => {
+  const star = element(
+    `<div data-checked="" data-partial="" data-disabled=""></div>`
+  )
+  applyRenderAttrs(star, {
+    "data-filled": "",
+    "data-partial": undefined,
+    "data-checked": undefined,
+    "data-disabled": undefined,
+  })
+  expect(star.outerHTML).toBe(
+    `<div data-checked="" data-partial="" data-disabled="" data-filled=""></div>`
+  )
+  const bar = element(`<div data-checked=""></div>`)
+  applyRenderAttrs(bar, {
+    "data-indeterminate": "",
+    "data-complete": undefined,
+  })
+  expect(bar.outerHTML).toBe(
+    `<div data-checked="" data-indeterminate=""></div>`
+  )
+})
+
+test("live attributes never take off an author's attribute", () => {
+  const root = element(`<div data-closed="" data-paused=""></div>`)
+  applyAttrs(root, { ...openAttrs(true), "data-paused": undefined }, "live:1")
+  expect(root.hasAttribute("data-closed")).toBe(true)
+  expect(root.hasAttribute("data-paused")).toBe(true)
+  applyAttrs(root, {}, "live:1")
+  expect(root.outerHTML).toBe(`<div data-closed="" data-paused=""></div>`)
 })

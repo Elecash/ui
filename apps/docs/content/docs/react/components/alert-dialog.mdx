@@ -230,6 +230,8 @@ Calls to the same confirm function wait their turn. You can ask two questions at
   caption="Choose Review Two Projects. Answer the Acme question, then the Globex question. The console shows both answers once the second one is in."
 />
 
+Pass a signal to withdraw a question nobody needs answered anymore. `confirm(payload, { signal })` resolves `false` when the signal aborts, closing the dialog if it's open or taking the question out of the queue.
+
 ## Styling
 
 Each part has a `data-slot`, such as `alert-dialog-content`, and shows its state through the attributes listed under [Data Attributes](#data-attributes). [Styling and Animation](../styling-and-animation) covers state attributes and entry and exit transitions.

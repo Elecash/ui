@@ -104,7 +104,7 @@ Give it `followHover` and it follows the item under the pointer instead, then go
 
 ## Vertical
 
-Set `orientation="vertical"` to stack the items. Arrow keys on both axes still move between them, as in any radio group, and `data-orientation` on every part lets one stylesheet lay out both directions.
+Set `orientation="vertical"` to stack the items. Outside a toolbar, arrow keys on both axes still move between them, as in any radio group, and `data-orientation` on every part lets one stylesheet lay out both directions.
 
 <ComponentExample
   name="segmented-control/vertical"
@@ -153,6 +153,10 @@ Arrow keys wrap from the last item to the first. Set `loop` to `false` to stop a
   ...
 </SegmentedControl>
 ```
+
+## Toolbar
+
+Inside a [Toolbar](./toolbar), the control joins the toolbar's single tab stop. Arrow keys move focus between its items and the toolbar's other items without checking anything, along the toolbar's orientation rather than the control's. Space or Enter checks the focused item. A disabled toolbar or toolbar group disables the items, and they stay focusable.
 
 ## Styling
 
@@ -262,6 +266,8 @@ A segmented control is a radio group, so it follows the [WAI-ARIA radio group pa
 | Arrow keys | Move to the next or previous item and check it, skipping disabled ones |
 | Space      | Checks the focused item                                                |
 | Enter      | Submits its form                                                       |
+
+Inside a toolbar, arrow keys move without checking, and Enter checks the focused item, as [Toolbar](#toolbar) describes.
 
 ### Tested Behavior
 

@@ -10,6 +10,7 @@ The popup that holds the list, positioned against the input.
     type ComboboxContentState,
   } from "@ui-sdk/core/combobox"
   import { getContext, setContext, untrack } from "svelte"
+  import { FieldKey } from "../field/context"
   import { claimOwnPart } from "../own-part.svelte"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
@@ -52,6 +53,8 @@ The popup that holds the list, positioned against the input.
     claimOwnPart(OwnContentKey)
   }
   setContext(OwnContentKey, undefined)
+  // A field around the combobox doesn't reach into its popup: an input there searches the list.
+  setContext(FieldKey, undefined)
   const inherited = getContext<ContainerContext | undefined>(ContainerKey)
   const target = usePopupContainer(() => container ?? inherited?.())
   providePopupContainer(target)

@@ -142,6 +142,68 @@ async function moveIntoShadowRoot(el: Locator) {
   })
 }
 
+// Focuses a button added to `popup`, then takes focus from it the way a page
+// can. The shadow ways put it in a shadow root, and the closed ways hide its
+// parent through the page's CSS, keyed on a class or a data attribute.
+async function dropFocus(
+  popup: Locator,
+  how:
+    | "remove"
+    | "disable"
+    | "hide"
+    | "invisible"
+    | "shadow"
+    | "inert-host"
+    | "closed-class"
+    | "closed-data"
+) {
+  await popup.evaluate((el, how) => {
+    const button = document.createElement("button")
+    button.textContent = "Leaves"
+    button.dataset.dropped = ""
+    const host = el.appendChild(document.createElement("div"))
+    if (how === "shadow" || how === "inert-host") {
+      host.attachShadow({ mode: "open" }).append(button)
+    } else {
+      host.append(button)
+    }
+    document.head.append(
+      Object.assign(document.createElement("style"), {
+        textContent: ".closed > *, [data-closed] > * { display: none }",
+      })
+    )
+    button.focus()
+    if (how === "disable") {
+      button.disabled = true
+    } else if (how === "hide") {
+      button.style.display = "none"
+    } else if (how === "invisible") {
+      button.style.visibility = "hidden"
+    } else if (how === "inert-host") {
+      host.inert = true
+    } else if (how === "closed-class") {
+      host.className = "closed"
+    } else if (how === "closed-data") {
+      host.dataset.closed = ""
+    } else {
+      button.remove()
+    }
+  }, how)
+}
+
+// Whether focus moved off the button `dropFocus` added, to `popup` or an element inside it.
+async function holdsFocus(popup: Locator) {
+  return popup.evaluate((el) => {
+    let active = document.activeElement
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement
+    }
+    return (
+      !!active && !active.hasAttribute("data-dropped") && el.contains(active)
+    )
+  })
+}
+
 // Clips a list's popup to a few items, scrolling either the content or the list
 // inside it, the two ways authors style a scrolling list.
 async function scrollIn(listbox: Locator, part: "content" | "list") {
@@ -183,7 +245,9 @@ export {
   addScroller,
   addShadowButton,
   composingEscape,
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   moveIntoShadowRoot,
   openCloseWatchers,
   pressBack,

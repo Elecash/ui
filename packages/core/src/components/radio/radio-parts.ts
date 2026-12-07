@@ -15,6 +15,7 @@ import {
   isNativeButton,
   itemData,
   itemState,
+  memberKey,
   type radioGroupApi,
   type RadioGroupStore,
 } from "./radio-api"
@@ -25,6 +26,11 @@ type RadioSlotsApi = Pick<
   ReturnType<typeof radioGroupApi>,
   "focus" | "internal"
 >
+
+// A disabled toolbar around the group blocks every check, so like a disabled
+// group it can't block its form either.
+const requiresValue = (state: RadioGroupStore) =>
+  state.required && !state.scopeDisabled
 
 // The group's form value, and a label pointing at it, for Radio, Segmented
 // Control and Rating.
@@ -37,7 +43,8 @@ function bindRadioGroup(
     value: () => store.get().value,
     state: () => store.get().value ?? "",
     restore: api.internal.restore,
-    valueMissing: () => store.get().required && store.get().value === null,
+    valueMissing: () =>
+      requiresValue(store.get()) && store.get().value === null,
     message: () => valueMissingMessage("radio"),
     anchor: api.internal.anchor,
     focus: api.focus,
@@ -87,8 +94,9 @@ const radioGroupAttrs = (state: RadioGroupStore) => ({
   "data-orientation": state.orientation,
   "aria-required": state.required ? "true" : undefined,
   "aria-readonly": state.readOnly ? "true" : undefined,
-  "aria-disabled": isDisabled(state) ? "true" : undefined,
-  "data-disabled": isDisabled(state) ? "" : undefined,
+  "aria-disabled":
+    isDisabled(state) || state.scopeDisabled ? "true" : undefined,
+  "data-disabled": isDisabled(state) || state.scopeDisabled ? "" : undefined,
   "data-readonly": state.readOnly ? "" : undefined,
   "data-required": state.required ? "" : undefined,
 })
@@ -117,12 +125,12 @@ function radioSlots<Api extends RadioSlotsApi, Public extends object>(
       focus: "roving",
       keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "],
       props: { value: "string", disabled: "boolean" },
-      // Until there's a stop, the checked item holds it, or with nothing
-      // checked, the first enabled one claims it: those hear a change to null.
-      // Radios never read which indicators are exiting.
+      // Until there's a stop, the checked item or the first enabled one claims
+      // it, so those hear a change to null. In a toolbar, the stop holds the
+      // item's key there.
       selects: selects({
         value: ({ key }) => [key, null],
-        stop: ({ key }) => [key, null],
+        stop: ({ id, key }) => [key, memberKey(id, key), null],
         exiting: [],
       }),
       state: (state, { key, props }) => itemState(state, key, props),
@@ -134,11 +142,11 @@ function radioSlots<Api extends RadioSlotsApi, Public extends object>(
           // Disabled items are skipped, like native radios.
           disabled: props.disabled ? "" : undefined,
           "aria-disabled": disabled ? "true" : undefined,
-          tabindex: disabled
-            ? props.disabled
-              ? undefined
-              : "-1"
-            : api.internal.roving.tabIndex(state, { key, props }),
+          tabindex: props.disabled
+            ? undefined
+            : isDisabled(state)
+              ? "-1"
+              : api.internal.tabIndex(state, { key, props }),
           ...itemData(state, key, props),
           ...radioAttrs(state, key, api),
         }
@@ -155,12 +163,13 @@ function radioSlots<Api extends RadioSlotsApi, Public extends object>(
       on: {
         // A group's disabled leaves the item focusable to scripts, so a press
         // mustn't focus it either, like a disabled native radio.
-        mousedown: (event, { store, key, props }) => {
-          if (itemState(store.get(), key, props).disabled) {
+        mousedown: (event, { store, props }) => {
+          if (props.disabled || isDisabled(store.get())) {
             event.preventDefault()
           }
         },
-        keydown: (event, { api, el }) => api.internal.onKeyDown(event, el!),
+        keydown: (event, { api, el, key }) =>
+          api.internal.onKeyDown(event, el!, key),
         keyup: (event, { api, el, key, props }) => {
           if (event.key === " " && !isNativeButton(el) && !props.disabled) {
             api.internal.check(key, { reason: "item-press", event })
@@ -168,7 +177,7 @@ function radioSlots<Api extends RadioSlotsApi, Public extends object>(
         },
       },
       bind(el, part) {
-        const unregister = part.api.internal.roving.bind(el, part)
+        const unregister = part.api.internal.bindItem(el, part)
         const unname = nameFromLabels(el)
         return () => {
           unname()
@@ -187,7 +196,7 @@ function radioSlots<Api extends RadioSlotsApi, Public extends object>(
         value: key,
         form: state.form,
         checked: state.initial === key ? "" : undefined,
-        required: state.required ? "" : undefined,
+        required: requiresValue(state) ? "" : undefined,
         disabled: state.disabled || props.disabled ? "" : undefined,
         "aria-hidden": "true",
         tabindex: "-1",

@@ -236,6 +236,37 @@ test.describe("drops and pastes", () => {
     )
   })
 
+  test("a paste into a text field of text with a picture of it is left to the field", async ({
+    page,
+  }) => {
+    const note = page.getByRole("textbox", { name: f.note.label })
+    expect(
+      await paste(
+        note,
+        [png],
+        "1\t2",
+        "<table><tr><td>1</td><td>2</td></tr></table>"
+      )
+    ).toBe(false)
+    await expect(lastAction(page)).toHaveText("")
+  })
+
+  test("a paste into a text field of a copied image with HTML and no text takes the image", async ({
+    page,
+  }) => {
+    const note = page.getByRole("textbox", { name: f.note.label })
+    expect(await paste(note, [png], "", '<img src="a.png">')).toBe(true)
+    await expect(lastAction(page)).toHaveText("attachments:paste:a.png|")
+  })
+
+  test("a paste into a text field of a file with only its name as text takes the file", async ({
+    page,
+  }) => {
+    const note = page.getByRole("textbox", { name: f.note.label })
+    expect(await paste(note, [png], "a.png")).toBe(true)
+    await expect(lastAction(page)).toHaveText("attachments:paste:a.png|")
+  })
+
   test("a page-wide zone shows while files are over the window", async ({
     page,
     open,

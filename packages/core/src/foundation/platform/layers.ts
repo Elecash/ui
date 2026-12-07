@@ -41,7 +41,8 @@ type Layer = {
     strict?: boolean
   ) => HTMLElement | undefined
   onEscape?: (event: KeyboardEvent) => void
-  // Whether Escape is the layer's right now. When not, the page keeps the key.
+  // Whether Escape is the layer's right now. When not, the key passes to the
+  // layer beneath, or stays the page's when none takes it.
   takesEscape?: () => boolean
   onOutsidePress?: (event: Event) => void
   onBlur?: (event: FocusEvent) => void

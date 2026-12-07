@@ -3,6 +3,7 @@ import { dev } from "#dev"
 import { announcePending, isPromise } from "../../foundation/kernel/action"
 import { elements } from "../../foundation/kernel/elements"
 import { isRTL } from "../../foundation/platform/env"
+import { placeOf } from "../../foundation/platform/platform"
 import type {
   ComboboxArrowState,
   ComboboxChipProps,
@@ -50,6 +51,7 @@ import {
 } from "../../foundation/lists/listbox-parts"
 import { flagWhileBound, later } from "../../foundation/kernel/bound-keys"
 import { takeTypedText } from "../../foundation/forms/form"
+import { closeToFields } from "../../foundation/forms/field-root"
 import { bindFieldName } from "../../foundation/lists/field-name"
 import {
   inputState,
@@ -204,6 +206,21 @@ function overflowState(state: ComboboxState, api: ComboboxApi) {
   return next
 }
 
+const listContent = /* @__PURE__ */ listContentPart<
+  ComboboxState,
+  ComboboxApi
+>()
+
+// Comboboxes whose input sits beside the trigger. A sheet moves it into the
+// content's header while it's open, and it stays the field's control there,
+// unlike an input authored in the content, which a sheet moves there too.
+const besideTrigger = /* @__PURE__ */ new WeakSet<object>()
+
+const both = (one: () => void, other: () => void) => () => {
+  one()
+  other()
+}
+
 const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
   root: slot(rootPart<ComboboxState, ComboboxApi>({ focusOnSelfClick: false })),
 
@@ -312,6 +329,17 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         if (inline) {
           draft.inlineInput = true
         }
+        if (!bound) {
+          return
+        }
+        // A web component's input a sheet moved into the header before it bound
+        // left its place behind, which says where it was authored.
+        const authored = placeOf(el)?.parentElement ?? el
+        if (!authored.closest('[data-slot="combobox-content"]')) {
+          besideTrigger.add(store)
+        } else if (!authored.closest('[data-slot="combobox-header"]')) {
+          besideTrigger.delete(store)
+        }
       })
       const offInline = () => {
         bound = false
@@ -350,9 +378,21 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
     },
   }),
 
+  // A field around the combobox doesn't reach into its popup: an input there searches the list.
   content: slot<ComboboxContentProps, ComboboxContentState>({
-    ...listContentPart<ComboboxState, ComboboxApi>(),
+    ...listContent,
     state: contentState,
+    connect: (el) => both(listContent.connect(el), closeToFields(el)),
+    bind: (el, part) =>
+      both(
+        listContent.bind(el, part),
+        closeToFields(
+          el,
+          (control) =>
+            besideTrigger.has(part.store) &&
+            !!control.closest('[data-slot="combobox-header"]')
+        )
+      ),
   }),
 
   // The full-screen element a list presented as a sheet sits in, and the

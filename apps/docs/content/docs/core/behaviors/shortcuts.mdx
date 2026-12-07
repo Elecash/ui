@@ -12,7 +12,7 @@ description: Run actions from the keyboard, and show each one's keys the way the
 
 ## What It Does
 
-- **One listener.** Every shortcut on the page goes through a single key listener, which starts with the first registration and stops after the last one is removed.
+- **One listener per document.** Every shortcut goes through one key listener per document, which starts with that document's first registration and stops after its last one is removed. A shortcut whose `layer` is inside an iframe hears that frame's keys.
 - **Platform keys.** Write `mod` once and it means Command on Apple platforms and Control everywhere else. Hints come out as `⌘K` or `Ctrl+K` to match.
 - **Typing stays typing.** A plain key such as `n` is text while focus is in a field, so its shortcut waits.
 - **Several keys.** One action can answer to more than one set of keys, like Command+Shift+Z and Command+Y for redo.

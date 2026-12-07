@@ -23,7 +23,8 @@
   const options = tooltipOptions()
   const content = tooltipContentOptions()
   const parts = tooltipParts()
-  const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
+  const { save, toolbar, profile, info, publish, iconPopover, nested } =
+    tooltipFixture
   let action = $state("")
 
   function publishPress(event: MouseEvent) {
@@ -121,6 +122,24 @@
       </PopoverTrigger>
       <PopoverContent class="popup">{iconPopover.popover}</PopoverContent>
     </Popover>
+  {/if}
+  {#if parts.nested}
+    <Tooltip {...options}>
+      <TooltipTrigger>
+        {#snippet render({ props })}
+          <span {...props} class="row" tabindex="0">
+            {nested.trigger}
+            <Tooltip {...options}>
+              <TooltipTrigger>{nested.action.trigger}</TooltipTrigger>
+              <TooltipContent class="tooltip"
+                >{nested.action.content}</TooltipContent
+              >
+            </Tooltip>
+          </span>
+        {/snippet}
+      </TooltipTrigger>
+      <TooltipContent class="tooltip">{nested.content}</TooltipContent>
+    </Tooltip>
   {/if}
   <button>After</button>
   <output role="status" aria-label="Last action">{action}</output>

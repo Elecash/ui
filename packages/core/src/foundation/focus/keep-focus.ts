@@ -1,13 +1,14 @@
 // Focus that follows an element a framework moves or renders anew.
 
-// Chrome moves focus off a disabled or inert element a frame later, and
-// Safari gives a clicked button's focus to its nearest focusable ancestor.
-const lost = (active: Element, el: HTMLElement) =>
-  active === el.ownerDocument.body ||
+import { activeElement, composedClosest } from "../platform/platform"
+
+// Chrome moves focus off a disabled, inert or hidden element a frame later.
+const focusLost = (active: Element) =>
+  active === active.ownerDocument.body ||
   !active.isConnected ||
   active.matches(":disabled") ||
-  active.closest("[inert]") !== null ||
-  active.contains(el)
+  composedClosest(active, "[inert]") !== null ||
+  active.checkVisibility?.({ visibilityProperty: true }) === false
 
 /**
  * Focuses the element `element()` returns if focus fell to the page, or
@@ -21,8 +22,13 @@ const lost = (active: Element, el: HTMLElement) =>
 function keepFocus(element: () => HTMLElement | undefined) {
   const restore = () => {
     const el = element()
-    const active = el?.ownerDocument.activeElement
-    if (el && active !== el && (!active || lost(active, el))) {
+    const active = el && activeElement(el.ownerDocument)
+    // Safari gives a clicked button's focus to its nearest focusable ancestor.
+    if (
+      el &&
+      active !== el &&
+      (!active || focusLost(active) || active.contains(el))
+    ) {
       el.focus()
     }
   }
@@ -30,4 +36,4 @@ function keepFocus(element: () => HTMLElement | undefined) {
   setTimeout(restore)
 }
 
-export { keepFocus }
+export { focusLost, keepFocus }

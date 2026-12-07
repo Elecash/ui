@@ -56,6 +56,12 @@ function renderedAt(node: Node, place: () => Node | null | undefined) {
   places.set(node, place)
 }
 
+// Where a node a popup moved into its container sits in the app, if one did.
+function placeOf(node: Node) {
+  const place = places.get(node)?.()
+  return place?.isConnected ? place : undefined
+}
+
 // Whether a node renders inside `outer` in the app, though a popup took it
 // into a container: its own place, or one of a popup around it, is inside.
 function rendersInside(outer: Node, node: Node | null | undefined) {
@@ -400,6 +406,7 @@ export {
   isApple,
   matchedShortcut,
   matchesShortcut,
+  placeOf,
   portalTarget,
   prefersReducedMotion,
   renderedAt,

@@ -17,6 +17,7 @@ export { createController, isControllerAttached } from "./controller"
 export { deriveFromOptions, deriveState } from "./derive"
 export {
   byAgent,
+  callerSource,
   type ChangeDetails,
   type ChangeOptions,
   type ChangeReason,
@@ -29,6 +30,7 @@ export {
   isDismissal,
   resolveSource,
   type TextChangeDetails,
+  withAgentFor,
   withSource,
 } from "./details"
 export { settleDraft } from "./draft"

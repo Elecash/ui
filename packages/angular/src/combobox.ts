@@ -33,7 +33,7 @@ import {
   withStar,
 } from "./inputs.ts"
 import { emitChange } from "./outputs.ts"
-import { useFieldControl } from "./field-context.ts"
+import { FieldContext, useFieldControl } from "./field-context.ts"
 import { useFormInputs, useOwedFormInputs } from "./native-input.ts"
 import {
   PopupRoot,
@@ -354,7 +354,8 @@ class ComboboxTrigger {
 @Directive({
   selector: "[uiComboboxContent]",
   exportAs: "uiComboboxContent",
-  providers: [PopupScope],
+  // A field around the combobox doesn't reach into its popup: an input there searches the list.
+  providers: [PopupScope, { provide: FieldContext, useValue: null }],
 })
 class ComboboxContent {
   /** Which side of the input the list opens on. */

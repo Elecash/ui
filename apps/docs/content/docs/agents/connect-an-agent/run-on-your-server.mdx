@@ -9,11 +9,17 @@ This page uses the [AI SDK](https://ai-sdk.dev), where a tool without `execute` 
 
 ## Declare the Tools on the Server
 
-Pass `agentTools` to `streamText` as tools without `execute`:
+Pass `agentTools` to `streamText` as tools without `execute`. Import it from `@ui-sdk/core/agent`: the React entries are client modules, so in a route handler or Server Component they'd give you client references instead of the list.
+
+Install `@ui-sdk/core` next to `@ui-sdk/react` if you haven't, since the React package only lists it as a peer:
+
+```bash
+npm install @ui-sdk/core
+```
 
 ```ts title="app/api/chat/route.ts"
 import { convertToModelMessages, jsonSchema, streamText, tool } from "ai"
-import { agentTools } from "@ui-sdk/react/agent"
+import { agentTools } from "@ui-sdk/core/agent"
 
 const tools = Object.fromEntries(
   agentTools.map(({ name, description, inputSchema }) => [

@@ -17,6 +17,7 @@ import {
 } from "./create-parts"
 import { useFieldControl } from "./field-context"
 import { readOnlyOf } from "./text-control"
+import { useToolbarScope } from "./toolbar-context"
 import {
   optionalBoolean,
   orModel,
@@ -79,6 +80,7 @@ const SegmentedControl = withElement(
     slots: Object as PartSlots<typeof segmentedControl, "root">,
     setup(props, { attrs, emit }) {
       const field = useFieldControl()
+      const toolbar = useToolbarScope()
       const control = usePrimitive(segmentedControl, () => ({
         value: orModel(props.value, props.modelValue),
         defaultValue: props.defaultValue,
@@ -91,6 +93,7 @@ const SegmentedControl = withElement(
         orientation: props.orientation,
         controller: props.controller,
         debug: props.debug,
+        toolbar: toolbar.value,
         onValueChange: (
           value: string | null,
           details: ChangeDetails<SegmentedControlValueChangeReason>

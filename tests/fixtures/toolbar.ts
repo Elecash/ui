@@ -35,6 +35,16 @@ const toolbarFixture = {
   },
   // A toggle on its own.
   spellcheck: { label: "Spellcheck" },
+  // With ?segmented, a segmented control that joins the toolbar, before Help.
+  tool: {
+    label: "Tool",
+    defaultValue: "marker",
+    items: [
+      { value: "pen", label: "Pen" },
+      { value: "marker", label: "Marker" },
+      { value: "eraser", label: "Eraser" },
+    ],
+  },
   help: { label: "Help", href: "#help" },
 }
 
@@ -63,6 +73,10 @@ const toolbarLocked = () => new URLSearchParams(location.search).has("locked")
 const toolbarRenderedToggle = () =>
   new URLSearchParams(location.search).has("rendered-toggle")
 
+// With ?segmented, the Tool segmented control sits between Spellcheck and Help.
+const toolbarSegmented = () =>
+  new URLSearchParams(location.search).has("segmented")
+
 // Toolbar options a spec can set through the URL: ?orientation=vertical&loop=false&disabled.
 function toolbarOptions() {
   const params = new URLSearchParams(location.search)
@@ -82,4 +96,5 @@ export {
   toolbarLocked,
   toolbarOptions,
   toolbarRenderedToggle,
+  toolbarSegmented,
 }

@@ -141,7 +141,7 @@ class FileInputTrigger {
 class FileInputDropzone {
   /** Where it takes drops. `"document"` takes files dropped anywhere on the page, and the zone shows `data-dragging` while files are over the window, so it can be a full-page overlay. */
   readonly target: InputSignal<FileInputDropzoneProps["target"]> = input()
-  /** Somewhere else to take pasted files from, on top of pastes while focus is inside the zone: `"document"`, an element, a CSS selector, or a function that returns an element, like a prompt's text area. Text pastes are left alone. */
+  /** Somewhere else to take pasted files from, on top of pastes while focus is inside the zone: `"document"`, an element, a CSS selector, or a function that returns an element, like a prompt's text area. Text pastes are left alone, even with a picture of the text beside it, like cells copied from a spreadsheet. */
   readonly pasteTarget: InputSignal<FileInputDropzoneProps["pasteTarget"]> =
     input()
 

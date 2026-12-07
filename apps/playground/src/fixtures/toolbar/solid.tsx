@@ -1,5 +1,9 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu"
 import { NumberInput, NumberInputControl } from "@ui-sdk/solid/number-input"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/solid/segmented-control"
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle"
 import {
   Toolbar,
@@ -18,6 +22,7 @@ import {
   toolbarLocked,
   toolbarOptions,
   toolbarRenderedToggle,
+  toolbarSegmented,
 } from "tests/fixtures/toolbar.ts"
 
 const controller = createToolbarController()
@@ -143,6 +148,22 @@ function Fixture() {
             </Toggle>
           )
         )}
+        <Show when={toolbarSegmented()}>
+          {lock("Locked tool", () => (
+            <SegmentedControl
+              aria-label={f.tool.label}
+              defaultValue={f.tool.defaultValue}
+            >
+              <For each={f.tool.items}>
+                {(item) => (
+                  <SegmentedControlItem value={item.value}>
+                    {item.label}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          ))}
+        </Show>
         {lock("Locked help", () => (
           <ToolbarLink href={f.help.href}>{f.help.label}</ToolbarLink>
         ))}

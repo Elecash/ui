@@ -4374,6 +4374,48 @@ describe("a primitive's agent key", () => {
     ).not.toContain("separator")
   })
 
+  test("an empty component, with no name, state or actions, is left out of snapshot and query", async () => {
+    const agent = createAgent()
+    const frame = definePrimitive({
+      name: "frame",
+      state: (_options: {}) => ({}),
+      api: () => ({}),
+      slots: (slot) => ({ root: slot({ attrs: () => ({}) }) }),
+    })({ id: "frame" })
+    const reading = progress({ id: "unnamed", value: 2, max: 4 })
+    const section = collapsible({ id: "orders", defaultOpen: true })
+    const root = document.body.appendChild(document.createElement("div"))
+    const panel = root.appendChild(
+      Object.assign(document.createElement("div"), {
+        textContent: "Details",
+        getAnimations: () => [],
+      })
+    )
+    cleanups.push(
+      bind(
+        frame.part("root"),
+        document.body.appendChild(document.createElement("div"))
+      ),
+      () => frame.destroy(),
+      bind(
+        reading.part("root"),
+        document.body.appendChild(document.createElement("div"))
+      ),
+      () => reading.destroy(),
+      bind(section.part("root"), root),
+      bind(section.part("panel"), panel),
+      () => section.destroy()
+    )
+    const listed = agent
+      .snapshot()
+      .filter((component) => !component.offPage)
+      .map((component) => component.component)
+    expect(listed).not.toContain("frame")
+    expect(listed).toContain("progress")
+    expect(listed).toContain("collapsible")
+    expect(await agent.query({ kind: "frame" })).toEqual([])
+  })
+
   test("a toast region is listed only while it holds a toast", () => {
     const agent = createAgent()
     const toast = createToaster({ overlays: createOverlays() })

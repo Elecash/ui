@@ -14,7 +14,9 @@ import {
 import {
   addScroller,
   composingEscape,
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   moveIntoShadowRoot,
   openCloseWatchers,
   pressBack,
@@ -60,6 +62,15 @@ test.describe("trigger", () => {
     await page.getByRole("button", { name: "File" }).click()
     await expect(menuNamed(page, "File")).toBeVisible()
     await expect.poll(() => focusIsWithin(page, "menu")).toBe(true)
+  })
+
+  test("focus stays in the menu when its focused element leaves the page", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "File" }).click()
+    await dropFocus(menuNamed(page, "File"), "remove")
+    await expect.poll(() => focusIsWithin(page, "menu")).toBe(true)
+    await expect(menuNamed(page, "File")).toBeVisible()
   })
 
   test("click on the open trigger closes the menu", async ({ page }) => {
@@ -483,6 +494,17 @@ test.describe("submenu", () => {
       }
     )
   }
+
+  test("focus stays in the submenu when its focused element leaves the page", async ({
+    page,
+  }) => {
+    await page.keyboard.press("ArrowRight")
+    await expect(page.getByRole("menuitem", { name: "Email" })).toBeFocused()
+    const submenu = menuNamed(page, "Share")
+    await dropFocus(submenu, "remove")
+    await expect.poll(() => holdsFocus(submenu)).toBe(true)
+    await expect(submenu).toBeVisible()
+  })
 
   test("ArrowLeft closes the submenu and returns focus to its trigger", async ({
     page,

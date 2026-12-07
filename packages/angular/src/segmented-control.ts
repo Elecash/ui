@@ -14,6 +14,7 @@ import { optionalBoolean } from "./inputs.ts"
 import { emitTypedChange } from "./outputs.ts"
 import { useFieldControl } from "./field-context.ts"
 import { useNativeInput } from "./native-input.ts"
+import { useToolbarScope } from "./toolbar-context.ts"
 import { usePart, usePrimitive } from "./use-primitive.ts"
 
 /**
@@ -66,6 +67,7 @@ class SegmentedControl<Value extends string = string> {
   /** Checks items from anywhere. Create one with `createSegmentedControlController()`. */
   readonly controller: InputSignal<SegmentedControlOptions["controller"]> =
     input()
+  readonly #toolbar = useToolbarScope()
 
   readonly handle = usePrimitive(segmentedControl, () => ({
     debug: this.debug(),
@@ -80,6 +82,7 @@ class SegmentedControl<Value extends string = string> {
     loop: this.loop(),
     orientation: this.orientation(),
     controller: this.controller(),
+    toolbar: this.#toolbar(),
   }))
   /** The segmented control's state, as a signal. */
   readonly state = usePart(this.handle, "root", undefined, {

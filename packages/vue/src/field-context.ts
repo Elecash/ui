@@ -10,7 +10,7 @@ type FieldContext = PrimitiveHandle<typeof field> & {
   disabled: () => boolean | undefined
 }
 
-const FieldKey: InjectionKey<FieldContext> = Symbol("field")
+const FieldKey: InjectionKey<FieldContext | null> = Symbol("field")
 
 /**
  * Controls inside a field take its name and disabled state, and its ids and

@@ -411,6 +411,7 @@ type MenuNode = {
     layer: () => Layer | undefined
     barArrow: (by: 1 | -1, event: KeyboardEvent) => boolean
     subscribe: (listener: () => void) => () => void
+    forgetEscape: () => void
   }
 }
 
@@ -438,6 +439,10 @@ function menuApiBody(
   // Counts closes, so an item's Promise that settles after the menu closed
   // doesn't close it again once it's reopened.
   let session = 0
+  // Accepted a close by Escape and stayed open, like a controlled submenu,
+  // since it or its parent last opened or closed. Its parent then takes the
+  // next Escape.
+  let escapeAsked = false
   // NaN until the pointer first moves, so the first move always counts.
   let pointerX = NaN
   let pointerY = NaN
@@ -539,6 +544,8 @@ function menuApiBody(
               ? "popover"
               : options().presentation,
         onOpenChange(open) {
+          escapeAsked = false
+          children.forEach((child) => child.internal.forgetEscape())
           parent?.internal.childOpenChanged(id, open)
           bar()?.internal.openChanged(id, open)
           if (open) {
@@ -560,6 +567,7 @@ function menuApiBody(
               focusTriggerItem()
             }
           : undefined,
+        takesEscape: parent && (() => !escapeAsked && parent.isOpen()),
         // A sibling, or another menu of the menubar, that refuses to close stays the open one.
         open(request, open) {
           const { event } = request
@@ -621,7 +629,14 @@ function menuApiBody(
       MenuPayloadChangeReason
     >
   >
-  const { show, hide } = control
+  const { show } = control
+
+  function hide(request: Close = {}) {
+    const accepted = control.hide(request)
+    escapeAsked ||=
+      accepted && request.reason === "escape-key" && store.get().open
+    return accepted
+  }
 
   // check-code: allow return-type recursive, so TypeScript cannot infer it.
   function root(): MenuNode {
@@ -945,6 +960,9 @@ function menuApiBody(
         hover(el, event)
       },
       cancelHoverOpen: () => clearTimeout(hoverTimer),
+      forgetEscape() {
+        escapeAsked = false
+      },
       trackPointer(event: PointerEvent) {
         if (event.pointerType === "touch") {
           return
@@ -1084,9 +1102,9 @@ function menuApiBody(
     }
     openedByHover = false
     const start = { x: event.clientX, y: event.clientY }
-    const off = on(window, "pointerup", (up) => {
+    const off = on(trigger.ownerDocument, "pointerup", (up) => {
       off()
-      // The window sees only the shadow host around a trigger in a shadow root.
+      // The document sees only the shadow host around a trigger in a shadow root.
       const target = up.composedPath()[0] as HTMLElement
       // A release off the trigger sends it no click, so the next click, like Enter, is a new press.
       if (!composedContains(trigger, target)) {
@@ -1268,11 +1286,17 @@ function menuApiBody(
         if (escapesLayerAbove(layer?.order ?? 0, target.ownerDocument)) {
           return
         }
-        event.preventDefault()
-        if (child) {
+        if (child && child.internal.layer()?.takesEscape?.() !== false) {
+          event.preventDefault()
           child.hide({ reason: "escape-key", event, focus: false })
           return
         }
+        // A submenu held open after an Escape declines the next one, and the
+        // document passes it to the layer beneath.
+        if (popup.layer()?.takesEscape?.() === false) {
+          return
+        }
+        event.preventDefault()
         if (parent) {
           hide({ reason: "escape-key", event, focus: false })
           focusTriggerItem()

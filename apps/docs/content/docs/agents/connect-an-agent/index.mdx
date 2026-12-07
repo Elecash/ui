@@ -115,13 +115,13 @@ const [region] = found
 
 ## Connect the Tools
 
-`agentTools` describes `snapshot`, `act`, and `query` with names, descriptions, and JSON Schemas:
+`agentTools` describes `snapshot`, `act`, and `query` with names, descriptions, and JSON Schemas. Install `@ui-sdk/core` too, since the framework packages only list it as a peer:
 
 ```ts
-import { agentTools } from "@ui-sdk/react/agent"
+import { agentTools } from "@ui-sdk/core/agent"
 ```
 
-Use these definitions when setting up your agent's tools. Route each tool call to the matching method on `agent` and return its result to the model. Your model SDK determines how you register and handle those calls.
+You can import `agentTools` wherever your model runs, on a server or in the browser. Use these definitions when setting up your agent's tools. Route each tool call to the matching method on `agent` and return its result to the model. Your model SDK determines how you register and handle those calls.
 
 What the tools return comes from the page, so it can include text your users wrote, like a name in a table row. Their descriptions tell the model to treat it as data. Before an agent changes something that matters, have a person confirm it with [Permissions](./permissions).
 

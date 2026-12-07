@@ -67,14 +67,16 @@ test("type errors name what a slot leaves out or can't have", () => {
     ...names.map((name) => `  ${name}: ${cases[name][0]},`),
     "}) })",
   ].join("\n")
+  // TypeScript asks for files with forward slashes, also on Windows.
+  const isFixture = (file: string) => path.resolve(file) === fixture
   const host = ts.createCompilerHost(config.options)
   const getSourceFile = host.getSourceFile
   host.getSourceFile = (file, language, ...rest) =>
-    file === fixture
+    isFixture(file)
       ? ts.createSourceFile(file, source, language)
       : getSourceFile(file, language, ...rest)
   const fileExists = host.fileExists
-  host.fileExists = (file) => file === fixture || fileExists(file)
+  host.fileExists = (file) => isFixture(file) || fileExists(file)
   const program = ts.createProgram(
     [fixture],
     { ...config.options, noEmit: true },

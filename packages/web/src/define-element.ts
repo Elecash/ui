@@ -8,7 +8,7 @@ import type {
   TypesOf,
 } from "@ui-sdk/core"
 import {
-  applyAttrs,
+  applyRenderAttrs,
   attachFormInternals,
   attrs as partAttrs,
   bind,
@@ -96,6 +96,38 @@ function wrappedButton(el: HTMLElement) {
 const wrappedChild = (selector: string) => (el: HTMLElement) =>
   el.querySelector<HTMLElement>(`:scope > ${selector}`) ??
   (el.firstElementChild as HTMLElement | null)
+
+// Targets a component defined later inside the part can change.
+const deepTargets = new WeakSet<(el: HTMLElement) => HTMLElement | null>()
+
+/**
+ * A `target` for a wrapper part around more than a button, like a tooltip's
+ * trigger around a table cell: its first element matching `selector` that
+ * no component inside it binds, else its first child.
+ */
+function wrappedDescendant(selector: string) {
+  const owned = (el: HTMLElement, target: HTMLElement) => {
+    for (
+      let node = target.parentElement;
+      node && node !== el;
+      node = node.parentElement
+    ) {
+      if (
+        rootTargets.has(node.localName) &&
+        boundElement(node, rootTargets.get(node.localName)) !== target
+      ) {
+        return true
+      }
+    }
+    return false
+  }
+  const target = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLElement>(selector)].find(
+      (candidate) => !owned(el, candidate)
+    ) ?? (el.firstElementChild as HTMLElement | null)
+  deepTargets.add(target)
+  return target
+}
 
 /**
  * A `target` for a wrapper part that binds a button: the one written inside
@@ -1987,7 +2019,7 @@ function defineRootElement<P extends Primitive>(
         this.#rendering = part.el === this
         this.#applying.add(part)
         try {
-          applyAttrs(part.el, attrs, this.#channel)
+          applyRenderAttrs(part.el, attrs, this.#channel)
           part.authored = readAuthored(part.el, attrs)
         } finally {
           this.#rendering = rendering
@@ -2174,6 +2206,7 @@ function definePartElement(tagName: string, config: SlotConfig) {
       // Watches the children for the element the part binds, which can come
       // later or be replaced, like a framework's conditional content.
       #children?: MutationObserver
+      #undefinedTags = new Set<string>()
 
       connectedCallback() {
         if (inDragPreview(this)) {
@@ -2187,6 +2220,9 @@ function definePartElement(tagName: string, config: SlotConfig) {
         ) {
           this.#children = new MutationObserver(() => this.#retarget())
           this.#children.observe(this, { childList: true })
+        }
+        if (config.target && deepTargets.has(config.target)) {
+          this.#retargetOnceDefined()
         }
         const owner = findOwner(this, config.owner) ?? this.#owner
         if (!owner) {
@@ -2255,6 +2291,26 @@ function definePartElement(tagName: string, config: SlotConfig) {
           config.alone(boundElement(this, config.target) ?? this, this)
         } else if (!this.hasAttribute("for")) {
           warn(`<${tagName}> must be inside ${config.owner}.`)
+        }
+      }
+
+      // A component inside, defined after this part, may bind the element
+      // `target` picked, like a nested popover's trigger button.
+      #retargetOnceDefined() {
+        for (const inner of this.querySelectorAll(":not(:defined)")) {
+          const tag = inner.localName
+          if (!this.#undefinedTags.has(tag)) {
+            this.#undefinedTags.add(tag)
+            // A tag never defined mustn't keep a removed part alive.
+            const ref = new WeakRef(this)
+            customElements.whenDefined(tag).then(() => {
+              const part = ref.deref()
+              if (part) {
+                part.#undefinedTags.delete(tag)
+                part.#retarget()
+              }
+            })
+          }
         }
       }
 
@@ -2422,6 +2478,11 @@ type RootOptions<P extends Primitive> = {
 
 // The root tags defined for each primitive, so the parts defined after them find their owner.
 const rootTags = new WeakMap<Primitive, string[]>()
+// Every root tag defined, with what its own slot binds.
+const rootTargets = new Map<
+  string,
+  ((el: HTMLElement) => HTMLElement | null) | undefined
+>()
 
 // A schema's props as an element reads them. Callbacks need no attribute,
 // since every `on*` prop fires an event. `id` is the element's own attribute,
@@ -2514,6 +2575,7 @@ function partElement<P extends Primitive>(
     rootTags.set(primitive, [
       ...new Set([...(rootTags.get(primitive) ?? []), tag]),
     ])
+    rootTargets.set(tag, options.target)
     // `debug` is every owner's own attribute.
     const { debug: _debug, ...optionSchema } = schema.options
     const props = elementProps(optionSchema, schema, kinds)
@@ -2737,4 +2799,5 @@ export {
   whenGone,
   wrappedButton,
   wrappedChild,
+  wrappedDescendant,
 }

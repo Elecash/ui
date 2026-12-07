@@ -195,7 +195,9 @@ type FileInputDropzoneProps = {
   /**
    * Somewhere else to take pasted files from, on top of pastes while focus is
    * inside the zone: `"document"`, an element, a CSS selector, or a function
-   * that returns an element, like a prompt's text area. Text pastes are left alone.
+   * that returns an element, like a prompt's text area. Text pastes are left
+   * alone, even with a picture of the text beside it, like cells copied from
+   * a spreadsheet.
    */
   pasteTarget?: FileInputPasteTarget
 }

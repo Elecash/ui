@@ -15,7 +15,9 @@ beforeAll(() => {
 
 const paste = (target: Element, files: File[]) => {
   const event = new Event("paste", { bubbles: true, cancelable: true })
-  Object.defineProperty(event, "clipboardData", { value: { files } })
+  Object.defineProperty(event, "clipboardData", {
+    value: { files, getData: () => "" },
+  })
   target.dispatchEvent(event)
 }
 

@@ -42,6 +42,13 @@ const tooltipFixture = {
     popover: "All caught up",
     unnamed: "?",
   },
+  // Rendered with ?nested: a row that isn't a button, with a tooltip, holding
+  // a button with a tooltip of its own.
+  nested: {
+    trigger: "Invoice 1042",
+    content: "Paid on March 3",
+    action: { trigger: "Archive", content: "Archive this invoice" },
+  },
 }
 
 // Tooltip options a spec can set through the URL, for every tooltip on the page:
@@ -76,6 +83,7 @@ function tooltipParts() {
     nativeDisabled: params.has("native-disabled"),
     shortcut: params.has("shortcut"),
     iconPopover: params.has("icon-popover"),
+    nested: params.has("nested"),
   }
 }
 

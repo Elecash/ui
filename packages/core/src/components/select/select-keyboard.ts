@@ -213,9 +213,9 @@ function createSelectKeyboard({
       hide({ reason: "trigger-press", event })
     }
     const start = { x: event.clientX, y: event.clientY }
-    const off = on(window, "pointerup", (up) => {
+    const off = on(trigger.ownerDocument, "pointerup", (up) => {
       off()
-      // The window sees only the shadow host around a trigger in a shadow root.
+      // The document sees only the shadow host around a trigger in a shadow root.
       const target = up.composedPath()[0] as HTMLElement
       // A release off the trigger sends it no click, so the next click, like Enter, is a new press.
       if (!composedContains(trigger, target)) {

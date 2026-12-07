@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test"
 import { expect, isSheet, lastAction, test, waitForStill } from "../fixtures"
 import {
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   moveIntoShadowRoot,
   pressBack,
 } from "../fixtures/popup"
@@ -91,6 +93,15 @@ test.describe("keyboard in the list", () => {
     await expect(option(page, "Banana")).toBeFocused()
     await page.keyboard.press("ArrowUp")
     await expect(option(page, "Apple")).toBeFocused()
+  })
+
+  test("focus stays in the list when its focused element is disabled", async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dropFocus(listbox(page), "disable")
+    await expect.poll(() => holdsFocus(listbox(page))).toBe(true)
+    await expect(listbox(page)).toBeVisible()
   })
 
   test("Home and End move to the first and last items", async ({ page }) => {

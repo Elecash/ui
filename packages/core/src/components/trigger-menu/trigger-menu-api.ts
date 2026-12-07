@@ -2,7 +2,7 @@
 // when it opens, what screen readers hear, and the editor it follows. The
 // match and its levels live in trigger-menu-levels.ts, and choosing in
 // trigger-menu-select.ts.
-import { isComposing } from "../../foundation/kernel/events"
+import { isComposing, on } from "../../foundation/kernel/events"
 import {
   createAsyncOptions,
   type AsyncOptionsStatus,
@@ -562,8 +562,23 @@ function triggerMenuApiBody(
           onKeyDown(event)
         }
       }
-      document.addEventListener("keydown", onKey, true)
-      cleanups.push(() => document.removeEventListener("keydown", onKey, true))
+      // An editor in an iframe sends its keys to its own document.
+      let keysFrom: Document | undefined
+      let stopKeys = () => {}
+      const listenForKeys = () => {
+        const doc = next.element?.ownerDocument ?? document
+        if (doc !== keysFrom) {
+          stopKeys()
+          keysFrom = doc
+          stopKeys = on(doc, "keydown", onKey, { capture: true })
+        }
+      }
+      listenForKeys()
+      cleanups.push(
+        store.subscribe(listenForKeys),
+        next.subscribe(listenForKeys),
+        () => stopKeys()
+      )
       // On a channel of its own, so the editor's own attributes stay.
       let field: HTMLElement | undefined
       const writeAttrs = () => {

@@ -32,7 +32,7 @@ import type {
   TypesOf,
 } from "@ui-sdk/core"
 import {
-  applyAttrs,
+  applyRenderAttrs,
   attrs as partAttrs,
   bind,
   conditional,
@@ -533,7 +533,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       return
     }
     top ??= el.ownerDocument.createElement("div")
-    applyAttrs(top, partAttrs(current), `${channel}:header`)
+    applyRenderAttrs(top, partAttrs(current), `${channel}:header`)
     if (top.parentNode !== el) {
       el.prepend(top)
       header?.record(top)
@@ -574,7 +574,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       return undefined
     }
     frame ??= el.ownerDocument.createElement("div")
-    applyAttrs(frame, partAttrs(wrapper), `${channel}:viewport`)
+    applyRenderAttrs(frame, partAttrs(wrapper), `${channel}:viewport`)
     const anchor = moved?.el === el ? moved.home : el
     if (frame.parentNode !== (target ?? anchor.parentNode)) {
       if (target) {
@@ -629,7 +629,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       goHome()
       if (plain) {
         const attrs = untracked(plain)
-        applyAttrs(
+        applyRenderAttrs(
           el,
           outranked(host, rank) ? withoutSlot(attrs) : attrs,
           channel
@@ -664,7 +664,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       ) {
         el.removeAttribute("hidden")
       }
-      applyAttrs(el, attrs, channel)
+      applyRenderAttrs(el, attrs, channel)
       // A bare `disabled` in the template stays on the element, where it
       // would take a part that's disabled but focusable out of the tab order.
       // A part that's only blocked, like a Close, leaves the app's alone.
@@ -677,7 +677,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
       }
     } else {
       if (shown) {
-        applyAttrs(el, attrs, channel)
+        applyRenderAttrs(el, attrs, channel)
       }
       el.setAttribute("hidden", "")
       if (attrs["data-slot"]) {
@@ -687,7 +687,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     shown = present
     const wrapper = shell && untracked(framing)
     if (shell && wrapper) {
-      applyAttrs(shell, partAttrs(wrapper), `${channel}:viewport`)
+      applyRenderAttrs(shell, partAttrs(wrapper), `${channel}:viewport`)
     }
     // A part that left stays bound until Angular renders, as it does where a
     // framework unmounts it, so what replaces it mounts in the same pass.

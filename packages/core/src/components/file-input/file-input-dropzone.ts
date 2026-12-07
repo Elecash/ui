@@ -12,6 +12,7 @@ import {
   isClaimed,
   isFileInput,
   pastedFiles,
+  pastesText,
 } from "./file-drop"
 import type { FileInputDropzoneProps, FileInputPasteTarget } from "./file-input"
 import { isDisabled, type FileInputApi, type State } from "./file-input-api"
@@ -73,7 +74,7 @@ function bindDropzone(
       return
     }
     const files = pastedFiles(event)
-    if (!files.length) {
+    if (!files.length || pastesText(event)) {
       return
     }
     claim(event)
