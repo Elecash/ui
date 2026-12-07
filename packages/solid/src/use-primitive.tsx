@@ -51,6 +51,7 @@ import {
   omit,
   isHydrating,
   isStatic,
+  NotReadyError,
   onCleanup,
   onSettled,
   runWithOwner,
@@ -1028,7 +1029,9 @@ function rootScope<Root extends (props: never) => JSX.Element>(root: Root) {
   const render = root as unknown as (props: unknown) => JSX.Element
   const label = `<${root.name || "Root"}>`
   const scoped = (props: unknown) =>
-    createMemo(() => untrack(() => render(props), label), { name: root.name })
+    createMemo(() => untrack(() => provided(render(props)), label), {
+      name: root.name,
+    })
   Object.defineProperty(scoped, "name", { value: root.name })
   return scoped as unknown as Root
 }
@@ -1206,13 +1209,11 @@ function renderElement(
   state: unknown
 ) {
   const make = (render: unknown) => {
-    // Lazy on the server for the same reason as a part's attributes: the
-    // render function reads them.
+    // Run right away on the server too, like the default tag, so the part
+    // claims what it claims, like a toolbar's tab stop, in document order.
     if (typeof render === "function") {
       const props = slotProps(user, own, attrs, state, true)
-      return createMemo(() => render(props, state), {
-        lazy: isServer,
-      }) as unknown as JSX.Element
+      return createMemo(() => render(props, state)) as unknown as JSX.Element
     }
     if (
       isServer ||
@@ -1277,10 +1278,18 @@ function renderStatic<State extends object>(
  * whose parts claim something, like a roving tab stop.
  */
 function provided(element: JSX.Element) {
-  if (isServer && typeof element === "function") {
-    ;(element as () => unknown)()
+  if (!isServer || typeof element !== "function") {
+    return element
   }
-  return element
+  // A pending read keeps the element, so the server reads it once it's ready.
+  try {
+    return (element as () => unknown)() as JSX.Element
+  } catch (error) {
+    if (error instanceof NotReadyError) {
+      return element
+    }
+    throw error
+  }
 }
 
 // Each primitive's parts share one context: the handle, and getters of the

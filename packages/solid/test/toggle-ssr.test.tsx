@@ -1,5 +1,6 @@
 import { renderToString } from "@solidjs/web"
 import { describe, expect, test } from "vitest"
+import { Select, SelectTrigger } from "../src/select"
 import { Toggle, ToggleGroup, ToggleIcon } from "../src/toggle"
 import {
   Toolbar,
@@ -74,6 +75,49 @@ describe("server rendering toggles and toolbars", () => {
       ))
       expect(html.match(/tabindex="0"/g)).toHaveLength(1)
       expect(html).toMatch(/tabindex="0"[^>]*>Undo/)
+    }
+  )
+
+  test("a toolbar puts its tab stop on a first button that renders another element", () => {
+    const html = renderToString(() => (
+      <Toolbar aria-label="Format">
+        <ToolbarButton render={(props) => <a {...props} />}>Bold</ToolbarButton>
+        <ToolbarButton>Italic</ToolbarButton>
+      </Toolbar>
+    ))
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1)
+    expect(html).toMatch(/<a[^>]*tabindex="0"[^>]*>Bold/)
+  })
+
+  test("a toolbar puts its tab stop on a first button that renders a select trigger", () => {
+    const html = renderToString(() => (
+      <Toolbar aria-label="Format">
+        <Select placeholder="Font">
+          <ToolbarButton render={(props) => <SelectTrigger {...props} />} />
+        </Select>
+        <Toggle>Bold</Toggle>
+      </Toolbar>
+    ))
+    const stops = html.match(/<[^>]*tabindex="0"[^>]*>/g)
+    expect(stops).toHaveLength(1)
+    expect(stops?.[0]).toContain('role="combobox"')
+  })
+
+  // A known gap: the button and the toggle claim the stop under their own
+  // keys until they bind, and the element keeps the toggle's tab index.
+  test.fails(
+    "a toolbar puts its tab stop on a first button that renders a toggle",
+    () => {
+      const html = renderToString(() => (
+        <Toolbar aria-label="Format">
+          <ToolbarButton render={(props) => <Toggle {...props} />}>
+            Bold
+          </ToolbarButton>
+          <ToolbarButton>Italic</ToolbarButton>
+        </Toolbar>
+      ))
+      expect(html.match(/tabindex="0"/g)).toHaveLength(1)
+      expect(html).toMatch(/tabindex="0"[^>]*>Bold/)
     }
   )
 })
