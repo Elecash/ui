@@ -122,6 +122,22 @@ test("a client-only render leaves the script out, and still shows the saved valu
   expect(document.documentElement.dataset.colorScheme).toBe("dark")
 })
 
+test("a change shows on the attributes as it happens, before React renders, as in the other adapters", async () => {
+  const { app, colorScheme, skinTone } = setup()
+  const container = document.body.appendChild(document.createElement("div"))
+  root = createRoot(container)
+  await React.act(async () => root!.render(app))
+  const element = container.querySelector<HTMLElement>(
+    '[data-slot="preferences"]'
+  )!
+  colorScheme.set("dark", { reason: "item-press" })
+  skinTone.set("medium", { reason: "item-press" })
+  expect(document.documentElement.dataset.colorScheme).toBe("dark")
+  expect(element.dataset.skinTone).toBe("medium")
+  await React.act(async () => {})
+  expect(container.querySelector("p")!.textContent).toBe("Tone: medium")
+})
+
 test("a global value is on <html> before the first paint of a client-only render", async () => {
   localStorage.setItem("color-scheme", "dark")
   const { app } = setup()

@@ -68,7 +68,13 @@ function Preferences({
   )
   const subscribe = React.useCallback(
     (listener: () => void) => {
-      const stops = list.map((preference) => preference.subscribe(listener))
+      // Written as the value changes, not once React renders, so a transition
+      // the same press starts, like a release, already reads the new CSS.
+      const change = () => {
+        show(list, element.current)
+        listener()
+      }
+      const stops = list.map((preference) => preference.subscribe(change))
       return () => stops.forEach((stop) => stop())
     },
     [list]
