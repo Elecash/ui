@@ -147,4 +147,4 @@ A Content Security Policy without `'unsafe-inline'` in `style-src` blocks the CS
 
 Your server replaces `your-nonce` with a new nonce on each request, the same one it passes Angular through `ngCspNonce`. If your policy has no nonce for styles, add the tag without the `nonce` attribute. ui-sdk then adds its CSS as constructed style sheets, which no policy blocks. If your code replaces `document.adoptedStyleSheets`, ui-sdk adds its sheets back the next time a component is created.
 
-Pages rendered on the server also carry a few `style` attributes, like the one that hides a select's native input, so the policy needs `style-src-attr 'unsafe-inline'` too.
+Pages rendered on the server also carry a few `style` attributes. `layer.css` keeps the native inputs of checkboxes, radios, switches, selects, sliders and OTP inputs hidden without theirs, but Avatar, Carousel, Color Picker, Image Cropper, Meter, Number Input, Progress, Rating, Resizable, Scroll Area, Slider, Toast, Tree and Waterfall need theirs before the page hydrates, so a page with those needs `style-src-attr 'unsafe-inline'` too.

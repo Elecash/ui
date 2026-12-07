@@ -162,4 +162,4 @@ With Vite alone, set `html.cspNonce` in your Vite config to a placeholder, and V
 
 Keep Svelte's default `css: "external"` under a strict policy, since `css: "injected"` adds each component's styles as a `<style>` without a nonce.
 
-Pages rendered on the server also carry a few `style` attributes, like the one that hides a select's native input, so the policy needs `style-src-attr 'unsafe-inline'` too.
+Pages rendered on the server also carry a few `style` attributes. `layer.css` keeps the native inputs of checkboxes, radios, switches, selects, sliders and OTP inputs hidden without theirs, but Avatar, Carousel, Color Picker, Image Cropper, Meter, Number Input, Progress, Rating, Resizable, Scroll Area, Slider, Toast, Tree and Waterfall need theirs before the page hydrates, so a page with those needs `style-src-attr 'unsafe-inline'` too.

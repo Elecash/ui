@@ -1,5 +1,6 @@
 import { warn } from "#dev"
 import { css } from "../../foundation/kernel/inline-style"
+import { inputBase, rootStyle } from "./otp-input-style"
 import {
   badgeSpace,
   cleanCode,
@@ -164,24 +165,9 @@ function rootAttrs(state: State) {
 // from zooming in on focus. Squeezed letters keep the text from scrolling.
 function inputStyle(state: State) {
   return css({
-    position: "absolute",
-    inset: 0,
+    ...inputBase,
     width: state.pushBadge ? `calc(100% + ${badgeSpace}px)` : "100%",
-    height: "100%",
     "clip-path": state.pushBadge ? `inset(0 ${badgeSpace}px 0 0)` : undefined,
-    margin: 0,
-    padding: 0,
-    border: 0,
-    outline: "none",
-    "box-shadow": "none",
-    appearance: "none",
-    background: "transparent",
-    color: "transparent",
-    "-webkit-text-fill-color": "transparent",
-    "caret-color": "transparent",
-    "font-size": "16px",
-    "font-family": "monospace",
-    "letter-spacing": "-0.5em",
     "text-align": state.textAlign,
   })
 }
@@ -249,7 +235,7 @@ const otpInputPrimitive = /* @__PURE__ */ definePrimitive({
     // Holds the slots and the input over them.
     root: slot<{}, OTPInputState>({
       state: rootState,
-      attrs: (state) => ({ ...rootAttrs(state), style: "position:relative" }),
+      attrs: (state) => ({ ...rootAttrs(state), style: rootStyle }),
     }),
 
     // The real input, which takes focus, holds the code and submits it.

@@ -323,6 +323,10 @@ function fieldsetDisabled(el: Element) {
 // may skip it. Focusing it, like on an invalid submit, focuses the control.
 const hiddenInputStyle = `${visuallyHiddenStyle};opacity:0;pointer-events:none`
 
+// A strict policy drops the inline style from server markup, so layer.css
+// carries the same rule for the inputs until the page hydrates.
+const hiddenInputRule = `@layer ui-sdk{:where(:is(input,textarea)[data-slot][aria-hidden="true"][tabindex="-1"]){${hiddenInputStyle}}}`
+
 type Association = {
   // Runs after a form reset, once the form has reset its own controls.
   reset: () => void
@@ -768,6 +772,7 @@ export {
   focusWith,
   formInternals,
   type FormValue,
+  hiddenInputRule,
   hiddenInputStyle,
   invalidFocusClaimed,
   isDisabled,

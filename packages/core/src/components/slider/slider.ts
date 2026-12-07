@@ -28,6 +28,7 @@ import {
   type State,
 } from "./slider-api"
 import { edgeRule } from "./slider-edge"
+import { rangeInputStyle } from "./slider-style"
 import type { SliderGeneric } from "./slider-generic"
 import { boundsBetween, percentOf } from "./slider-values"
 import { selects } from "../../foundation/kernel/selects"
@@ -350,21 +351,6 @@ function indicatorStyle(state: State) {
     "--slider-indicator-size": `${size}%`,
   })
 }
-
-// Invisible, but the size of the thumb, so a screen reader's focus ring matches it.
-const rangeInputStyle = css({
-  position: "absolute",
-  inset: 0,
-  width: "100%",
-  height: "100%",
-  margin: 0,
-  padding: 0,
-  border: 0,
-  opacity: 0,
-  overflow: "hidden",
-  "clip-path": "inset(50%)",
-  "white-space": "nowrap",
-})
 
 // The first thumb's input takes the field's id even in a range, whose root
 // is the control: the label renders first, and a <label for> can't point at
