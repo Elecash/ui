@@ -88,6 +88,69 @@ describe("matching", () => {
 })
 
 describe("choosing", () => {
+  test("choosing an argument's suggestion takes that one, not the highlighted one", () => {
+    const onSelect = vi.fn()
+    const { editor, api } = setup(
+      [
+        {
+          char: "/",
+          items: [
+            {
+              value: "invite",
+              label: "invite",
+              arguments: [{ name: "person", required: true, items: people }],
+            },
+          ],
+        },
+      ],
+      { onSelect }
+    )
+    editor.type("/")
+    api.internal.choose("invite")
+    api.internal.listbox.highlight("alice")
+    api.internal.choose("alan")
+    expect(editor.text).toBe("/invite alan ")
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenCalledWith(
+      "invite",
+      expect.objectContaining({ arguments: { person: "alan" } })
+    )
+  })
+
+  test("choosing a disabled argument suggestion takes nothing", () => {
+    const onSelect = vi.fn()
+    const { editor, api } = setup(
+      [
+        {
+          char: "/",
+          items: [
+            {
+              value: "invite",
+              label: "invite",
+              arguments: [
+                {
+                  name: "person",
+                  required: true,
+                  items: [
+                    { value: "alice", label: "Alice" },
+                    { value: "alan", label: "Alan", disabled: true },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      { onSelect }
+    )
+    editor.type("/")
+    api.internal.choose("invite")
+    api.internal.listbox.highlight("alice")
+    api.internal.choose("alan")
+    expect(editor.text).toBe("/invite ")
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   test("choosing replaces the trigger and the query, and reports the value", () => {
     const onSelect = vi.fn()
     const { editor, api } = setup([{ char: "@", items: people }], { onSelect })

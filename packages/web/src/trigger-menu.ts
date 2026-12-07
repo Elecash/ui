@@ -69,6 +69,7 @@ function defineTriggerMenuElements() {
         "getQuery",
         "getMatch",
         "insert",
+        "choose",
         "focus",
       ],
       // The field's own `select`, for selected text, bubbles up here.

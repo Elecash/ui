@@ -244,8 +244,17 @@ function createTriggerMenuController() {
     getQuery: () => string
     /** The current match, or null. */
     getMatch: () => TriggerMatch | null
-    /** Replaces the current match with text or a token, or inserts at the caret without one. */
-    insert: (content: string | TokenInsert) => void
+    /**
+     * Replaces the current match with text or a token, or inserts at the caret without one. An
+     * editor with no caret gets focus first. Returns false when it still has none.
+     */
+    insert: (content: string | TokenInsert) => boolean
+    /**
+     * Chooses an item of the open menu by its value, as Enter on it does: the item's `onSelect`,
+     * the menu's, then the insertion. Returns false when the menu is closed or the item is missing
+     * or disabled.
+     */
+    choose: (value: string) => boolean
     /** Moves focus to the editor. */
     focus: () => void
   }>()
@@ -507,7 +516,7 @@ const triggerMenuPrimitive = /* @__PURE__ */ definePrimitive({
   sync: syncTriggerMenuState,
   api: triggerMenuApi,
   slots: (slot) => triggerMenuSlots(slot),
-  agent: { actions: ["setOpen", "insert"] },
+  agent: { actions: ["setOpen", "insert", "choose"] },
 })
 /**
  * The type of `triggerMenu`.

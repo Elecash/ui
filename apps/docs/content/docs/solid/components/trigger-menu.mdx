@@ -167,7 +167,7 @@ Pass `open` and update it in `onOpenChange` to own the popup state. The details 
 
 ## Controller
 
-Create a controller with `createTriggerMenuController()` and pass it as `controller` to open suggestions, insert text at the caret, or read the current match. `open()` types the trigger at the caret and returns a Promise that resolves when the menu closes.
+Create a controller with `createTriggerMenuController()` and pass it as `controller` to open suggestions, insert text at the caret, or read the current match. `open()` types the trigger at the caret and returns a Promise that resolves when the menu closes. `choose(value)` chooses an item of the open menu the way Enter does, running its `onSelect` and inserting it. An agent opens the menu with `open` and picks an item with `choose`.
 
 <ComponentExample
   name="trigger-menu/controller"
