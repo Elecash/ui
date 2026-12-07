@@ -12,6 +12,7 @@ import { fieldPopupFixture as f } from "tests/fixtures/field.ts"
 import { presentationOption } from "tests/fixtures/presentation.ts"
 
 const presentation = presentationOption()
+const inPopup = new URLSearchParams(location.search).has("in-popup")
 </script>
 
 <template>
@@ -20,9 +21,15 @@ const presentation = presentationOption()
     <Field>
       <FieldLabel>{{ f.project.label }}</FieldLabel>
       <Combobox v-bind="presentation">
-        <ComboboxInput class="input" />
-        <ComboboxTrigger :aria-label="f.project.trigger">▾</ComboboxTrigger>
+        <ComboboxTrigger v-if="inPopup">{{
+          f.project.items[0].label
+        }}</ComboboxTrigger>
+        <template v-else>
+          <ComboboxInput class="input" />
+          <ComboboxTrigger :aria-label="f.project.trigger">▾</ComboboxTrigger>
+        </template>
         <ComboboxContent class="popup list-popup">
+          <ComboboxInput v-if="inPopup" :aria-label="f.project.search" />
           <ComboboxList>
             <ComboboxItem
               v-for="item in f.project.items"

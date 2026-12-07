@@ -7,15 +7,22 @@ async function mount(root: HTMLElement) {
     import("@ui-sdk/web/combobox"),
   ])
   const { presentation } = presentationOption()
+  const inPopup = new URLSearchParams(location.search).has("in-popup")
+  const input = inPopup
+    ? `<ui-combobox-input><input aria-label="${f.project.search}" /></ui-combobox-input>`
+    : `<ui-combobox-input><input class="input" /></ui-combobox-input>`
+  const trigger = inPopup
+    ? `<ui-combobox-trigger><button>${f.project.items[0].label}</button></ui-combobox-trigger>`
+    : `<ui-combobox-trigger><button aria-label="${f.project.trigger}">▾</button></ui-combobox-trigger>`
   root.innerHTML = `
     <div class="fixture">
       <button>Before</button>
       <ui-field>
         <ui-field-label>${f.project.label}</ui-field-label>
         <ui-combobox>
-          <ui-combobox-input><input class="input" /></ui-combobox-input>
-          <ui-combobox-trigger><button aria-label="${f.project.trigger}">▾</button></ui-combobox-trigger>
+          ${inPopup ? trigger : input + trigger}
           <ui-combobox-content class="popup list-popup">
+            ${inPopup ? input : ""}
             <ui-combobox-list>${f.project.items
               .map(
                 (item) =>

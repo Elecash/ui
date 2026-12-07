@@ -5,7 +5,7 @@ import { isDisabledElement } from "./form"
 // first native one. A radio is the control of a label for it alone. A label
 // for its whole group finds the group first, since it comes first in the page.
 const controlSelector =
-  '[data-slot="slider"],[data-slot="rating"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select,textarea,[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"]'
+  '[data-slot="slider"],[data-slot="rating"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select,textarea,[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"],[data-slot="combobox-trigger"]'
 
 // A slider with several thumbs is a group the label names, ahead of its
 // thumbs. One thumb is the control itself. Checked here rather than with
@@ -61,7 +61,11 @@ function activateControl(control: HTMLElement, event?: Event) {
     (control instanceof HTMLInputElement &&
       (control.type === "checkbox" || control.type === "radio"))
   // A native label clicks a plain button it names, like a FileInputTrigger's.
-  const plainButton = control instanceof HTMLButtonElement && !role
+  // A popup's trigger only focuses, like a select's.
+  const plainButton =
+    control instanceof HTMLButtonElement &&
+    !role &&
+    !control.hasAttribute("aria-expanded")
   if (checkable || plainButton || role === "radiogroup") {
     // A native label moves focus to a checkbox or radio it presses.
     if (checkable && !isDisabledElement(control)) {

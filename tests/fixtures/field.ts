@@ -54,6 +54,7 @@ const fieldPopupFixture = {
     label: "Project",
     description: "Where the file goes",
     trigger: "Show projects",
+    search: "Search projects",
     items: [
       { value: "studio", label: "Studio library" },
       { value: "archive", label: "Archive" },

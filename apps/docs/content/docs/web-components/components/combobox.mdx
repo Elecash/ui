@@ -420,7 +420,7 @@ A combobox submits the selected value under `name`, rather than the query text. 
 
 The custom element joins the form once its definition loads. [Forms](../forms) covers the shared integration.
 
-In a [`ui-field`](./field), the field supplies the input's accessible name, description and error. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
+In a [`ui-field`](./field), the field supplies the input's accessible name, description and error. When the input sits in the content, the field describes the trigger instead, and names it unless the trigger has an `aria-label` of its own. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
 
 <ComponentExample
   name="combobox/form"

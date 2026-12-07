@@ -49,6 +49,7 @@ import {
   valueInputPart,
   warnIfUnnamed,
 } from "../../foundation/lists/listbox-parts"
+import { afterBind } from "../../foundation/kernel/after-bind"
 import { flagWhileBound, later } from "../../foundation/kernel/bound-keys"
 import { takeTypedText } from "../../foundation/forms/form"
 import { closeToFields } from "../../foundation/forms/field-root"
@@ -134,6 +135,7 @@ const unreadByItems = {
   listed: [],
   labeled: [],
   inlineInput: [],
+  inputBesideTrigger: [],
   multiple: [],
   maxSelected: [],
   disabled: [],
@@ -210,11 +212,6 @@ const listContent = /* @__PURE__ */ listContentPart<
   ComboboxState,
   ComboboxApi
 >()
-
-// Comboboxes whose input sits beside the trigger. A sheet moves it into the
-// content's header while it's open, and it stays the field's control there,
-// unlike an input authored in the content, which a sheet moves there too.
-const besideTrigger = /* @__PURE__ */ new WeakSet<object>()
 
 const both = (one: () => void, other: () => void) => () => {
   one()
@@ -336,9 +333,9 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         // left its place behind, which says where it was authored.
         const authored = placeOf(el)?.parentElement ?? el
         if (!authored.closest('[data-slot="combobox-content"]')) {
-          besideTrigger.add(store)
+          draft.inputBesideTrigger = true
         } else if (!authored.closest('[data-slot="combobox-header"]')) {
-          besideTrigger.delete(store)
+          draft.inputBesideTrigger = false
         }
       })
       const offInline = () => {
@@ -346,6 +343,10 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         later(store, (draft) => {
           if (inline) {
             draft.inlineInput = false
+          }
+          // A framework moving the input into a sheet's header binds it again there.
+          if (!api.internal.inputElement()) {
+            draft.inputBesideTrigger = false
           }
         })
       }
@@ -389,7 +390,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         closeToFields(
           el,
           (control) =>
-            besideTrigger.has(part.store) &&
+            part.store.get().inputBesideTrigger &&
             !!control.closest('[data-slot="combobox-header"]')
         )
       ),
@@ -505,6 +506,32 @@ const comboboxTrigger = /* @__PURE__ */ (() => ({
       // An input inside the popup binds only when it opens, so the trigger reads the page's language too.
       bind(el, { store }) {
         bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
+        // A field around the combobox takes the trigger as its control unless the
+        // input sits beside it, which the input says a microtask after binding.
+        let bound = true
+        let settled = false
+        let release: (() => void) | undefined = closeToFields(el)
+        const sync = () => {
+          if (!bound) {
+            return
+          }
+          if (store.get().inputBesideTrigger) {
+            release ??= closeToFields(el)
+          } else if (settled) {
+            release?.()
+            release = undefined
+          }
+        }
+        afterBind(() => {
+          settled = true
+          sync()
+        })
+        const off = store.subscribe(sync)
+        return () => {
+          bound = false
+          off()
+          release?.()
+        }
       },
       press({ api, store }, event) {
         api.internal.inputElement()?.focus({ preventScroll: true })

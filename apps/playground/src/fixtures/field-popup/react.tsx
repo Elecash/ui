@@ -13,15 +13,25 @@ import { fieldPopupFixture as f } from "tests/fixtures/field.ts"
 import { presentationOption } from "tests/fixtures/presentation.ts"
 
 function Fixture() {
+  const inPopup = new URLSearchParams(location.search).has("in-popup")
   return (
     <div className="fixture">
       <button>Before</button>
       <Field>
         <FieldLabel>{f.project.label}</FieldLabel>
         <Combobox {...presentationOption()}>
-          <ComboboxInput className="input" />
-          <ComboboxTrigger aria-label={f.project.trigger}>▾</ComboboxTrigger>
+          {inPopup ? (
+            <ComboboxTrigger>{f.project.items[0].label}</ComboboxTrigger>
+          ) : (
+            <>
+              <ComboboxInput className="input" />
+              <ComboboxTrigger aria-label={f.project.trigger}>
+                ▾
+              </ComboboxTrigger>
+            </>
+          )}
           <ComboboxContent className="popup list-popup">
+            {inPopup && <ComboboxInput aria-label={f.project.search} />}
             <ComboboxList>
               {f.project.items.map((item) => (
                 <ComboboxItem

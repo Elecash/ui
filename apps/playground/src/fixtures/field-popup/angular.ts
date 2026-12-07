@@ -30,11 +30,18 @@ import { mountAngular } from "../../angular-mount"
       <div uiField>
         <label uiFieldLabel>{{ f.project.label }}</label>
         <ng-container uiCombobox [presentation]="presentation">
-          <input uiComboboxInput class="input" />
-          <button uiComboboxTrigger [attr.aria-label]="f.project.trigger">
-            ▾
-          </button>
+          @if (inPopup) {
+            <button uiComboboxTrigger>{{ f.project.items[0].label }}</button>
+          } @else {
+            <input uiComboboxInput class="input" />
+            <button uiComboboxTrigger [attr.aria-label]="f.project.trigger">
+              ▾
+            </button>
+          }
           <div *uiComboboxContent class="popup list-popup">
+            @if (inPopup) {
+              <input uiComboboxInput [attr.aria-label]="f.project.search" />
+            }
             <div uiComboboxList>
               @for (item of f.project.items; track item.value) {
                 <div uiComboboxItem class="item" [value]="item.value">
@@ -52,6 +59,7 @@ import { mountAngular } from "../../angular-mount"
 class Fixture {
   readonly f = fieldPopupFixture
   readonly presentation = presentationOption().presentation
+  readonly inPopup = new URLSearchParams(location.search).has("in-popup")
 }
 
 function mount(root: HTMLElement) {

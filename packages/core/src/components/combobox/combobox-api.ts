@@ -80,6 +80,9 @@ type ComboboxState = PopupState & {
   fieldName: FieldName
   // An input sits outside the content, so a trigger beside it can leave the tab order.
   inlineInput: boolean
+  // The input was authored outside the content, so it stays a field's control
+  // while a sheet holds it in the content's header.
+  inputBesideTrigger: boolean
   multiple: boolean
   maxSelected: number | undefined
   disabled: boolean
@@ -157,6 +160,7 @@ function initialComboboxState(
     labeled: false,
     fieldName: null,
     inlineInput: false,
+    inputBesideTrigger: false,
     maxSelected: options.maxSelected,
     pending: false,
     error: undefined,

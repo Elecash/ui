@@ -25,3 +25,18 @@ test("a combobox's input stays the field's control while a sheet holds it in its
     new RegExp(f.project.description)
   )
 })
+
+test("a combobox's trigger is the field's control when its input is in the popup", async ({
+  page,
+  open,
+}) => {
+  await open("field-popup", { "in-popup": "" })
+  const trigger = page.getByRole("button", {
+    name: `${f.project.label} ${f.project.items[0].label}`,
+    exact: true,
+  })
+  await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  await expect(trigger).toHaveAccessibleDescription(
+    new RegExp(f.project.description)
+  )
+})
