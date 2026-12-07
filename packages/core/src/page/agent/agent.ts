@@ -953,6 +953,14 @@ function malformed(input: unknown) {
   }
 }
 
+const identity = new Set(["ref", "component", "row", "source", "actions"])
+
+// One with nothing past who it is and no actions, like an unlabelled scroll
+// area, gives an agent nothing to name, read or do.
+const isEmptyEntry = (component: AgentComponent) =>
+  !component.actions.length &&
+  Object.keys(component).every((key) => identity.has(key))
+
 function errorText(parts: Bound[], error: unknown) {
   const part = parts.find((part) => part.el.id === error)
   return (part && textOf(part.el)) || error
@@ -1436,6 +1444,18 @@ function createAgent(
     )
   }
 
+  // The empty components the last listing left out, so `act` lists one as it
+  // appears once it gains a name, state or an action.
+  const leftOut = new Set<string>()
+  const listable = (component: AgentComponent) => {
+    if (isEmptyEntry(component)) {
+      leftOut.add(component.ref)
+      return false
+    }
+    leftOut.delete(component.ref)
+    return true
+  }
+
   // Components with one name, like a switch under Email and one under Slack, each with where it is.
   // A row's text is whole on its first component, like an order's date and price, and brief on the rest.
   const apart = (components: AgentComponent[]) => {
@@ -1666,13 +1686,15 @@ function createAgent(
               .filter(
                 (found) =>
                   found.entry.ref !== skip &&
-                  !before.shown.has(found.entry.ref) &&
+                  (!before.shown.has(found.entry.ref) ||
+                    leftOut.has(found.entry.ref)) &&
                   // What a modal covers can't be reached until it closes.
                   !isInert(found.parts)
               )
               .map((found) =>
                 describe(found.entry, found.instance, found.parts)
               )
+              .filter(listable)
           )
         : [],
       gone: named(
@@ -2083,9 +2105,13 @@ function createAgent(
             place,
           ])
           noted?.push(
-            ...brought.map(({ entry, instance, parts }) => {
+            ...brought.flatMap(({ entry, instance, parts }) => {
+              const described = describe(entry, instance, parts)
+              if (!listable(described)) {
+                return []
+              }
               const component = {
-                ...describe(entry, instance, parts),
+                ...described,
                 offPage: true,
                 section: (entry.sections?.length ? entry.sections : path).join(
                   " > "
@@ -2095,7 +2121,7 @@ function createAgent(
               if (row) {
                 rowAt.set(component, row)
               }
-              return component
+              return [component]
             })
           )
           if (look()) {
@@ -3773,7 +3799,7 @@ function createAgent(
     const found: AgentComponent[] = []
     for (const { entry, instance, parts } of live()) {
       const component = describe(entry, instance, parts)
-      if (!ofKind(component)) {
+      if (!ofKind(component) || !listable(component)) {
         continue
       }
       if (named(component)) {
@@ -3897,9 +3923,10 @@ function createAgent(
     })
   const agent = {
     /**
-     * Every component on the page, as an agent sees it, then the ones that
-     * left it with `offPage: true` and the state they had, like a closed
-     * tab's fields. A long page stops after 100, open popups kept since
+     * Every component on the page, as an agent sees it, except an empty one
+     * with no name, state or actions, like an unlabelled scroll area, then
+     * the ones that left it with `offPage: true` and the state they had, like
+     * a closed tab's fields. A long page stops after 100, open popups kept since
      * they're in front of the person, and ends with `{ ref: "more",
      * component: "more", more, use: "query" }`, how many were left out. A
      * page with closed tabs or sections ends with `{ ref: "closed",
@@ -3911,6 +3938,7 @@ function createAgent(
       const shown = found
         .filter((item) => !echoesTrigger(item, found))
         .map(({ entry, instance, parts }) => describe(entry, instance, parts))
+        .filter(listable)
       const all = apart([...shown, ...leftPage()])
       const closed = places()
         .filter((place) => !place.paged)
