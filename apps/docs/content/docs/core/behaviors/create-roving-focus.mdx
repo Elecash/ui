@@ -55,6 +55,7 @@ Each item needs three things from the behavior: its `tabindex`, the key presses,
 
 ```ts
 item: slot<{ value: string }>({
+  focus: "roving",
   props: { value: "string" },
   selects: selects({ focused: ({ key }) => [key, null] }),
   attrs: (state, part) => ({
@@ -66,7 +67,7 @@ item: slot<{ value: string }>({
 }),
 ```
 
-An item's key is its `value`, or its `id` when it has one. `tabIndex` returns `"0"` for the item with the stop and `"-1"` for the others. `bind` returns a cleanup that takes the item out of the group when it leaves the page. The `selects` line is optional: it lets a move render only the item that loses the stop and the item that gains it.
+An item's key is its `value`, or its `id` when it has one. `tabIndex` returns `"0"` for the item with the stop and `"-1"` for the others. `bind` returns a cleanup that takes the item out of the group when it leaves the page. The `selects` line is optional: it lets a move render only the item that loses the stop and the item that gains it. `focus: "roving"` keeps the group in charge of the `tabindex`: on any other part, a `tabindex` the author passes replaces the part's own.
 
 Give the container a role and a name, such as `role="toolbar"` with an `aria-label`.
 

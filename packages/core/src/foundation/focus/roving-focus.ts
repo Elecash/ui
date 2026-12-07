@@ -117,6 +117,7 @@ function createClaim() {
  *
  * ```ts
  * item: slot({
+ *   focus: "roving",
  *   selects: selects({ focused: ({ key }) => [key, null] }),
  *   attrs: (state, part) => ({ tabindex: part.api.roving.tabIndex(state, part) }),
  *   on: { keydown: (event, { el, api }) => api.roving.keydown(event, el!) },

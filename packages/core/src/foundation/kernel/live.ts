@@ -2,9 +2,9 @@
 // re-renders nothing: a slot's `live` attributes, and its `direct` ones.
 import {
   attrs,
-  authorOwned,
   liveAttrs,
   madeLabel,
+  ownedByAuthor,
   references,
   subscribe,
 } from "./part"
@@ -96,7 +96,7 @@ function direct(names: readonly string[]) {
           }
           // An author's name or hint, rendered in place of the part's, stays.
           if (
-            authorOwned.has(name) &&
+            ownedByAuthor(name, values) &&
             current !== null &&
             current !== last[name]
           ) {
@@ -221,7 +221,7 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
     if (
       current !== null &&
       current !== value &&
-      authorOwned.has(name) &&
+      ownedByAuthor(name, attrs) &&
       !(name === "aria-labelledby" && madeLabel(current))
     ) {
       continue
@@ -254,7 +254,7 @@ function writeAgain(
   for (const name in attrs) {
     if (attrs[name] !== undefined) {
       hasDefined = true
-      if (authorOwned.has(name)) {
+      if (ownedByAuthor(name, attrs)) {
         hasAuthorOwned = true
       }
     }
@@ -292,7 +292,7 @@ function writeAgain(
   }
   if (!hasAuthorOwned && previous) {
     for (const name of previous.keys()) {
-      if (authorOwned.has(name)) {
+      if (ownedByAuthor(name, attrs)) {
         hasAuthorOwned = true
         break
       }
@@ -306,7 +306,7 @@ function writeAgain(
     authors = new Set<string>()
     read = new Map<string, string | null>()
     const checkAuthor = (name: string) => {
-      if (!authorOwned.has(name) || read!.has(name)) {
+      if (!ownedByAuthor(name, attrs) || read!.has(name)) {
         return
       }
       const current = el.getAttribute(name)

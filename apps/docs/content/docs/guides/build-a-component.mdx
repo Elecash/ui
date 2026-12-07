@@ -364,6 +364,7 @@ const reactions = definePrimitive({
   slots: (slot) => ({
     root: slot({}),
     reaction: slot<{ value: string }>({
+      focus: "roving",
       props: { value: "string" },
       attrs: (state, part) => ({
         type: "button",
@@ -433,6 +434,7 @@ const reactions = definePrimitive({
       keys: { none: "Each reaction handles its own arrow keys." },
     }),
     reaction: slot<{ value: string }>({
+      focus: "roving",
       props: { value: "string" },
       attrs: (state, part) => ({
         type: "button",

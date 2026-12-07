@@ -370,7 +370,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
 
   item: slot<ItemProps, ComboboxItemState>({
     role: "option",
-    focus: "active-descendant",
+    focus: (state) => (state.focusInList ? "roving" : "active-descendant"),
     props: {
       label: "string",
       keywords: "list",

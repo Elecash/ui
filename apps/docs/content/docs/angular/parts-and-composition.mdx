@@ -69,7 +69,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/angular/menu"
 export class AccountMenu {}
 ```
 
-Listen for events on the same element, like `<a uiMenuItem (click)="track()">`. Your handler runs first, and calling `$event.preventDefault()` skips the built-in one. Keep the supplied roles, IDs, and ARIA state on the element. A name or typing hint you write replaces the part's own: `aria-label`, `aria-labelledby`, `aria-description`, `title`, `autocomplete`, `autocapitalize`, `autocorrect`, `inputmode` and `spellcheck`. Roles, `tabindex`, references like `aria-controls` and `aria-describedby`, state attributes and `data-slot` stay the part's, since its behavior reads them.
+Listen for events on the same element, like `<a uiMenuItem (click)="track()">`. Your handler runs first, and calling `$event.preventDefault()` skips the built-in one. Keep the supplied roles, IDs, and ARIA state on the element. A name or typing hint you write replaces the part's own: `aria-label`, `aria-labelledby`, `aria-description`, `title`, `autocomplete`, `autocapitalize`, `autocorrect`, `inputmode` and `spellcheck`. So does a `tabindex`, except on an item of a roving group, like a tab or a toolbar button, where the group moves it. Roles, references like `aria-controls` and `aria-describedby`, state attributes and `data-slot` stay the part's, since its behavior reads them.
 
 ## Read the State
 

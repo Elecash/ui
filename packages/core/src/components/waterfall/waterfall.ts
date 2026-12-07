@@ -451,6 +451,7 @@ const waterfallPrimitive = /* @__PURE__ */ definePrimitive({
 
     row: slot<WaterfallRowProps, WaterfallRowState>({
       role: "row",
+      focus: "roving",
       keys: [
         "ArrowUp",
         "ArrowDown",
