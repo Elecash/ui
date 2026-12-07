@@ -268,6 +268,12 @@ Presses with Alt never reach `move`. Alt with an arrow is often a browser or sys
 
 Like `focus(key)`, it can return the key of an item about to render. A calendar can use this to move from the last day of one month into the next.
 
+In a virtualized list, the row `move` returns may not be rendered yet. Pass `reveal` to scroll it in. Focus follows once the row renders, unless focus has gone somewhere else first:
+
+```ts
+reveal: (key) => virtualizer.scrollToIndex(Number(key)),
+```
+
 For items placed freely on a surface, [`spatialMove`](./spatial-move) is a ready-made `move` that goes to the nearest item in the arrow's direction. Rows and columns of cells have their own behavior, [`createGridFocus`](./create-grid-focus).
 
 ## Examples
@@ -321,6 +327,7 @@ Right and Left swap in right-to-left text. Keys pressed with Alt are always left
     preferred: "Start on the Selected Item",
     claims: "Start on the Selected Item",
     move: "Fit Any Layout",
+    reveal: "Fit Any Layout",
     onItemsChange: "Focus Items That Come and Go",
   }}
 />

@@ -6,6 +6,7 @@
 // `reveal` scrolls them in and focus lands once their cell binds.
 import type { PrimitiveContext } from "../kernel/primitive-types"
 import { isRTL } from "../platform/env"
+import { watchMoveWait } from "./move-wait"
 
 /**
  * A cell, by its row and column index from 0.
@@ -113,7 +114,8 @@ function createGridFocus<State extends object>(
   context: Pick<
     PrimitiveContext<any, State, any>,
     "store" | "options" | "parts"
-  >,
+  > &
+    Partial<Pick<PrimitiveContext<any, State, any>, "onDestroy">>,
   options: GridFocusOptions<State>
 ) {
   const { store } = context
@@ -122,6 +124,11 @@ function createGridFocus<State extends object>(
   const active = () => store.get()[options.key] as GridCell | null
   // The cell to focus once it binds, when it wasn't rendered as focus moved to it.
   let pending: GridCell | null = null
+  let unwatchMove: (() => void) | undefined
+  context.onDestroy?.(() => {
+    unwatchMove?.()
+    pending = null
+  })
   // Kept until state or options change, so rendering every cell scans the grid once.
   let first:
     | {
@@ -225,16 +232,33 @@ function createGridFocus<State extends object>(
     return found
   }
 
-  function focusElement(cell: GridCell) {
+  function focusElement(cell: GridCell, before: GridCell | null = null) {
+    unwatchMove?.()
     const el = elementAt(cell)
     if (el?.isConnected) {
       pending = null
       if (el.ownerDocument.activeElement !== el) {
         el.focus({ preventScroll: false })
       }
-    } else {
-      pending = cell
+      return
     }
+    pending = cell
+    const from = typeof document === "undefined" ? null : document.activeElement
+    // A move given up puts the tab stop back where it was, unless focus went to
+    // another cell, or a key pressed on a cell moves on from the waiting one.
+    unwatchMove = watchMoveWait(from, (target, event) => {
+      if (pending !== cell) {
+        return
+      }
+      pending = null
+      const onCell = event?.type === "keydown" ? event.target : target
+      if (sameCell(active(), cell) && !places().has(onCell as HTMLElement)) {
+        store.set({
+          [options.key]:
+            before && elementAt(before)?.isConnected ? before : null,
+        } as Partial<State>)
+      }
+    })
   }
 
   const api = {
@@ -287,7 +311,7 @@ function createGridFocus<State extends object>(
         } as Partial<State>)
       }
       options.reveal?.(cell)
-      focusElement(cell)
+      focusElement(cell, from)
       if (!sameCell(from, cell)) {
         options.onMove?.(cell, {
           from,

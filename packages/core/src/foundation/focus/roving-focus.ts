@@ -8,6 +8,7 @@ import type { Part, PrimitiveContext } from "../kernel/primitive-types"
 import { isRTL } from "../platform/env"
 import { createOrder } from "../kernel/order"
 import { onProps } from "../kernel/part"
+import { watchMoveWait } from "./move-wait"
 
 /**
  * An item of a roving group, as the group's callbacks see it.
@@ -75,14 +76,20 @@ type RovingFocusOptions<State extends object, Props = any> = {
    * or a grid's rows. Shift is never swallowed, so a list can extend a range.
    * A press with Alt never reaches it, since Alt with an arrow is often a
    * browser or system shortcut, like going back a page. The key may be one that isn't rendered or focusable yet, like the first
-   * day of next month in a calendar: the stop moves to it at once, and focus
-   * follows when its item can take it, as long as focus is still where the
-   * press left it.
+   * day of next month in a calendar or a row a virtualized list renders
+   * later: the stop moves to it at once, and focus follows when its item can
+   * take it, as long as focus is still where the press left it.
    */
   move?: (
     event: KeyboardEvent,
     context: RovingFocusMoveContext<Props>
   ) => string | undefined
+  /**
+   * Shows an item that isn't rendered yet, like
+   * `(key) => virtualizer.scrollToIndex(Number(key))`, when focus moves to it.
+   * Focus follows once its item binds, unless focus has gone elsewhere first.
+   */
+  reveal?: (key: string) => void
   /** Runs once after items join or leave, however many did, once the stop has moved to where the rules put it. */
   onItemsChange?: () => void
 }
@@ -157,10 +164,21 @@ function createRovingFocus<State extends object, Props = any>(
   }
   // An item focus is moving to that hasn't bound yet, and the element focus
   // left, so focus only follows if nothing else took it in between.
-  let pending: { key: string; from: Element | null; left?: boolean } | null =
-    null
+  let pending: {
+    key: string
+    from: Element | null
+    left?: boolean
+    late?: boolean
+  } | null = null
   // The item element that has focus, which keeps it until it blurs.
   let holder: HTMLElement | null = null
+  let unwatchMove: (() => void) | null = null
+  // Gives up a move still waiting for its item, for a newer one.
+  let cancelMove: (() => void) | null = null
+  context.onDestroy(() => {
+    unwatchMove?.()
+    pending = null
+  })
 
   const orientation = () => options.orientation?.() ?? "vertical"
   const isDisabled = (item: RovingFocusItem<Props>) =>
@@ -180,6 +198,7 @@ function createRovingFocus<State extends object, Props = any>(
     // The stop already sits on an item about to render; the items bound now don't decide it.
     if (
       pending &&
+      !pending.late &&
       !list.some(({ part }) => part.key === pending!.key && isFocusable(part))
     ) {
       return
@@ -227,28 +246,49 @@ function createRovingFocus<State extends object, Props = any>(
   }
 
   // Moves the stop to an item that hasn't bound yet, or can't take focus yet,
-  // and focus with it once it can. Frameworks render a key press's update
-  // before the next task, so an item that can't by then never will, and the
-  // group's rules take over.
+  // and focus with it once it can, however late it renders, like a row a
+  // virtualized list scrolls in, unless the person goes elsewhere first.
   function moveTo(itemKey: string, from: Element | null) {
-    const move = (pending = { key: itemKey, from })
+    const move: NonNullable<typeof pending> = (pending = { key: itemKey, from })
     const before = remembered
     if (remember) {
       remembered = itemKey
     }
     setStop(itemKey)
+    options.reveal?.(itemKey)
     setTimeout(() => {
       // An item the framework kept, which only now renders its tabindex, takes focus here.
       focusPending()
       if (pending !== move) {
         return
       }
-      pending = null
+      // Until the item renders, the rules keep a tab stop among the items there are.
+      move.late = true
       if (remembered === itemKey) {
         remembered = before
       }
       queue(false)
     })
+    unwatchMove?.()
+    const giveUp = (target: EventTarget | null) => {
+      unwatchMove?.()
+      cancelMove = null
+      if (pending !== move) {
+        return
+      }
+      pending = null
+      const inGroup = order.list().some(({ el }) => el === target)
+      if (!inGroup && remembered === itemKey) {
+        remembered = before
+      }
+      queue(false)
+    }
+    const stop = watchMoveWait(from, giveUp)
+    unwatchMove = () => {
+      stop()
+      unwatchMove = null
+    }
+    cancelMove = () => giveUp(null)
   }
 
   // Focuses an item's element, and says whether it took focus: one whose
@@ -373,16 +413,21 @@ function createRovingFocus<State extends object, Props = any>(
           holder = null
         }
         leave()
-        // The item with the stop may render again as a new element, like a
-        // card an undo moves to another column: focus follows it there if it
-        // binds by the next task, unless a move already sends focus elsewhere.
-        if (had && !pending && store.get()[key] === part.key) {
+        // The item with the stop may render again as a new element, like a card
+        // an undo moves: focus follows it if it binds by the next task, unless a
+        // newer move sends focus elsewhere. One waiting for a late row resumes.
+        if (
+          had &&
+          (!pending || pending.late) &&
+          store.get()[key] === part.key
+        ) {
+          const waiting = pending
           const wait = (pending = { key: part.key, from: el, left: true })
           setTimeout(() => {
             if (pending !== wait) {
               return
             }
-            pending = null
+            pending = waiting
             queue(false)
           })
         }
@@ -457,6 +502,7 @@ function createRovingFocus<State extends object, Props = any>(
           return
         }
         event.preventDefault()
+        cancelMove?.()
         if (next !== from && !focusOn(next.el)) {
           moveTo(next.key, el)
         }
@@ -472,6 +518,7 @@ function createRovingFocus<State extends object, Props = any>(
         return
       }
       event.preventDefault()
+      cancelMove?.()
       const next = list.find((item) => item.key === to)
       // A key no item can take focus for yet, like next month's day, renders before it does.
       if (!next || (next !== from && !focusOn(next.el))) {
@@ -486,6 +533,7 @@ function createRovingFocus<State extends object, Props = any>(
      * isn't rendered or focusable yet takes the stop now and focus once it can.
      */
     focus(itemKey?: string) {
+      cancelMove?.()
       if (itemKey !== undefined) {
         const item = order.list().find(({ part }) => part.key === itemKey)
         if (item && isFocusable(item.part) && focusOn(item.el)) {

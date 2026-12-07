@@ -73,7 +73,8 @@ type ListboxBehaviorOptions<State extends object, T = string> = {
  * @stable
  */
 function createListbox<State extends object, T = string>(
-  context: Pick<PrimitiveContext<any, State, any>, "id" | "store">,
+  context: Pick<PrimitiveContext<any, State, any>, "id" | "store"> &
+    Partial<Pick<PrimitiveContext<any, State, any>, "onDestroy">>,
   options: ListboxBehaviorOptions<State, T>
 ) {
   const { id, store } = context
@@ -93,6 +94,7 @@ function createListbox<State extends object, T = string>(
     disabled: props.disabled,
   })
   const engine = createFilteredListbox({
+    onDestroy: context.onDestroy,
     store: {
       get: () => ({ highlighted: highlighted() }),
       set: (patch) =>

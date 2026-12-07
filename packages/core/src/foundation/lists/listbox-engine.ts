@@ -7,6 +7,7 @@
 // a list nobody types into, like Listbox, doesn't ship it.
 import { dev, warn } from "#dev"
 import { moveIndex, scrollToShow } from "../focus/collection"
+import { watchMoveWait } from "../focus/move-wait"
 import { itemKey } from "../kernel/item-key"
 import { createOrder, isAfter } from "../kernel/order"
 import { createTypeahead, labelOf } from "../text/typeahead"
@@ -275,6 +276,8 @@ function createListboxEngine(
     onHighlight?: (key: string | null, index: number, event?: Event) => void
     // The list, which takes focus back when its focused item leaves.
     container?: () => HTMLElement | undefined
+    // Registers a cleanup for when the owner is destroyed.
+    onDestroy?: (cleanup: () => void) => void
     // The outermost element that may scroll to reveal an item, like the popup
     // content around the list, so the page never scrolls. Defaults to `container`.
     scrollRoot?: () => HTMLElement | undefined
@@ -935,6 +938,9 @@ function createListboxEngine(
     }
   }
 
+  let unwatchReturn: (() => void) | undefined
+  config.onDestroy?.(() => unwatchReturn?.())
+
   // A highlighted item that mounts late, like in a virtualized list, takes focus.
   function focusWhenMounted(key: string, el: HTMLElement) {
     const shouldFocus = () => store.get().highlighted === key && config.active()
@@ -947,6 +953,7 @@ function createListboxEngine(
     }
     queueMicrotask(() => {
       if (shouldFocus() && el.isConnected) {
+        unwatchReturn?.()
         reveal(el, true)
       }
     })
@@ -1014,18 +1021,34 @@ function createListboxEngine(
   // list, so the keys keep working and the list stays open. An item still in
   // the data only scrolled out of a virtualized list, and stays highlighted.
   function left(key: string, el: HTMLElement) {
-    if (
-      registry.get(key) ||
-      dataEntry(key) ||
-      store.get().highlighted !== key
-    ) {
+    if (registry.get(key) || store.get().highlighted !== key) {
+      return
+    }
+    const lost = focusMode() === "real" && config.active() && focusLost(el)
+    if (dataEntry(key)) {
+      if (lost) {
+        awaitReturn(key, el)
+      }
       return
     }
     store.set({ highlighted: null })
     config.onHighlight?.(null, -1)
-    if (focusMode() === "real" && config.active() && focusLost(el)) {
+    if (lost) {
       config.container?.()?.focus({ preventScroll: true })
     }
+  }
+
+  // A row scrolled out with focus, which drops to the page, takes it back when
+  // it renders again only until the person presses, types or focuses elsewhere.
+  function awaitReturn(key: string, el: HTMLElement) {
+    unwatchReturn?.()
+    unwatchReturn = watchMoveWait(el, () => {
+      unwatchReturn = undefined
+      if (store.get().highlighted === key) {
+        store.set({ highlighted: null })
+        config.onHighlight?.(null, -1)
+      }
+    })
   }
 
   return {

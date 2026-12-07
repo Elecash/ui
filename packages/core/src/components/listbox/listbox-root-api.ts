@@ -129,6 +129,7 @@ function listboxApiBody(
   const listbox = createListboxEngine(
     {
       store,
+      onDestroy: context.onDestroy,
       focus: () => (store.get().virtualFocus ? "virtual" : "real"),
       items: () => store.get().items,
       toKey,

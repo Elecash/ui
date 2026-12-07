@@ -148,6 +148,7 @@ function createAutocompleteCore<
 
   const listbox = createFilteredListbox({
     store,
+    onDestroy: context.onDestroy,
     focus: () => (store.get().focusInList ? "real" : "virtual"),
     items: config.items,
     emptyItems: config.emptyItems,

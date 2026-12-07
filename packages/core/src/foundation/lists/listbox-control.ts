@@ -184,6 +184,7 @@ function createListControl<
       highlighted: string | null
       labels: number
     }>,
+    onDestroy: context.onDestroy,
     focus: config.focus,
     items: () => store.get().items,
     emptyItems: () => options().emptyItems,

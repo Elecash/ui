@@ -190,6 +190,7 @@ function triggerMenuApiBody(
 
   const listbox = createFilteredListbox({
     store,
+    onDestroy: context.onDestroy,
     focus: "virtual",
     items: () => store.get().items,
     toKey,

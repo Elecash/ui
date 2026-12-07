@@ -14,6 +14,7 @@ export {
 export { createFocusRecovery } from "./focus-recovery"
 export { type GridCell, type GridFocus } from "./grid-focus"
 export { focusLost, keepFocus } from "./keep-focus"
+export { watchMoveWait } from "./move-wait"
 export {
   createTouchPress,
   holdFocus,
