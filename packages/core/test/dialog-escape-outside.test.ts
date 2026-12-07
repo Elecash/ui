@@ -70,3 +70,13 @@ test("Escape outside a modal dialog still closes it", () => {
   expect(escape(document.body).defaultPrevented).toBe(true)
   expect(root.state.open).toBe(false)
 })
+
+test("Escape inside a non-modal dialog closes it while a later one is open", () => {
+  const { root: first } = open({ modal: false })
+  const { root: second } = open({ modal: false })
+  const inside = first.part("content")!.querySelector("button")!
+  inside.focus()
+  expect(escape(inside).defaultPrevented).toBe(true)
+  expect(first.state.open).toBe(false)
+  expect(second.state.open).toBe(true)
+})
