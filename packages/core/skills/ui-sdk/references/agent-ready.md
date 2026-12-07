@@ -62,7 +62,7 @@ export { agent }
 ```
 
 - `agent.snapshot()` lists the components, their state and their `actions`. `agent.act({ steps })` runs steps in order. `agent.query({ text, within, kind })` finds components and list items.
-- **Your own model:** `agentTools` has the three tools' names, descriptions and JSON Schemas. Route each tool call to the matching method on `agent` and return its result.
+- **Your own model:** `agentTools` has the three tools' names, descriptions and JSON Schemas. On a server, like a Next.js route handler, import it from `@ui-sdk/core/agent`: `@ui-sdk/react/agent` is a client module there. Route each tool call to the matching method on `agent` and return its result.
 - **A browser agent (WebMCP):** `const unregister = registerTools(agent, { allow })`. It does nothing in a browser without `document.modelContext`. `allow` is required here, since you didn't write that agent. Ask the person in one place: when the bridge's own `allow` already asks, as above, pass `allow: () => true` here, or every marked step asks twice.
 - `allow` returns `true`, `false`, or a `Promise<boolean>` for your own confirmation UI. Without it, steps on `data-agent-confirm` fail with "Needs a person".
 - In Next.js and other server rendering setups, create the bridge in client code only, like a `"use client"` module imported by a client component.

@@ -273,8 +273,10 @@ Call `unsubscribe()` when you're done. See [Observe Changes](./observe-changes) 
 The definitions of the three tools: `act`, `query`, and `snapshot`. `act` comes first, since a model can plan a whole task from its words and send it in one call.
 
 ```ts
-import { agentTools } from "@ui-sdk/react/agent"
+import { agentTools } from "@ui-sdk/core/agent"
 ```
+
+Import it from `@ui-sdk/core/agent` so it works on a server too, where the React entries are client modules.
 
 The bridge carries the same list as `agent.tools`, so an agent that finds the bridge on the page, such as `window.agent`, can read how to call it.
 
