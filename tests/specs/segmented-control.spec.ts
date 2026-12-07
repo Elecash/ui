@@ -100,6 +100,37 @@ test.describe("selection", () => {
     await page.getByRole("button", { name: "Show calendar" }).click()
     await expect(item(page, "Calendar")).toBeChecked()
   })
+
+  test("a value set as the element upgrades replaces the server's checked state", async ({
+    page,
+    open,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Custom elements only.")
+    await open("segmented-control")
+    await page.evaluate(() => {
+      const stage = document.body.appendChild(document.createElement("div"))
+      stage.innerHTML = `<ui-segmented-control aria-label="Size" default-value="s"><ui-segmented-control-item value="s" data-checked>S</ui-segmented-control-item><ui-segmented-control-item value="m" data-unchecked>M</ui-segmented-control-item></ui-segmented-control>`
+      stage.querySelector<HTMLElement & { value: string }>(
+        "ui-segmented-control"
+      )!.value = "m"
+    })
+    const size = page.getByRole("radiogroup", { name: "Size" })
+    await expect(size.getByRole("radio", { name: "M" })).toBeChecked()
+    for (const [name, state] of [
+      ["S", "data-unchecked"],
+      ["M", "data-checked"],
+    ]) {
+      const names = await size
+        .getByRole("radio", { name })
+        .evaluate((el) =>
+          el
+            .getAttributeNames()
+            .filter((name) => /^data-(un)?checked$/.test(name))
+        )
+      expect(names).toEqual([state])
+    }
+  })
 })
 
 test.describe("keyboard", () => {

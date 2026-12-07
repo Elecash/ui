@@ -94,6 +94,7 @@ export {
   markAuthored,
   releaseAttrs,
 } from "./foundation/kernel/live"
+export { applyRenderAttrs } from "./foundation/kernel/render-attrs"
 export { inDocumentOrder } from "./foundation/kernel/order"
 export {
   attrs,
