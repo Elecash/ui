@@ -23,11 +23,13 @@ import { joinField, useFieldControl } from "./field-context"
 import { ListItems, type ListParts } from "./list-items"
 import { markSegments, textToMark } from "./list-text"
 import {
+  noContainer,
+  type PopupContainer,
   renderPopup,
+  resolvePopupContainer,
+  rootContainer,
   sheetViewport,
   useControllerEntry,
-  usePopupContainer,
-  type PopupContainer,
 } from "./popup"
 import { inSheetHeader, sheetHeader, SheetHeaderContext } from "./sheet-header"
 import {
@@ -60,7 +62,7 @@ const parts = createParts(autocompletePrimitive, {
 const AutocompleteContext = createContext<PrimitiveHandle<
   typeof autocompletePrimitive
 > | null>(null)
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 // Where an AutocompleteContent among the autocomplete's children says it's
 // there, so a data autocomplete renders its own list only when there's none.
 const OwnContentContext = createContext<((present: boolean) => void) | null>(
@@ -98,10 +100,11 @@ const Autocomplete = /* @__PURE__ */ rootScope(function Autocomplete(
     disabled: props.disabled || field?.disabled(),
   }))
   useControllerEntry(() => props.controller, autocomplete)
+  const container = rootContainer(props, ContainerContext)
   const [header, setHeader] = createSignal<HTMLElement | null>(null)
   return (
     <AutocompleteContext value={autocomplete}>
-      <ContainerContext value={() => props.container}>
+      <ContainerContext value={container}>
         <SheetHeaderContext value={[header, (el) => setHeader(el)]}>
           {providePrimitive(autocomplete, () => {
             const [own, hasContent] = ownChildren((register) => (
@@ -169,8 +172,7 @@ function AutocompleteContent(
   props: PartProps<"div", AutocompleteContentState> & AutocompleteContentProps
 ) {
   const autocomplete = useAutocomplete()
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const [, setHeader] = useContext(SheetHeaderContext)
   const register = useContext(OwnContentContext)
   register?.(true)

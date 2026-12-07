@@ -21,11 +21,12 @@ import {
 } from "solid-js"
 import {
   noContainer,
-  providesContainer,
+  rootContainer,
   renderPopup,
   resolvePopupContainer,
   useControllerEntry,
   useControllerTarget,
+  withTarget,
   type PopupContainer,
 } from "./popup"
 import {
@@ -74,19 +75,11 @@ const Tooltip = /* @__PURE__ */ rootScope(function Tooltip(
 ) {
   const options = omit(props, "children", "container")
   const tooltip = usePrimitive(tooltipPrimitive, () => options)
-  if (mayHaveProp(props, "controller")) {
-    useControllerEntry(() => props.controller, tooltip)
-  }
-  const hasContainer = providesContainer(props, ContainerContext)
+  useControllerEntry(() => props.controller, tooltip)
+  const container = rootContainer(props, ContainerContext)
   return providePrimitive(tooltip, () => (
     <TooltipContext value={tooltip}>
-      {hasContainer ? (
-        <ContainerContext value={() => props.container}>
-          {props.children}
-        </ContainerContext>
-      ) : (
-        props.children
-      )}
+      <ContainerContext value={container}>{props.children}</ContainerContext>
     </TooltipContext>
   ))
 })
@@ -105,38 +98,27 @@ function TooltipTrigger(props: TriggerPartProps) {
   const nearest = useContext(TooltipContext)
   const rest = omit(props, "payload", "controller")
   const triggerProps = (id: string) => () => ({ id, payload: props.payload })
-  if (nearest && !mayHaveProp(props, "controller")) {
-    return usePart(
-      nearest,
-      "trigger",
-      triggerProps(createUniqueId()),
-      rest,
-      "button"
-    )
-  }
+  // Both branches render the same tree, so a wrapper's props, static on the
+  // server and not on the client, can't shift hydration keys.
+  const direct = nearest && !mayHaveProp(props, "controller")
   const tooltip = useControllerTarget(() => props.controller, nearest)
+  const part = (tooltip: TooltipContextValue) =>
+    usePart(tooltip, "trigger", triggerProps(createUniqueId()), rest, "button")
   return (
     <TriggerContext value={{ tooltip }}>
-      <Show
-        when={tooltip()}
-        keyed
-        // Until the tooltip it names mounts, a trigger outside the tooltip is a plain button.
-        fallback={renderStatic(
-          "button",
-          () => ({ attrs: {}, state: { open: false } }),
-          merge(rest, { type: "button" })
-        )}
-      >
-        {(tooltip) =>
-          usePart(
+      {direct
+        ? part(nearest)
+        : withTarget(
             tooltip,
-            "trigger",
-            triggerProps(createUniqueId()),
-            rest,
-            "button"
-          )
-        }
-      </Show>
+            part,
+            // Until the tooltip it names mounts, a trigger outside the tooltip is a plain button.
+            () =>
+              renderStatic(
+                "button",
+                () => ({ attrs: {}, state: { open: false } }),
+                merge(rest, { type: "button" })
+              )
+          )}
     </TriggerContext>
   )
 }

@@ -18,12 +18,14 @@ import {
   useContext,
 } from "solid-js"
 import {
+  noContainer,
+  type PopupContainer,
   popupPart,
+  resolvePopupContainer,
+  rootContainer,
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
-  usePopupContainer,
-  type PopupContainer,
 } from "./popup"
 import {
   createParts,
@@ -48,7 +50,7 @@ const parts = createParts(popoverPrimitive, {
 // The popover, for the parts that may find it through a controller or render in a popup.
 const PopoverContext = createContext<PopoverContextValue | null>(null)
 // Where the popup renders. Set on <Popover> or <PopoverContent>.
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 // The trigger a PopoverShortcut sits in: its shortcut, and the popover it opens. A trigger
 // connected through a controller sits outside the popover, so its popover comes from here.
 const TriggerContext = createContext<{
@@ -80,11 +82,10 @@ const Popover = /* @__PURE__ */ rootScope(function Popover(
   const options = omit(props, "children", "container")
   const popover = usePrimitive(popoverPrimitive, () => ({ ...options }))
   useControllerEntry(() => props.controller, popover)
+  const container = rootContainer(props, ContainerContext)
   return providePrimitive(popover, () => (
     <PopoverContext value={popover}>
-      <ContainerContext value={() => props.container}>
-        {props.children}
-      </ContainerContext>
+      <ContainerContext value={container}>{props.children}</ContainerContext>
     </PopoverContext>
   ))
 })
@@ -160,8 +161,7 @@ function PopoverTrigger(props: TriggerPartProps) {
 function PopoverContent<Payload = unknown>(
   props: PartProps<"div", PopoverContentState<Payload>> & PopoverContentProps
 ) {
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const content = () => ({
     side: props.side,
     align: props.align,

@@ -40,12 +40,10 @@ import {
   createContext,
   createEffect,
   createUniqueId,
-  isStatic,
   merge,
   omit,
   onCleanup,
   Show,
-  untrack,
   useContext,
 } from "solid-js"
 import { joinField, useFieldControl } from "./field-context"
@@ -54,7 +52,7 @@ import { ListItems, type ListParts } from "./list-items"
 import { markSegments, textToMark } from "./list-text"
 import {
   noContainer,
-  providesContainer,
+  rootContainer,
   renderPopup,
   resolvePopupContainer,
   sheetViewport,
@@ -146,45 +144,23 @@ const Select = /* @__PURE__ */ rootScope(function Select<
         })
       : () => options as SelectOptions<any, any>
   )
-  if (mayHaveProp(props, "controller")) {
-    useControllerEntry(() => props.controller, select)
-  }
+  useControllerEntry(() => props.controller, select)
   placeholders.set(select, () => props.placeholder)
   // Solid can't read the items among the children before they render, the
   // way React and Vue find the value's label there. Once mounted, a select
   // that still lacks a label mounts its list hidden, so the items say theirs.
-  if (
-    untrack(() => !isStatic(props, "itemToLabel") || props.itemToLabel == null)
-  ) {
-    createEffect(
-      () => !props.itemToLabel,
-      (prepare) => {
-        const { internal } = select.api
-        if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
-          internal.prepare()
-        }
+  createEffect(
+    () => !props.itemToLabel,
+    (prepare) => {
+      const { internal } = select.api
+      if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
+        internal.prepare()
       }
-    )
-  }
-  const hasData = mayHaveProp(props, "items")
-  const hasContainer = providesContainer(props, ContainerContext)
-  const outerContent = useContext(OwnContentContext)
+    }
+  )
+  const container = rootContainer(props, ContainerContext)
   const body = () =>
     providePrimitive(select, () => {
-      if (!hasData) {
-        return (
-          <>
-            {outerContent ? (
-              <OwnContentContext value={null}>
-                {props.children}
-              </OwnContentContext>
-            ) : (
-              props.children
-            )}
-            {formInputs(select, props)}
-          </>
-        )
-      }
       const [own, hasContent] = ownChildren((register) => (
         <OwnContentContext value={register}>{props.children}</OwnContentContext>
       ))
@@ -200,13 +176,7 @@ const Select = /* @__PURE__ */ rootScope(function Select<
     })
   return (
     <SelectContext value={select}>
-      {hasContainer ? (
-        <ContainerContext value={() => props.container}>
-          {body()}
-        </ContainerContext>
-      ) : (
-        body()
-      )}
+      <ContainerContext value={container}>{body()}</ContainerContext>
     </SelectContext>
   )
 })

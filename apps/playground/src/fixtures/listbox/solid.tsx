@@ -7,10 +7,11 @@ import {
   ListboxItemIcon,
   ListboxItemIndicator,
   ListboxSeparator,
+  type ListboxProps,
 } from "@ui-sdk/solid/listbox"
 import { render } from "@solidjs/web"
 import type { JSX } from "@solidjs/web"
-import { createEffect, createSignal, For, Show } from "solid-js"
+import { createEffect, createSignal, For, omit, Show } from "solid-js"
 import { onItemsChange } from "tests/fixtures/items.ts"
 import {
   changedToppings,
@@ -70,7 +71,28 @@ function Items(props: {
   )
 }
 
+// A root that comes through a wrapper spreading omit() beside a prop of its
+// own, with ?wrapped-root.
+function WrappedListbox(props: ListboxProps<string>) {
+  return <Listbox<string> {...omit(props, "class")} class="listbox" />
+}
+
+function WrappedRoot() {
+  return (
+    <div class="fixture">
+      <button>Before</button>
+      <WrappedListbox aria-label={f.label} name={f.name}>
+        <Items grouped={false} long={false} list={f.items} />
+      </WrappedListbox>
+      <button>After</button>
+    </div>
+  )
+}
+
 function Fixture(props: { data?: boolean }) {
+  if (new URLSearchParams(location.search).has("wrapped-root")) {
+    return <WrappedRoot />
+  }
   const {
     fieldset,
     grouped,

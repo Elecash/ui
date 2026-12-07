@@ -33,10 +33,12 @@ import {
 } from "./calendar-context"
 import { joinField, useFieldControl } from "./field-context"
 import {
-  renderPopup,
-  sheetViewport,
-  usePopupContainer,
+  noContainer,
   type PopupContainer,
+  renderPopup,
+  resolvePopupContainer,
+  rootContainer,
+  sheetViewport,
 } from "./popup"
 import { startingText } from "./text-control"
 import {
@@ -62,7 +64,7 @@ type DatePickerContextValue = PrimitiveHandle<typeof datePickerPrimitive> & {
 
 const DatePickerContext = createContext<DatePickerContextValue | null>(null)
 // Where the popup renders. Set on <DatePicker> or <DatePickerContent>.
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 
 function useDatePicker(part: string) {
   const context = useContext(DatePickerContext)
@@ -132,6 +134,7 @@ const DatePicker = /* @__PURE__ */ rootScope(function DatePicker(
     controller: props.controller,
     debug: props.debug,
   }))
+  const container = rootContainer(props, ContainerContext)
   const rest = omit(
     props,
     "mode",
@@ -226,7 +229,7 @@ const DatePicker = /* @__PURE__ */ rootScope(function DatePicker(
     <DatePickerContext value={context}>
       {/* Every Calendar part works inside the content: the date picker's primitive has the same parts. */}
       <CalendarContext value={picker as unknown as CalendarHandle}>
-        <ContainerContext value={() => props.container}>
+        <ContainerContext value={container}>
           {usePart(
             picker,
             "root",
@@ -299,8 +302,7 @@ function DatePickerContent(
   props: PartProps<"div", DatePickerContentState> & DatePickerContentProps
 ) {
   const picker = useDatePicker("DatePickerContent")
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const content = () => ({
     side: props.side,
     align: props.align,

@@ -46,6 +46,18 @@ test("a controlled select with no value hydrates through wrappers that pass a cl
   expect(await hydrationErrors(page)).toEqual([])
 })
 
+test("a select whose root comes through a wrapper spreading omit() hydrates and opens", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrapper.")
+  await open("select", { "wrapped-root": "" })
+  await page.getByRole("combobox", { name: "Fruit" }).click()
+  await expect(page.getByRole("listbox")).toBeVisible()
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("a closed select hydrates without mismatches", async ({ page, open }) => {
   await open("select", { value: "banana" })
   await page.getByRole("combobox", { name: "Fruit" }).click()

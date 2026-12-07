@@ -24,12 +24,15 @@ import {
   useContext,
 } from "solid-js"
 import {
+  noContainer,
+  type PopupContainer,
   popupPart,
+  resolvePopupContainer,
+  rootContainer,
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
   usePopupContainer,
-  type PopupContainer,
 } from "./popup"
 import {
   createParts,
@@ -61,7 +64,7 @@ const parts = createParts(drawerPrimitive, {
 // The drawer, for the parts that may find it through a controller or render in a popup.
 const Context = createContext<DrawerContextValue | null>(null)
 // Where the drawer renders. Set on the root or the content.
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 // The trigger a Shortcut part sits in: its shortcut, and the drawer it opens. A trigger
 // connected through a controller sits outside the drawer, so its drawer comes from here.
 const TriggerContext = createContext<{
@@ -98,11 +101,10 @@ const Drawer = /* @__PURE__ */ rootScope(function Drawer(props: DrawerProps) {
   const options = omit(props, "children", "container")
   const drawer = usePrimitive(drawerPrimitive, () => ({ ...options }))
   useControllerEntry(() => props.controller, drawer)
+  const container = rootContainer(props, ContainerContext)
   return providePrimitive(drawer, () => (
     <Context value={drawer}>
-      <ContainerContext value={() => props.container}>
-        {props.children}
-      </ContainerContext>
+      <ContainerContext value={container}>{props.children}</ContainerContext>
     </Context>
   ))
 })
@@ -179,8 +181,7 @@ function DrawerBackdrop(props: PartProps<"div", DrawerBackdropState>) {
 function DrawerContent<Payload = unknown>(
   props: PartProps<"div", DrawerContentState<Payload>> & DrawerContentProps
 ) {
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const content = () => ({
     initialFocus: props.initialFocus,
     finalFocus: props.finalFocus,

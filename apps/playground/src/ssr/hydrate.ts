@@ -1,6 +1,6 @@
 // What a `solid-ssr` fixture does: fetches its server HTML from `/__ssr`,
-// shows it, records what the specs read, then hydrates it. Every error Solid
-// reports while hydrating is recorded.
+// shows it, records what the specs read, then hydrates it. It records every
+// error Solid reports while hydrating, and its hydration warnings, like a key miss.
 import { hydrate } from "@solidjs/web"
 import type { JSX } from "@solidjs/web"
 
@@ -39,6 +39,13 @@ async function hydrateFixture(
     console.error = (...args: unknown[]) => {
       errors.push(args.map(String).join(" "))
       error(...args)
+    }
+    const warn = console.warn
+    console.warn = (...args: unknown[]) => {
+      if (String(args[0]).startsWith("Hydration ")) {
+        errors.push(args.map(String).join(" "))
+      }
+      warn(...args)
     }
     hydrate(app, root)
   }

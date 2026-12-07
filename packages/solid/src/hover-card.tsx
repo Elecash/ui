@@ -9,11 +9,13 @@ import {
 import type { JSX } from "@solidjs/web"
 import { createContext, createUniqueId, omit, Show, useContext } from "solid-js"
 import {
+  noContainer,
+  type PopupContainer,
   popupPart,
+  resolvePopupContainer,
+  rootContainer,
   useControllerEntry,
   useControllerTarget,
-  usePopupContainer,
-  type PopupContainer,
 } from "./popup"
 import {
   createParts,
@@ -33,7 +35,7 @@ const parts = createParts(hoverCardPrimitive, { arrow: "div" })
 // The card, for the parts that may find it through a controller or render in a popup.
 const HoverCardContext = createContext<HoverCardContextValue | null>(null)
 // Where the popup renders. Set on <HoverCard> or <HoverCardContent>.
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 
 function useHoverCard() {
   const context = useContext(HoverCardContext)
@@ -59,11 +61,10 @@ const HoverCard = /* @__PURE__ */ rootScope(function HoverCard(
   const options = omit(props, "children", "container")
   const hoverCard = usePrimitive(hoverCardPrimitive, () => ({ ...options }))
   useControllerEntry(() => props.controller, hoverCard)
+  const container = rootContainer(props, ContainerContext)
   return providePrimitive(hoverCard, () => (
     <HoverCardContext value={hoverCard}>
-      <ContainerContext value={() => props.container}>
-        {props.children}
-      </ContainerContext>
+      <ContainerContext value={container}>{props.children}</ContainerContext>
     </HoverCardContext>
   ))
 })
@@ -114,8 +115,7 @@ function HoverCardContent<Payload = unknown>(
   props: PartProps<"div", HoverCardContentState<Payload>> &
     HoverCardContentProps
 ) {
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const content = () => ({
     side: props.side,
     align: props.align,

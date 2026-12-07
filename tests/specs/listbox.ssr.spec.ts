@@ -28,6 +28,18 @@ test("the listbox hydrates without mismatches and works", async ({
   expect(await hydrationErrors(page)).toEqual([])
 })
 
+test("a listbox whose root comes through a wrapper spreading omit() hydrates and selects", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrapper.")
+  await open("listbox", { "wrapped-root": "" })
+  await option(page, "Onion").click()
+  await expectSelected(page, ["Onion"])
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("the server renders one tab stop, on the selected option", async ({
   page,
   open,

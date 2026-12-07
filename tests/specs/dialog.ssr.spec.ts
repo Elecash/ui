@@ -22,6 +22,20 @@ test("a closed dialog hydrates without mismatches", async ({ page, open }) => {
   expect(await hydrationErrors(page)).toEqual([])
 })
 
+test("a trigger whose props come through a wrapper's merged props hydrates", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrapper.")
+  await open("dialog", { merged: "" })
+  await page.getByRole("button", { name: "Edit profile" }).click()
+  await expect(
+    page.getByRole("dialog", { name: "Profile settings" })
+  ).toBeVisible()
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("an open dialog hydrates without mismatches and then moves focus inside", async ({
   page,
   open,

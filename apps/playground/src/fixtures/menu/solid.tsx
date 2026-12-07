@@ -24,7 +24,43 @@ function MergedTrigger(props: ComponentProps<typeof MenuTrigger>) {
   return <MenuTrigger {...omit(props, "class")} class="wrapped" />
 }
 
+function MergedItem(props: ComponentProps<typeof MenuItem>) {
+  return <MenuItem {...omit(props, "class")} class="item" />
+}
+
+// A root and items that come through wrappers spreading omit() beside a prop
+// of their own, with ?wrapped-root.
+function WrappedMenu(props: ComponentProps<typeof Menu>) {
+  return (
+    <Menu
+      {...omit(props, "onOpenChange")}
+      onOpenChange={(open, details) => props.onOpenChange?.(open, details)}
+    />
+  )
+}
+
+function WrappedRoot() {
+  return (
+    <div class="fixture">
+      <button>Before</button>
+      <WrappedMenu {...menuOptions()}>
+        <MenuTrigger>File</MenuTrigger>
+        <MenuContent class="popup">
+          <MergedItem value="new">New file</MergedItem>
+          <MergedItem value="open" shortcut="mod+o">
+            Open…
+          </MergedItem>
+        </MenuContent>
+      </WrappedMenu>
+      <button>After</button>
+    </div>
+  )
+}
+
 function Fixture() {
+  if (new URLSearchParams(location.search).has("wrapped-root")) {
+    return <WrappedRoot />
+  }
   const [action, setAction] = createSignal("")
   // Read here, not at module level, so the server reads each request's URL.
   const options = menuOptions()

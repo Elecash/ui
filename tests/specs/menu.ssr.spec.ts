@@ -30,6 +30,18 @@ test("a trigger whose render comes through a wrapper's merged props hydrates", a
   expect(await hydrationErrors(page)).toEqual([])
 })
 
+test("an open menu whose root and items come through wrappers spreading omit() hydrates", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrappers.")
+  await open("menu", { "wrapped-root": "", open: "" })
+  await expect(menuNamed(page, "File")).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: "Open…" })).toBeVisible()
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("an open menu hydrates without mismatches, then shows the platform's shortcuts", async ({
   page,
   open,

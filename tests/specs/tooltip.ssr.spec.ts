@@ -28,6 +28,17 @@ test("closed tooltips hydrate without mismatches", async ({ page, open }) => {
   expect(await hydrationErrors(page)).toEqual([])
 })
 
+test("a trigger whose props come through a wrapper's merged props hydrates", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrapper.")
+  await open("tooltip", { merged: "" })
+  await hoverSave(page)
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("an open tooltip hydrates without mismatches and leaves focus alone", async ({
   page,
   open,

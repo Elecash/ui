@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
   type ListData,
+  type SelectProps,
 } from "@ui-sdk/solid/select"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { render } from "@solidjs/web"
@@ -130,7 +131,39 @@ function Items(props: { list: Item[]; grouped: boolean; selectAll: boolean }) {
   )
 }
 
+// A root that comes through a wrapper spreading omit() beside a prop of its
+// own, with ?wrapped-root.
+function WrappedSelect(props: SelectProps<string>) {
+  return (
+    <Select<string>
+      {...omit(props, "onOpenChange")}
+      onOpenChange={(open, details) => props.onOpenChange?.(open, details)}
+    />
+  )
+}
+
+function WrappedRoot() {
+  const [value, setValue] = createSignal<string | null>(null)
+  return (
+    <div class="fixture">
+      <button>Before</button>
+      <WrappedSelect value={value()} onValueChange={setValue}>
+        <SelectTrigger class="trigger" aria-label={f.label}>
+          <SelectValue class="value">{value() ?? f.placeholder}</SelectValue>
+        </SelectTrigger>
+        <SelectContent class="popup list-popup">
+          <Items list={f.items} grouped={false} selectAll={false} />
+        </SelectContent>
+      </WrappedSelect>
+      <button>After</button>
+    </div>
+  )
+}
+
 function Fixture(props: { data?: boolean }) {
+  if (new URLSearchParams(location.search).has("wrapped-root")) {
+    return <WrappedRoot />
+  }
   const {
     fieldset,
     field,

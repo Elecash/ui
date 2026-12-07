@@ -20,7 +20,13 @@ import {
   Show,
   useContext,
 } from "solid-js"
-import { renderPopup, usePopupContainer, type PopupContainer } from "./popup"
+import {
+  noContainer,
+  type PopupContainer,
+  renderPopup,
+  resolvePopupContainer,
+  rootContainer,
+} from "./popup"
 import {
   createParts,
   hears,
@@ -42,7 +48,7 @@ const parts = createParts(navigationMenuPrimitive, {
 // The item a part is in, by value.
 const ItemContext = createContext<(() => string) | null>(null)
 // Where popups render. Set on <NavigationMenu>, or on the part.
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 
 function useItem(part: string) {
   const value = useContext(ItemContext)
@@ -75,9 +81,10 @@ function NavigationMenu<T extends string = string>(
   const parentMenu = useNearest(navigationMenuPrimitive)
   const parentItem = useContext(ItemContext)
   const nested = !!parentMenu && parentItem !== null
+  const container = rootContainer(props, ContainerContext)
   return (
     <ItemContext value={null}>
-      <ContainerContext value={() => props.container}>
+      <ContainerContext value={container}>
         <parts.Root<T>
           {...props}
           render={props.render ?? renderAs(() => (nested ? "div" : "nav"))}
@@ -137,8 +144,7 @@ function NavigationMenuContent(
 ) {
   const menu = useHandle(navigationMenuPrimitive)
   const value = useItem("Content")
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const content = () => ({
     value: value(),
     side: props.side,
@@ -230,8 +236,7 @@ function NavigationMenuViewport(
     NavigationMenuViewportProps
 ) {
   const menu = useHandle(navigationMenuPrimitive)
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const viewport = () => ({
     side: props.side,
     align: props.align,

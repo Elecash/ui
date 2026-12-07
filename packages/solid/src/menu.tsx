@@ -47,6 +47,7 @@ import {
   noContainer,
   renderPopup,
   resolvePopupContainer,
+  rootContainer,
   sheetViewport,
   useControllerEntry,
   useControllerTarget,
@@ -56,7 +57,6 @@ import {
 import {
   createChildFlag,
   createParts,
-  mayHaveProp,
   providePrimitive,
   renderStatic,
   rootScope,
@@ -129,18 +129,12 @@ const Menu = /* @__PURE__ */ rootScope(function Menu(props: MenuProps) {
     menuPrimitive,
     menubar ? () => ({ ...options, menubar: () => menubar.api }) : () => options
   )
-  if (
-    untrack(() => !isStatic(props, "controller") || props.controller != null)
-  ) {
-    useControllerEntry(() => props.controller, menu)
-  }
-  const hasData = mayHaveProp(props, "items")
-  const ownContent = hasData ? createChildFlag() : undefined
-  const hasContainer = mayHaveProp(props, "container", true)
+  useControllerEntry(() => props.controller, menu)
+  const [hasContent, setOwnContent] = createChildFlag()
   menuMeta.set(menu, {
-    container: hasContainer ? () => props.container : noContainer,
+    container: rootContainer(props),
     apple: appleSignal(menu),
-    setOwnContent: ownContent?.[1],
+    setOwnContent,
   })
   const children = () =>
     menubar ? (
@@ -149,10 +143,6 @@ const Menu = /* @__PURE__ */ rootScope(function Menu(props: MenuProps) {
     ) : (
       props.children
     )
-  if (!ownContent) {
-    return providePrimitive(menu, children)
-  }
-  const [hasContent] = ownContent
   return providePrimitive(menu, () => (
     <>
       {children()}
@@ -398,9 +388,6 @@ function MenuItem(
     "destructive",
     "onSelect"
   )
-  if (untrack(() => isStatic(props, "shortcut") && !props.shortcut)) {
-    return usePart(menu, "item", item, rest, "div")
-  }
   const apple = menuMeta.get(menu)?.apple ?? (() => false)
   const withShortcut = merge(rest, {
     get children() {

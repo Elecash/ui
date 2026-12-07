@@ -48,12 +48,10 @@ import {
   createEffect,
   createSignal,
   createUniqueId,
-  isStatic,
   merge,
   omit,
   onCleanup,
   Show,
-  untrack,
   useContext,
   type ComponentProps,
 } from "solid-js"
@@ -63,7 +61,7 @@ import { ListItems, type ListParts } from "./list-items"
 import { markSegments, textToMark } from "./list-text"
 import {
   noContainer,
-  providesContainer,
+  rootContainer,
   renderPopup,
   resolvePopupContainer,
   sheetViewport,
@@ -73,7 +71,6 @@ import {
 import { inSheetHeader, sheetHeader, SheetHeaderContext } from "./sheet-header"
 import {
   createParts,
-  mayHaveProp,
   ownChildren,
   providePrimitive,
   rootScope,
@@ -149,46 +146,24 @@ const Combobox = /* @__PURE__ */ rootScope(function Combobox<
         })
       : () => options as ComboboxOptions<any, any>
   )
-  if (mayHaveProp(props, "controller")) {
-    useControllerEntry(() => props.controller, combobox)
-  }
+  useControllerEntry(() => props.controller, combobox)
   // Solid can't read the items among the children before they render, the
   // way React and Vue find the value's label there. Once mounted, a combobox
   // whose value still lacks a label mounts its list hidden, so the items say theirs.
-  if (
-    untrack(() => !isStatic(props, "itemToLabel") || props.itemToLabel == null)
-  ) {
-    createEffect(
-      () => !props.itemToLabel,
-      (prepare) => {
-        const { internal } = combobox.api
-        if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
-          internal.prepare()
-        }
+  createEffect(
+    () => !props.itemToLabel,
+    (prepare) => {
+      const { internal } = combobox.api
+      if (prepare && internal.selection.needsItems(internal.hasValueIcon())) {
+        internal.prepare()
       }
-    )
-  }
-  const hasData = mayHaveProp(props, "items")
-  const hasContainer = providesContainer(props, ContainerContext)
+    }
+  )
+  const container = rootContainer(props, ContainerContext)
   const [header, setHeader] = createSignal<HTMLElement | null>(null)
-  const outerContent = useContext(OwnContentContext)
   const body = () => (
     <SheetHeaderContext value={[header, (el) => setHeader(el)]}>
       {providePrimitive(combobox, () => {
-        if (!hasData) {
-          return (
-            <>
-              {outerContent ? (
-                <OwnContentContext value={null}>
-                  {props.children}
-                </OwnContentContext>
-              ) : (
-                props.children
-              )}
-              {formInputs(combobox, props)}
-            </>
-          )
-        }
         const [own, hasContent] = ownChildren((register) => (
           <OwnContentContext value={register}>
             {props.children}
@@ -208,13 +183,7 @@ const Combobox = /* @__PURE__ */ rootScope(function Combobox<
   )
   return (
     <ComboboxContext value={combobox}>
-      {hasContainer ? (
-        <ContainerContext value={() => props.container}>
-          {body()}
-        </ContainerContext>
-      ) : (
-        body()
-      )}
+      <ContainerContext value={container}>{body()}</ContainerContext>
     </ComboboxContext>
   )
 })

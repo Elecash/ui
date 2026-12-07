@@ -21,10 +21,12 @@ import {
 } from "solid-js"
 import { EditorContext } from "./editor-context"
 import {
-  renderPopup,
-  useControllerEntry,
-  usePopupContainer,
+  noContainer,
   type PopupContainer,
+  renderPopup,
+  resolvePopupContainer,
+  rootContainer,
+  useControllerEntry,
 } from "./popup"
 import { ListItems, type ListParts } from "./list-items"
 import {
@@ -50,7 +52,7 @@ const parts = createParts(triggerMenuPrimitive, {
 })
 
 const TriggerMenuContext = createContext<TriggerMenuContextValue | null>(null)
-const ContainerContext = createContext<() => PopupContainer>(() => undefined)
+const ContainerContext = createContext<() => PopupContainer>(noContainer)
 // Where a TriggerMenuContent among the menu's children says it's there, so
 // the menu renders its own content only when there's none.
 const OwnContentContext = createContext<((present: boolean) => void) | null>(
@@ -91,9 +93,10 @@ const TriggerMenu = /* @__PURE__ */ rootScope(function TriggerMenu<T = string>(
     editor: props.editor ?? inherited(),
   }))
   useControllerEntry(() => props.controller, menu)
+  const container = rootContainer(props, ContainerContext)
   return (
     <TriggerMenuContext value={menu}>
-      <ContainerContext value={() => props.container}>
+      <ContainerContext value={container}>
         {providePrimitive(menu, () => {
           const [own, hasContent] = ownChildren((register) => (
             <OwnContentContext value={register}>
@@ -128,8 +131,7 @@ function TriggerMenuContent(
   props: PartProps<"div", TriggerMenuContentState> & TriggerMenuContentProps
 ) {
   const menu = useTriggerMenu()
-  const fromRoot = useContext(ContainerContext)
-  const target = usePopupContainer(() => props.container ?? fromRoot())
+  const target = resolvePopupContainer(props, useContext(ContainerContext))
   const register = useContext(OwnContentContext)
   register?.(true)
   onCleanup(() => register?.(false))

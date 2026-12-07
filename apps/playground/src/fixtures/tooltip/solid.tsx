@@ -14,7 +14,7 @@ import {
   TooltipTrigger,
 } from "@ui-sdk/solid/tooltip"
 import { render } from "@solidjs/web"
-import { createSignal, For, Show } from "solid-js"
+import { type ComponentProps, createSignal, For, omit, Show } from "solid-js"
 import {
   tooltipContentOptions,
   tooltipFixture,
@@ -24,10 +24,17 @@ import {
 
 const controller = createTooltipController()
 
+function MergedTrigger(props: ComponentProps<typeof TooltipTrigger>) {
+  return <TooltipTrigger {...omit(props, "class")} class="wrapped" />
+}
+
 function Fixture() {
   // Read here, not at module level, so the server reads each request's URL.
   const parts = tooltipParts()
   const options = tooltipOptions()
+  const Trigger = new URLSearchParams(location.search).has("merged")
+    ? MergedTrigger
+    : TooltipTrigger
   const [action, setAction] = createSignal("")
   const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
   return (
@@ -39,12 +46,12 @@ function Fixture() {
         defaultOpen={parts.open}
         shortcut={save.shortcut}
       >
-        <TooltipTrigger
+        <Trigger
           disabled={parts.nativeDisabled}
           onClick={() => setAction("save")}
         >
           {save.trigger}
-        </TooltipTrigger>
+        </Trigger>
         <TooltipContent class="tooltip" {...tooltipContentOptions()}>
           <TooltipArrow class="arrow" />
           {save.content}

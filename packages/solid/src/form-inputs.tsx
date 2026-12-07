@@ -1,4 +1,4 @@
-import { createMemo, For, isStatic, Show, untrack } from "solid-js"
+import { For, Show } from "solid-js"
 import type { PrimitiveHandle } from "./use-primitive"
 
 // The hidden inputs that take part in a form for a list's root, like a
@@ -11,17 +11,11 @@ function formInputs(
   props: { multiple?: boolean }
 ) {
   const input = handle.slot("form-input")
-  if (untrack(() => isStatic(props, "multiple") && !props.multiple)) {
-    return <textarea {...input} />
-  }
-  const serialized = createMemo(
-    () => (input.value, handle.api.internal.serialized() as string[])
-  )
   return (
     <>
       <textarea {...input} />
       <Show when={props.multiple}>
-        <For each={serialized()}>
+        <For each={(input.value, handle.api.internal.serialized() as string[])}>
           {(key) => {
             const hidden = handle.slot("value-input", () => ({
               id: key,

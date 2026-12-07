@@ -22,11 +22,19 @@ import {
   ComboboxStatus,
   ComboboxTrigger,
   ComboboxValue,
+  type ComboboxProps,
   type ListData,
 } from "@ui-sdk/solid/combobox"
 import { render } from "@solidjs/web"
 import type { JSX } from "@solidjs/web"
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  omit,
+  Show,
+} from "solid-js"
 import {
   cancelsValue,
   changedItems,
@@ -90,7 +98,41 @@ function DataItems(props: { items: ListData; highlight: boolean }) {
   )
 }
 
+// A root that comes through a wrapper spreading omit() beside a prop of its
+// own, with ?wrapped-root.
+function WrappedCombobox(props: ComboboxProps<string>) {
+  return (
+    <Combobox<string>
+      {...omit(props, "onOpenChange")}
+      onOpenChange={(open, details) => props.onOpenChange?.(open, details)}
+    />
+  )
+}
+
+function WrappedRoot() {
+  return (
+    <div class="fixture">
+      <button>Before</button>
+      <WrappedCombobox>
+        <ComboboxLabel class="label">{f.label}</ComboboxLabel>
+        <ComboboxInput class="input" />
+        <ComboboxContent class="popup list-popup">
+          <ComboboxList>
+            <For each={f.items}>
+              {(item) => <Item {...item} highlight={false} />}
+            </For>
+          </ComboboxList>
+        </ComboboxContent>
+      </WrappedCombobox>
+      <button>After</button>
+    </div>
+  )
+}
+
 function Fixture(props: { data?: boolean }) {
+  if (new URLSearchParams(location.search).has("wrapped-root")) {
+    return <WrappedRoot />
+  }
   const {
     fieldset,
     grouped,

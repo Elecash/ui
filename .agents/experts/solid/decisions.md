@@ -11,6 +11,7 @@ Last reviewed: PRs 86 to 92 (2026-10-30, the audit fixes), 158 and 159 (2026-11-
 - **The package is compiled with the Solid compiler the repo installs**, and its peer range starts at that release: compiled output calls helpers that older `@solidjs/web` releases don't export.
 - **No patch on `@solidjs/web`.** Solid 2.0.0 sets `currentTarget` as a plain value on a delegated event, so an event no longer keeps its target alive, and the Solid leak tests pass on the release as published.
 - **Every root runs in a memo of its own** (`rootScope` in `use-primitive.tsx`, around each component that calls `usePrimitive`, `createParts`' `Root` included). A root reads its options in its body, and a production build gives a component no scope, so a controlled option that is still loading would rerun the computation that made the app's component, onto a new pending source each time. The memo runs the body untracked, once (#523).
+- **A part or root may branch on `isStatic` or `mayHaveProp` only when both branches render the same tree.** Branches that build different trees break hydration under `omit()` wrappers, which read as static on the server and not on the client (#1677). Every popup root provides its container through `rootContainer`, one shape for all of them.
 - **`render` is the only way to render your own element.** No `as`, no `<Dynamic>` prop.
 - **Solid's dev diagnostics are a gate**: `packages/solid/test/diagnostics.test.tsx` and the playground's checker fail on any code but the allowed ones.
 - **Form component dropped.**

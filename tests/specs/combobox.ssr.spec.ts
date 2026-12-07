@@ -27,6 +27,18 @@ const serverAttribute = (page: Page, selector: string, name: string) =>
     [selector, name]
   )
 
+test("a combobox whose root comes through a wrapper spreading omit() hydrates and filters", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework !== "solid-ssr", "Only Solid's fixture has the wrapper.")
+  await open("combobox", { "wrapped-root": "" })
+  await page.getByRole("combobox", { name: "Country" }).fill("ger")
+  await expect(page.getByRole("option", { name: "Germany" })).toBeVisible()
+  expect(await hydrationErrors(page)).toEqual([])
+})
+
 test("a combobox with a value hydrates without mismatches and shows its label", async ({
   page,
   open,
