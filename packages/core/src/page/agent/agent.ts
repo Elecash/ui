@@ -384,6 +384,17 @@ function takes(entry: Entry, action: string) {
   )
 }
 
+// One item for a set of a list is a list of one. Anything after it, like the
+// `false` of `setChecked("Bloom", false)`, says the agent meant something else.
+function listOfOne(entry: Entry, action: string, args: unknown[]) {
+  if (args.length > 1) {
+    throw new Error(
+      `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes one argument, a list of items, not ${args.length}.`
+    )
+  }
+  return [args[0]]
+}
+
 // A `set<Key>` step's value, checked against the kind of the option it sets in
 // the primitive's schema, like `setChecked`'s against `checked`, since the api
 // stores what it's given. Text converts where it reads as a number or a list,
@@ -2723,7 +2734,7 @@ function createAgent(
         typeof args[0] === "string" &&
         typeof entry.options?.value !== "function"
       ) {
-        args = [[args[0]], ...args.slice(1)]
+        args = [listOfOne(entry, action, args)]
       }
       // Another set of a list, like a tree's checked items or a command's
       // pages, takes one value as a list of one, and nothing else that isn't
@@ -2743,7 +2754,7 @@ function createAgent(
             `${action} on ${entry.label ?? entry.component} (${entry.ref}) takes a list, not ${JSON.stringify(args[0]) ?? "nothing"}.`
           )
         }
-        args = [[args[0]], ...args.slice(1)]
+        args = [listOfOne(entry, action, args)]
       }
       // A closed list's other set of its items, like a tree's expanded ones,
       // takes labels and refuses names it doesn't have, like its value.
