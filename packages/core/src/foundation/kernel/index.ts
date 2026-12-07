@@ -10,6 +10,7 @@ export {
 } from "./action"
 export { afterBind } from "./after-bind"
 export { checkedAttrs, idPart, openAttrs } from "./attrs"
+export { isButtonType, takesButtonType } from "./button-type"
 export { flagWhileBound, keyWhileBound, later, settleFlag } from "./bound-keys"
 export { changeFrom, commitFrom, log } from "./change"
 export { createController, isControllerAttached } from "./controller"

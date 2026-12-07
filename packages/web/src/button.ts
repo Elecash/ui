@@ -1,4 +1,5 @@
 import { button } from "@ui-sdk/core/button"
+import { isButtonType } from "@ui-sdk/core/renderer"
 import { actionOf } from "./action"
 import { createParts, wrappedButton } from "./define-element"
 
@@ -6,11 +7,6 @@ import { createParts, wrappedButton } from "./define-element"
 // before the core writes its own, so <button type="submit"> stays a submit
 // button. A type that differs from the one the core wrote is the author's new one.
 const authoredTypes = new WeakMap<HTMLElement, string | null>()
-
-const isButtonType = (
-  type: string | null | undefined
-): type is "button" | "submit" | "reset" =>
-  type === "button" || type === "submit" || type === "reset"
 
 function authoredType(el: HTMLElement) {
   const inner = wrappedButton(el)
