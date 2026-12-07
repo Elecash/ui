@@ -61,9 +61,11 @@ const album = definePrimitive({
       attrs: (state, part) => ({
         role: "option",
         "aria-roledescription": "sortable item",
-        "aria-selected": String(state.moving?.key === part.key),
+        "aria-selected": String(part.api.reorder.moving(state, part.key)),
         tabindex: part.api.roving.tabIndex(state, part),
-        "data-grabbed": state.moving?.key === part.key ? "" : undefined,
+        "data-grabbed": part.api.reorder.moving(state, part.key)
+          ? ""
+          : undefined,
         style: "touch-action:none;user-select:none",
       }),
       on: {

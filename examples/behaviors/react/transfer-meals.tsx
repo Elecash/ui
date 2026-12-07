@@ -84,7 +84,12 @@ const plan = definePrimitive({
         const { moving } = store.get()
         const step =
           event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0
-        if (!step || moving?.key !== key || moving.pointer) {
+        if (
+          !step ||
+          moving?.key !== key ||
+          !moving.keys.length ||
+          moving.pointer
+        ) {
           return false
         }
         const from = week.findIndex((day) => moving.lists[day].includes(key))
@@ -112,7 +117,7 @@ const plan = definePrimitive({
       attrs: (state, { key }) => ({
         role: "listbox",
         "data-full":
-          state.moving && !fits(state.lists, state.moving.key, key)
+          state.moving?.keys.length && !fits(state.lists, state.moving.key, key)
             ? ""
             : undefined,
       }),

@@ -64,7 +64,7 @@ const packing = definePrimitive({
       props: { value: "string" },
       attrs: (state, part) => ({
         role: "option",
-        "aria-selected": String(state.moving?.key === part.key),
+        "aria-selected": String(part.api.transfer.moving(state, part.key)),
         tabindex: part.api.roving.tabIndex(state, part),
         "data-dragging": part.api.transfer.dragging(state, part.key)
           ? ""

@@ -189,7 +189,7 @@ const sortable = /* @__PURE__ */ definePrimitive({
     root: slot<object, SortableRootState>({
       state: (state, { api }) => ({
         order: api.reorder.order(state),
-        moving: !!state.moving,
+        moving: !!state.moving?.keys.length,
         selected: state.selected.length,
       }),
       attrs: (state, { id }) => ({
@@ -199,7 +199,7 @@ const sortable = /* @__PURE__ */ definePrimitive({
           state.orientation === "horizontal" ? "horizontal" : undefined,
         "aria-describedby": `${id}-instructions`,
         "data-orientation": state.orientation,
-        "data-moving": state.moving ? "" : undefined,
+        "data-moving": state.moving?.keys.length ? "" : undefined,
       }),
     }),
     item: slot<{ value: string }, SortableItemState>({

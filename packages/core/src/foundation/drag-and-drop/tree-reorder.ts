@@ -28,7 +28,7 @@ type TreeReorderRow = { key: string; depth: number }
 type TreeReorderDraft = {
   /** The key of the item picked up. */
   key: string
-  /** The item and every row under it, which move with it. */
+  /** The item and every row under it, which move with it. Empty once dropped, while the draft waits for the owner's rows. */
   keys: string[]
   /** Every row as it shows now, the moving ones included. */
   rows: TreeReorderRow[]
@@ -343,7 +343,7 @@ function createTreeReorder<State extends object>(
   const elements = new Map<string, HTMLElement>()
   const {
     draft,
-    value,
+    latest,
     setDraft,
     focusLater,
     cancelWhenFocusLeaves,
@@ -355,6 +355,7 @@ function createTreeReorder<State extends object>(
     value: options.key,
     shown: (current: TreeReorderDraft) => current.rows,
     same: sameRows,
+    putDown: (current) => ({ ...current, keys: [] }),
     rebase(current, now, moved) {
       const index = now.findIndex((row) => row.key === current.key)
       if (index < 0) {
@@ -441,7 +442,7 @@ function createTreeReorder<State extends object>(
   let aim = 0
 
   function grab(key: string, pointer: boolean) {
-    const rows = value()
+    const rows = latest()
     const index = rows.findIndex((row) => row.key === key)
     if (draft() || index < 0 || options.disabled?.(key)) {
       return false
@@ -561,7 +562,7 @@ function createTreeReorder<State extends object>(
         if (!grab(key, true)) {
           return false
         }
-        startDepth = value().find((row) => row.key === key)?.depth ?? 0
+        startDepth = aim
         dragging = true
         if (options.preview) {
           preview = bindDragPreview(el, start)
@@ -706,7 +707,7 @@ function createTreeReorder<State extends object>(
      * whether it went through.
      */
     move(key: string, before: string | null, depth: number) {
-      const rows = value()
+      const rows = latest()
       const next = placedRows(rows, key, before, depth, options.maxDepth?.())
       if (next === rows) {
         return false

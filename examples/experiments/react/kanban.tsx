@@ -115,7 +115,7 @@ const kanban = /* @__PURE__ */ definePrimitive({
         }
       },
       rootKeydown(event: KeyboardEvent) {
-        if (store.get().moving) {
+        if (store.get().moving?.keys.length) {
           return
         }
         if (matchesShortcut(event, "mod+z")) {
@@ -137,7 +137,7 @@ const kanban = /* @__PURE__ */ definePrimitive({
     root: slot<object, KanbanRootState>({
       state: (state, { api }) => ({
         lists: api.transfer.lists(state),
-        moving: !!state.moving,
+        moving: !!state.moving?.keys.length,
       }),
       attrs: (_state, { id }) => ({
         role: "application",

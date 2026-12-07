@@ -52,7 +52,7 @@ const queue = definePrimitive({
       attrs: (state, part) => ({
         role: "option",
         "aria-roledescription": "sortable item",
-        "aria-selected": String(state.moving?.key === part.key),
+        "aria-selected": String(part.api.reorder.moving(state, part.key)),
         tabindex: part.api.roving.tabIndex(state, part),
         "data-dragging": part.api.reorder.dragging(state, part.key)
           ? ""

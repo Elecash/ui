@@ -448,20 +448,172 @@ describe("createReorder with the keyboard", () => {
     expect(rendered.every((order) => order[0] === "b")).toBe(true)
   })
 
-  test("a controlled list whose parent keeps the old value shows it again", async () => {
+  test("a controlled list whose parent keeps the old value shows it again a second later", async () => {
     const { instance, els, press, shownOrder } = render({
       value: ["a", "b", "c", "d"],
       onValueChange: () => {},
     })
     await tick()
-    els.get("a")!.focus()
-    press(" ")
-    press("ArrowDown")
-    press(" ")
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(999)
+      expect(shownOrder()).toEqual(["b", "a", "c", "d"])
+      await vi.advanceTimersByTimeAsync(1)
+      expect(instance.get().moving).toBeNull()
+      expect(shownOrder()).toEqual(["a", "b", "c", "d"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("an item dropped while its controlled value is on the way is put down, and picking it up again lasts past the wait", async () => {
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange: () => {},
+    })
+    const order = () => instance.api.reorder.order(instance.get())
     await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(500)
+      els.get("a")!.focus()
+      press("ArrowDown")
+      press("Escape")
+      expect(order()).toEqual(["b", "a", "c", "d"])
+      els.get("a")!.focus()
+      press(" ")
+      expect(instance.get().moving?.key).toBe("a")
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(instance.get().moving?.key).toBe("a")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("an item dropped while its controlled value is on the way isn't moving, and the next move starts from the order on screen", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const { reorder } = instance.api
     await tick()
-    expect(instance.get().moving).toBeNull()
-    expect(shownOrder()).toEqual(["a", "b", "c", "d"])
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      expect(reorder.order(instance.get())).toEqual(["b", "a", "c", "d"])
+      expect(reorder.moving(instance.get(), "a")).toBe(false)
+      expect(reorder.dragging(instance.get(), "a")).toBe(false)
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("a")!.focus()
+      press(" ")
+      expect(reorder.moving(instance.get(), "a")).toBe(true)
+      press("ArrowDown")
+      press(" ")
+      expect(onValueChange.mock.calls.at(-1)![0]).toEqual(["b", "c", "a", "d"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a second drop during a save keeps its order on screen while the first drop's value arrives", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press, shownOrder } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const { reorder } = instance.api
+    await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("c")!.focus()
+      press(" ")
+      press("ArrowUp")
+      press(" ")
+      const [[first], [second]] = onValueChange.mock.calls
+      expect(second).toEqual(["b", "c", "a", "d"])
+      instance.setOptions({ value: [...first], onValueChange })
+      await vi.advanceTimersByTimeAsync(100)
+      expect(reorder.order(instance.get())).toEqual(second)
+      expect(shownOrder()).toEqual(second)
+      instance.setOptions({ value: [...second], onValueChange })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(instance.get().moving).toBeNull()
+      expect(shownOrder()).toEqual(second)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a pickup during two drops' saves keeps the order on screen when the first drop's value arrives", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const { reorder } = instance.api
+    await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("c")!.focus()
+      press(" ")
+      press("ArrowUp")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("d")!.focus()
+      press(" ")
+      const [[first]] = onValueChange.mock.calls
+      instance.setOptions({ value: [...first], onValueChange })
+      expect(instance.get().moving?.key).toBe("d")
+      expect(reorder.order(instance.get())).toEqual(["b", "c", "a", "d"])
+      press("ArrowUp")
+      press(" ")
+      expect(onValueChange.mock.calls.at(-1)![0]).toEqual(["b", "c", "d", "a"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a list destroyed while its dropped draft waits leaves its store alone", async () => {
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange: () => {},
+    })
+    await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      const dropped = instance.get().moving
+      instance.destroy()
+      vi.advanceTimersByTime(1000)
+      expect(instance.get().moving).toBe(dropped)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test("a controlled list whose new value also drops an item lets go of the dropped one", async () => {

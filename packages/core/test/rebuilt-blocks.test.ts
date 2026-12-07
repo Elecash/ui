@@ -734,11 +734,17 @@ describe("createTransfer", () => {
   type BoardState = { lists: TransferLists; moving: TransferDraft | null }
   const board = definePrimitive({
     name: "kanban",
-    options: { lists: "value", limit: "number", step: "callback" },
+    options: {
+      lists: "value",
+      limit: "number",
+      step: "callback",
+      saving: "boolean",
+    },
     state: (options: {
       lists: TransferLists
       limit?: number
       step?: (commit: () => void) => void
+      saving?: boolean
     }): BoardState => ({
       lists: options.lists,
       moving: null,
@@ -746,7 +752,9 @@ describe("createTransfer", () => {
     sync: (options) => ({ lists: options.lists }),
     api: (context) => {
       const set = vi.fn((value: TransferLists, _details: object) => {
-        context.store.set({ lists: value })
+        if (!context.options().saving) {
+          context.store.set({ lists: value })
+        }
         return true
       })
       const transfer = createTransfer<BoardState>(context, {
@@ -890,6 +898,38 @@ describe("createTransfer", () => {
     })
     transfer.drop()
     expect(set.mock.calls[0][0]).toEqual({ todo: ["b", "z"], done: ["a", "c"] })
+  })
+
+  test("a card dropped while its lists are on the way isn't moving, and the next move starts from the lists on screen", () => {
+    vi.useFakeTimers()
+    try {
+      const instance = board({
+        id: "k",
+        lists: { todo: ["a", "b"], done: [] },
+        saving: true,
+      })
+      cleanups.push(() => instance.destroy())
+      const { transfer, set } = instance.api
+      transfer.keydown(key(" "), "a")
+      transfer.keydown(key("ArrowRight"), "a")
+      transfer.keydown(key(" "), "a")
+      expect(transfer.lists(instance.get())).toEqual({
+        todo: ["b"],
+        done: ["a"],
+      })
+      expect(transfer.moving(instance.get(), "a")).toBe(false)
+      expect(transfer.dragging(instance.get(), "a")).toBe(false)
+      vi.advanceTimersByTime(100)
+      transfer.grab("b")
+      expect(transfer.moving(instance.get(), "b")).toBe(true)
+      transfer.moveTo("done", 1)
+      transfer.drop()
+      expect(set.mock.calls.at(-1)![0]).toEqual({ todo: [], done: ["a", "b"] })
+      transfer.move("a", "todo", 0)
+      expect(set.mock.calls.at(-1)![0]).toEqual({ todo: ["a"], done: ["b"] })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test("an item the owner deletes mid-move ends the move", () => {

@@ -450,6 +450,34 @@ describe("createTreeReorder with a pointer", () => {
 })
 
 describe("createTreeReorder with rows the owner changes mid-move", () => {
+  test("a dropped row stays where it was dropped until the owner passes the rows back after a save", async () => {
+    const outline = rows(`
+Intro
+  Welcome
+  Goals
+Wrap-up
+`)
+    const dropped = "Intro\n  Goals\n  Welcome\nWrap-up"
+    const { instance, els, press, shown } = render({
+      rows: outline,
+      defaultRows: outline,
+      onRowsChange: (next) =>
+        setTimeout(
+          () => instance.setOptions({ rows: next, defaultRows: outline }),
+          50
+        ),
+    })
+    els.get("Welcome")!.focus()
+    press(" ")
+    press("ArrowDown")
+    press(" ")
+    await tick()
+    expect(shown()).toBe(dropped)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(shown()).toBe(dropped)
+    expect(instance.get().moving).toBeNull()
+  })
+
   test("a row dropped where it was keeps the owner's rows", () => {
     const onRowsChange = vi.fn()
     const { instance, shown } = render({

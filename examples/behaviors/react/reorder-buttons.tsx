@@ -41,7 +41,10 @@ const recipe = definePrimitive({
         const { focused, moving } = store.get()
         if (action === "grab" && focused) {
           reorder.grab(focused)
-        } else if (moving && (action === "up" || action === "down")) {
+        } else if (
+          moving?.keys.length &&
+          (action === "up" || action === "down")
+        ) {
           const index = moving.order.indexOf(moving.key)
           reorder.moveTo(index + (action === "up" ? -1 : 1))
         } else if (action === "drop") {
@@ -67,9 +70,11 @@ const recipe = definePrimitive({
       attrs: (state, part) => ({
         role: "option",
         "aria-roledescription": "sortable item",
-        "aria-selected": String(state.moving?.key === part.key),
+        "aria-selected": String(part.api.reorder.moving(state, part.key)),
         tabindex: part.api.roving.tabIndex(state, part),
-        "data-grabbed": state.moving?.key === part.key ? "" : undefined,
+        "data-grabbed": part.api.reorder.moving(state, part.key)
+          ? ""
+          : undefined,
         style: "touch-action:none;user-select:none",
       }),
       on: {
@@ -100,7 +105,10 @@ const recipe = definePrimitive({
       props: { value: "string" },
       attrs: (state, part) => ({
         type: "button",
-        disabled: (part.key === "grab") === !!state.moving ? "" : undefined,
+        disabled:
+          (part.key === "grab") === !!state.moving?.keys.length
+            ? ""
+            : undefined,
       }),
       on: { pointerdown: (event) => event.preventDefault() },
       press: ({ api, key }) => api.act(key),

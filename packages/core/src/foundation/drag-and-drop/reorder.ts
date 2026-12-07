@@ -24,7 +24,7 @@ import { isSameKeys } from "../selection/listbox-range"
 type ReorderDraft = {
   /** The key of the item picked up. */
   key: string
-  /** Every key moving together, in list order, the picked-up item included. */
+  /** Every key moving together, in list order, the picked-up item included. Empty once dropped, while the draft waits for the owner's value. */
   keys: string[]
   /** Every key in the order the list shows now, the moving items included. */
   order: string[]
@@ -256,6 +256,7 @@ function createReorder<State extends object, Props = any>(
     value: options.key,
     shown: (current: ReorderDraft) => current.order,
     same: isSameKeys,
+    putDown: (current) => ({ ...current, keys: [] }),
     rebase(current, now, moved) {
       if (!now.includes(current.key)) {
         return null
@@ -280,7 +281,7 @@ function createReorder<State extends object, Props = any>(
   })
   const {
     draft,
-    value,
+    latest,
     setDraft,
     focusLater,
     cancelWhenFocusLeaves,
@@ -316,7 +317,7 @@ function createReorder<State extends object, Props = any>(
 
   // Picks up an item and its group, gathered into one block where the item is.
   function grab(key: string, pointer: boolean) {
-    const current = value()
+    const current = latest()
     if (draft() || !current.includes(key) || isDisabled(key)) {
       return false
     }
@@ -622,7 +623,7 @@ function createReorder<State extends object, Props = any>(
     cancel: () => cancel(),
     /** Moves an item to `index` at once, like a "Move to top" menu item. Returns whether it went through. */
     move(key: string, index: number) {
-      const order = value()
+      const order = latest()
       if (!order.includes(key)) {
         return false
       }

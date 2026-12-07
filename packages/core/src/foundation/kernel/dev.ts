@@ -2,6 +2,7 @@
 // console view. Core imports it as `#dev`, a conditional subpath import, so a
 // production build resolves `dev-stub.ts` instead and ships none of this.
 import type { ChangeReason } from "./details"
+import { lateValueWait } from "./draft"
 import { callbackName, defaultName } from "./option-names"
 import { ariaProblems, knownRoles, unmetNeeds } from "./roles"
 
@@ -656,7 +657,7 @@ function expectControlled(
       `asked ${asked} (\`${info.reason}\`, \`${info.source}\`), and \`${info.key}\` stayed ${JSON.stringify(before)}. Update it in \`${callback}\`, right away even when a save or navigation follows, or call \`details.cancel()\` there to refuse.`,
       info
     )
-  }, 1000)
+  }, lateValueWait)
   waiting.set(info.key, { timer, before })
 }
 

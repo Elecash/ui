@@ -231,6 +231,72 @@ describe("createSpans", () => {
     })
   })
 
+  test("a span dropped while its owner saves can be dragged again, and the first drop's wait leaves that drag alone", () => {
+    vi.useFakeTimers()
+    try {
+      const instance = calendar({ id: "c", events: [standup] })
+      cleanups.push(() => instance.destroy())
+      const { spans, set } = instance.api
+      const days = ["mon", "tue", "wed"].map((day, i) => {
+        const el = box(i * 100, 0, 100, 1440)
+        cleanups.push(spans.bindTrack(el, day))
+        return el
+      })
+      cleanups.push(spans.bindSpan(box(0, 540, 100, 30, days[0]), "a"))
+      set.mockImplementationOnce(() => true)
+      spans.spanPointerdown(pointer("pointerdown", 50, 550), "a")
+      document.dispatchEvent(pointer("pointermove", 150, 612))
+      document.dispatchEvent(pointer("pointerup", 150, 612))
+      expect(instance.get().draft?.spans[0]).toMatchObject({ track: "tue" })
+
+      spans.spanPointerdown(pointer("pointerdown", 50, 550), "a")
+      document.dispatchEvent(pointer("pointermove", 250, 612))
+      vi.advanceTimersByTime(1000)
+      expect(instance.get().draft).not.toBeNull()
+      document.dispatchEvent(pointer("pointerup", 250, 612))
+      expect(set).toHaveBeenCalledTimes(2)
+      expect(instance.get().events[0]).toMatchObject({ track: "wed" })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a span dropped while its owner saves isn't dragging, keys move it from where it shows, and a destroy stops the wait", () => {
+    vi.useFakeTimers()
+    try {
+      const instance = calendar({ id: "c", events: [standup] })
+      const { spans, set } = instance.api
+      const days = ["mon", "tue", "wed"].map((day, i) => {
+        const el = box(i * 100, 0, 100, 1440)
+        cleanups.push(spans.bindTrack(el, day))
+        return el
+      })
+      cleanups.push(spans.bindSpan(box(0, 540, 100, 30, days[0]), "a"))
+      set.mockImplementation(() => true)
+      spans.spanPointerdown(pointer("pointerdown", 50, 550), "a")
+      document.dispatchEvent(pointer("pointermove", 150, 612))
+      document.dispatchEvent(pointer("pointerup", 150, 612))
+      expect(spans.spansOn(instance.get(), "tue")).toHaveLength(1)
+      expect(spans.action(instance.get(), "a")).toBeUndefined()
+      expect(spans.spanAttrs(instance.get(), "a")["data-dragging"]).toBe(
+        undefined
+      )
+
+      spans.keydown(key("ArrowDown"), "a")
+      expect(set.mock.calls.at(-1)![0][0]).toMatchObject({
+        track: "tue",
+        start: 615,
+        end: 645,
+      })
+      const dropped = instance.get().draft
+      instance.destroy()
+      vi.advanceTimersByTime(1000)
+      expect(instance.get().draft).toBe(dropped)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test("a drop keeps the spans the owner changed during the drag, and a deleted span ends it", async () => {
     const review: Event = {
       id: "b",
