@@ -14,7 +14,7 @@ import type {
 } from "../../foundation/kernel/primitive-types"
 import { sameValue } from "../../foundation/kernel/store"
 import { watchEarlier, watchers } from "../../foundation/kernel/watchers"
-import { labelElements } from "../../foundation/text/accessible-name"
+import { labelElements } from "../../foundation/text/labels"
 import {
   checkMarks,
   isOffLimits,

@@ -12,11 +12,11 @@ import {
 } from "../../foundation/platform/platform"
 import {
   accessibleName,
-  apart,
-  labelElements,
   namedByContent,
   roleOf,
 } from "../../foundation/text/accessible-name"
+import { apart } from "../../foundation/text/apart"
+import { labelElements } from "../../foundation/text/labels"
 
 const marks = ["data-agent-confirm", "data-agent-hidden", "data-agent-secret"]
 

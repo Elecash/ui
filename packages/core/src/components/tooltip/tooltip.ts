@@ -16,7 +16,7 @@ import {
   type PortalProps,
   type PositionProps,
 } from "../../foundation/platform/position"
-import { apart } from "../../foundation/text/accessible-name"
+import { apart } from "../../foundation/text/apart"
 import { textOf } from "../../foundation/text/typeahead"
 import {
   createPopup,

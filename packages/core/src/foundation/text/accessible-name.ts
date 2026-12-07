@@ -1,6 +1,8 @@
 // An element's accessible name, close to how browsers compute it
 // (https://www.w3.org/TR/accname-1.2/#computation-steps) without layout, so
 // the testing kit, the agent, Dialog and development warnings agree on it.
+import { apart } from "./apart"
+import { labelElements } from "./labels"
 
 // The roles elements have without a `role` attribute, for the ones patterns use.
 const implicitRoles: [selector: string, role: string][] = [
@@ -138,48 +140,36 @@ function contentOf(el: Element, labelling = false, hidden?: boolean) {
   return text
 }
 
-// Anything but plain inline content, like a flex item or an inline-block,
-// stands apart from its neighbors, as Chromium names it. An empty inline-block
-// doesn't, so an icon between two words leaves them joined.
-function apart(el: Element, name: string) {
-  const display = el.ownerDocument.defaultView?.getComputedStyle(el).display
-  return (
-    !!display &&
-    display !== "inline" &&
-    (!display.startsWith("inline") || !!name.trim())
-  )
-}
-
 const collapse = (text: string) => text.replace(/\s+/g, " ").trim()
-
-// Only labelable elements have `labels`, and a custom element can hold its own
-// value there, like an option of that name. Read only when needed: Chromium
-// walks the page for them.
-function labelElements(el: Element) {
-  const labels = (el as { labels?: unknown }).labels
-  return labels && typeof (labels as NodeList).item === "function"
-    ? [...(labels as NodeListOf<HTMLLabelElement>)]
-    : []
-}
 
 const labelsOf = (el: Element) =>
   labelElements(el)
     .map((label) => contentOf(label))
     .join(" ")
 
+const ariaLabelOf = (el: Element) => el.getAttribute("aria-label") ?? ""
+const contentNameOf = (el: Element) =>
+  namedByContent.has(roleOf(el)) ? contentOf(el) : ""
+const titleOf = (el: Element) => el.getAttribute("title") ?? ""
+
 // Where a name comes from, in the order browsers take them.
 const nameSources = [
   labelledByOf,
-  (el: Element) => el.getAttribute("aria-label") ?? "",
+  ariaLabelOf,
   labelsOf,
   embeddedName,
-  (el: Element) => (namedByContent.has(roleOf(el)) ? contentOf(el) : ""),
-  (el: Element) => el.getAttribute("title") ?? "",
+  contentNameOf,
+  titleOf,
 ]
 
 // The same sources with labels last, for asking only whether there's a name.
+// Written out, since a call at the top of a file keeps it in every bundle.
 const labelsLast = [
-  ...nameSources.filter((source) => source !== labelsOf),
+  labelledByOf,
+  ariaLabelOf,
+  embeddedName,
+  contentNameOf,
+  titleOf,
   labelsOf,
 ]
 
@@ -208,11 +198,4 @@ function hasAccessibleName(el: Element) {
   return firstName(el, labelsLast) !== ""
 }
 
-export {
-  accessibleName,
-  apart,
-  hasAccessibleName,
-  labelElements,
-  namedByContent,
-  roleOf,
-}
+export { accessibleName, hasAccessibleName, namedByContent, roleOf }

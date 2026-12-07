@@ -1,6 +1,6 @@
 import { later } from "../kernel/bound-keys"
 import type { Store } from "../kernel/store"
-import { labelElements } from "../text/accessible-name"
+import { labelElements } from "../text/labels"
 
 // How the field is named when no label part names it. A list labelled by the
 // input itself would be named by the text typed in it.
