@@ -1,4 +1,5 @@
 import {
+  animateEntering,
   animateIn,
   animateOut,
   exitAttrs,
@@ -220,7 +221,7 @@ const radioGroupPrimitive = /* @__PURE__ */ definePrimitive({
           let stop: (() => void) | undefined
           let shown = store.get().value === key
           if (shown && api.isChanged()) {
-            stop = animateIn(el)
+            stop = animateEntering(el)
           }
           const unsubscribe = subscribe(part, () => {
             const { value, exiting } = store.get()

@@ -11,6 +11,7 @@
 import { takeEarlyText } from "../kernel/early-text"
 import { documentOrder } from "../kernel/order"
 import { trusted } from "../kernel/trusted"
+import { visuallyHiddenStyle } from "../platform/style"
 import {
   afterReset,
   pageDocument,
@@ -318,10 +319,13 @@ function fieldsetDisabled(el: Element) {
   return false
 }
 
-// Visually hidden, but still able to take focus, so the browser can point its
-// validation message at it. Positioned where it would sit in the flow, next to the control.
-const hiddenInputStyle =
-  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none"
+// 1px, since WebKit has refused focus to an empty form control, and autofill
+// may skip it. Focusing it, like on an invalid submit, focuses the control.
+const hiddenInputStyle = `${visuallyHiddenStyle};opacity:0;pointer-events:none`
+
+// A strict policy drops the inline style from server markup, so layer.css
+// carries the same rule for the inputs until the page hydrates.
+const hiddenInputRule = `@layer ui-sdk{:where(:is(input,textarea)[data-slot][aria-hidden="true"][tabindex="-1"]){${hiddenInputStyle}}}`
 
 type Association = {
   // Runs after a form reset, once the form has reset its own controls.
@@ -373,7 +377,11 @@ function watchDocumentReset(input: HTMLInputElement, run: () => void) {
 // it (like on an invalid submit), and ancestor fieldsets disabling it.
 function associate(
   input: HTMLInputElement,
-  options: Association & { focus: () => void; write: () => void }
+  options: Association & {
+    focus: () => void
+    write: () => void
+    subscribe: (listener: () => void) => () => void
+  }
 ) {
   const unwatchReset = watchDocumentReset(input, () => {
     options.reset()
@@ -383,10 +391,33 @@ function associate(
   const onFocus = () => options.focus()
   input.addEventListener("focus", onFocus)
 
+  // Browsers point the validation message at the invalid input itself, so it
+  // goes back to its static position, next to the control, until it's written
+  // or valid, like an unchecked radio once another in its group is checked.
+  const written = () => `${input.checked} ${input.value}`
+  let unpinned: (() => void) | undefined
+  const onInvalid = () => {
+    if (unpinned) {
+      return
+    }
+    const held = written()
+    input.style.inset = "auto"
+    unpinned = options.subscribe(() => {
+      if (written() !== held || input.validity.valid) {
+        unpinned?.()
+        unpinned = undefined
+        input.style.inset = "0"
+      }
+    })
+  }
+  input.addEventListener("invalid", onInvalid)
+
   const unwatchFieldsets = watchFieldsets(input, options.disabled)
   return () => {
     unwatchReset()
+    unpinned?.()
     input.removeEventListener("focus", onFocus)
+    input.removeEventListener("invalid", onInvalid)
     unwatchFieldsets()
   }
 }
@@ -741,6 +772,7 @@ export {
   focusWith,
   formInternals,
   type FormValue,
+  hiddenInputRule,
   hiddenInputStyle,
   invalidFocusClaimed,
   isDisabled,

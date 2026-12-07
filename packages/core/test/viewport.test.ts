@@ -518,6 +518,210 @@ describe("trackKeyboard", () => {
   })
 })
 
+describe("trackKeyboard on a panned page", () => {
+  test("marks the keyboard open when iOS pans the page to a field focused from code", () => {
+    const { move } = phone(664)
+    const sheet = document.createElement("div")
+    cleanups.push(trackKeyboard(sheet))
+    type()
+    // iOS reports the panned visual viewport's height as the layout's too, so nothing lies below it.
+    move({ height: 352, offsetTop: 312, layoutHeight: 352 })
+    expect(sheet.style.getPropertyValue("--keyboard-inset")).toBe("0px")
+    expect(sheet.hasAttribute("data-keyboard")).toBe(true)
+  })
+
+  test("drops the mark once the field loses focus and the keyboard closes", () => {
+    const { move } = phone(664)
+    const sheet = document.createElement("div")
+    cleanups.push(trackKeyboard(sheet))
+    const field = type()
+    move({ height: 352, offsetTop: 312, layoutHeight: 352 })
+    field.blur()
+    move({ height: 664, offsetTop: 0, layoutHeight: 664 })
+    expect(sheet.hasAttribute("data-keyboard")).toBe(false)
+  })
+})
+
+describe("the keyboard on a window", () => {
+  test("a Dialog's mark and bindViewport's agree, and both drop as the field loses focus", () => {
+    const { move } = phone(664)
+    const dialog = document.createElement("div")
+    const composer = document.createElement("div")
+    cleanups.push(trackKeyboard(dialog), bindViewport(composer))
+    const field = type()
+    move({ height: 352, offsetTop: 312, layoutHeight: 352 })
+    expect(dialog.hasAttribute("data-keyboard")).toBe(true)
+    expect(composer.hasAttribute("data-keyboard")).toBe(true)
+    field.blur()
+    expect(dialog.hasAttribute("data-keyboard")).toBe(false)
+    expect(composer.hasAttribute("data-keyboard")).toBe(false)
+  })
+
+  test("a Dialog and bindViewport keep the mark together while the keyboard closes after a blur", () => {
+    const { move } = phone(800)
+    const dialog = document.createElement("div")
+    const composer = document.createElement("div")
+    const bar = document.createElement("div")
+    box(bar, 740, 800)
+    cleanups.push(
+      trackKeyboard(dialog),
+      bindViewport(composer),
+      bindAvoidKeyboard(bar)
+    )
+    const field = type()
+    move({ height: 500 })
+    field.blur()
+    for (const el of [dialog, composer, bar]) {
+      expect(el.hasAttribute("data-keyboard")).toBe(true)
+    }
+    move({ height: 800 })
+    for (const el of [dialog, composer, bar]) {
+      expect(el.hasAttribute("data-keyboard")).toBe(false)
+    }
+  })
+
+  test("a pan after a blur that uncovers the page drops an avoided element's mark", () => {
+    const { visual, move } = phone(800)
+    const bar = document.createElement("div")
+    box(bar, 740, 800)
+    cleanups.push(bindAvoidKeyboard(bar))
+    const field = type()
+    move({ height: 500 })
+    field.blur()
+    expect(bar.hasAttribute("data-keyboard")).toBe(true)
+    visual.offsetTop = 300
+    visual.dispatchEvent(new Event("scroll"))
+    expect(bar.hasAttribute("data-keyboard")).toBe(false)
+  })
+
+  test("a focus change that changes nothing writes no styles on a tracked element", () => {
+    phone()
+    const region = document.createElement("div")
+    cleanups.push(trackKeyboard(region))
+    const setProperty = vi.spyOn(region.style, "setProperty")
+    tabThroughButtons(4)
+    expect(setProperty).not.toHaveBeenCalled()
+  })
+
+  test("a phone turned with the keyboard open keeps the keyboard", () => {
+    const outer = Object.getOwnPropertyDescriptor(window, "outerHeight")
+    Object.defineProperty(window, "outerHeight", {
+      value: 900,
+      configurable: true,
+    })
+    cleanups.push(() => {
+      delete (window as { outerHeight?: unknown }).outerHeight
+      if (outer) {
+        Object.defineProperty(window, "outerHeight", outer)
+      }
+    })
+    const { move } = phone(800)
+    const dialog = document.createElement("div")
+    const onChange = vi.fn()
+    cleanups.push(
+      trackKeyboard(dialog),
+      bindViewport(document.createElement("div"), { onChange })
+    )
+    type()
+    move({ height: 500 })
+    Object.defineProperty(window, "outerHeight", {
+      value: 450,
+      configurable: true,
+    })
+    move({ width: 800, height: 150, layoutHeight: 400 })
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 250 })
+    expect(dialog.hasAttribute("data-keyboard")).toBe(true)
+  })
+
+  test("a phone whose window shrinks with the keyboard, as some Android browsers do, keeps the keyboard", () => {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({
+        media: query,
+        matches: query.includes("coarse"),
+      }),
+      configurable: true,
+    })
+    const outer = Object.getOwnPropertyDescriptor(window, "outerHeight")
+    Object.defineProperty(window, "outerHeight", {
+      value: 900,
+      configurable: true,
+    })
+    cleanups.push(() => {
+      delete (window as { matchMedia?: unknown }).matchMedia
+      delete (window as { outerHeight?: unknown }).outerHeight
+      if (outer) {
+        Object.defineProperty(window, "outerHeight", outer)
+      }
+    })
+    const { move } = phone(800)
+    const onChange = vi.fn()
+    cleanups.push(bindViewport(document.createElement("div"), { onChange }))
+    type()
+    Object.defineProperty(window, "outerHeight", {
+      value: 600,
+      configurable: true,
+    })
+    move({ height: 500, layoutHeight: 500 })
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 300 })
+  })
+
+  test("a touch laptop's window made shorter while a field has focus opens no keyboard", () => {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ media: query, matches: true }),
+      configurable: true,
+    })
+    const outer = Object.getOwnPropertyDescriptor(window, "outerHeight")
+    Object.defineProperty(window, "outerHeight", {
+      value: 900,
+      configurable: true,
+    })
+    cleanups.push(() => {
+      delete (window as { matchMedia?: unknown }).matchMedia
+      delete (window as { outerHeight?: unknown }).outerHeight
+      if (outer) {
+        Object.defineProperty(window, "outerHeight", outer)
+      }
+    })
+    const { move } = phone(800)
+    const dialog = document.createElement("div")
+    const onChange = vi.fn()
+    cleanups.push(
+      trackKeyboard(dialog),
+      bindViewport(document.createElement("div"), { onChange })
+    )
+    type()
+    Object.defineProperty(window, "outerHeight", {
+      value: 600,
+      configurable: true,
+    })
+    move({ height: 500, layoutHeight: 500 })
+    expect(dialog.hasAttribute("data-keyboard")).toBe(false)
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ keyboard: 0 })
+  })
+
+  test("a desktop window made shorter while a field has focus opens no keyboard", () => {
+    Object.defineProperty(window, "matchMedia", {
+      value: (query: string) => ({ media: query, matches: false }),
+      configurable: true,
+    })
+    cleanups.push(() => delete (window as { matchMedia?: unknown }).matchMedia)
+    const { move } = phone(800)
+    const dialog = document.createElement("div")
+    const onChange = vi.fn()
+    cleanups.push(
+      trackKeyboard(dialog),
+      bindViewport(document.createElement("div"), { onChange })
+    )
+    type()
+    move({ height: 500, layoutHeight: 500 })
+    expect(dialog.hasAttribute("data-keyboard")).toBe(false)
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({
+      keyboard: 0,
+      height: 500,
+    })
+  })
+})
+
 describe("trackKeyboard after an early read", () => {
   test("measures again when the early read saw a covered strip with no keyboard", () => {
     phone(664)

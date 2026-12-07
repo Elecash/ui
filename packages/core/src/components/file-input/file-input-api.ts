@@ -478,6 +478,7 @@ function fileInputApiBody(
             disabled: api.internal.setFormDisabled,
             focus: api.focus,
             write: () => {},
+            subscribe: store.subscribe,
           }),
         ]
         return () => cleanups.forEach((cleanup) => cleanup())

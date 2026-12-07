@@ -55,7 +55,7 @@ describe("button attributes", () => {
         disabled: false,
         focusable: false,
       })
-    ).toEqual({})
+    ).toEqual({ type: "button" })
     expect(buttonRole(() => "link").role({}, { key: "" })).toBeUndefined()
     expect(
       buttonElementAttrs("link", {
@@ -64,7 +64,8 @@ describe("button attributes", () => {
         focusable: false,
       })
     ).toMatchObject({
-      type: undefined,
+      // The kernel drops it once the part binds to the link.
+      type: "button",
       "aria-disabled": "true",
       tabindex: "-1",
     })
@@ -80,7 +81,8 @@ describe("button attributes", () => {
       })
     ).toMatchObject({
       tabindex: "0",
-      type: undefined,
+      // The kernel drops it once the part binds to an element that takes none.
+      type: "button",
     })
   })
 

@@ -1,4 +1,5 @@
 import {
+  animateEntering,
   animateIn,
   animateOut,
   exitAttrs,
@@ -354,7 +355,7 @@ const checkboxPrimitive = /* @__PURE__ */ definePrimitive({
           let stop: (() => void) | undefined
           let shown = store.get().checked !== false
           if (shown && api.isChanged()) {
-            stop = animateIn(el)
+            stop = animateEntering(el)
           }
           const unsubscribe = store.subscribe(() => {
             const { checked, exiting } = store.get()

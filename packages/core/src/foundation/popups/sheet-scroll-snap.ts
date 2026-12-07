@@ -215,9 +215,10 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
 
   // A gesture that scrolled only a list inside the sheet stops counting once it
   // ends, so a later scroll from code isn't taken for it.
-  function onWheel() {
-    wheelRest.wheel()
-    onGesture()
+  function onWheel(event: WheelEvent) {
+    if (wheelRest.wheel(event, true)) {
+      onGesture()
+    }
   }
 
   function onGesture() {

@@ -21,6 +21,7 @@ import type {
   ItemIconState,
 } from "../../foundation/lists/item-icon"
 import {
+  animateEntering,
   animateIn,
   animateOut,
   exitAttrs,
@@ -882,7 +883,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
         let stop: (() => void) | undefined
         let selected = api.internal.shows(store.get(), key)
         if (selected && api.internal.isChanged()) {
-          stop = animateIn(el)
+          stop = animateEntering(el)
         }
         cleanups.push(
           subscribe(part, () => {

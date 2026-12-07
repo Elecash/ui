@@ -7,13 +7,11 @@
 // space on both sides of every host, without which Firefox can't place the
 // caret between two tokens or after a final one; and a trailing <br> when the
 // text ends in a new line or a token. Offsets skip the zero-width spaces.
+import { visuallyHiddenStyle } from "../../foundation/platform/style"
 import type { TextRange, Token } from "../../foundation/text/text-editor"
 import { isToken, type TokenInputValue } from "./token-input-model"
 
 const ANCHOR = "\u200b"
-// Hidden from sight, never from assistive technology.
-const visuallyHidden =
-  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"
 const HOST = "data-token-id"
 // A server host's place among the value's tokens, so one deleted before the
 // page's script runs takes only its own token with it.
@@ -96,7 +94,7 @@ function createTokenView(
       host.setAttribute("data-slot", "token-input-host")
       const content = doc.createElement("span")
       const label = doc.createElement("span")
-      label.style.cssText = visuallyHidden
+      label.style.cssText = visuallyHiddenStyle
       label.setAttribute("data-slot", "token-input-token-label")
       host.append(content, label)
       entry = { host, content, label, labelText: doc.createTextNode(""), token }

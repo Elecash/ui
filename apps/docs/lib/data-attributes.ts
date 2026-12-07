@@ -206,7 +206,7 @@ const DIALOG_DESCRIPTIONS: Record<string, Description> = {
   },
   "data-pending": { text: "Present on a Close part while its action runs." },
   "data-keyboard": {
-    text: "Present while the on-screen keyboard covers part of the page.",
+    text: "Present while the on-screen keyboard is open.",
   },
   "data-starting-style": {
     text: "Present for the first frame. Style the state you animate from.",
@@ -2660,7 +2660,7 @@ const components: Record<
         text: "Present on an action or close button while its handler's Promise runs.",
       },
       "data-keyboard": {
-        text: "Present on the region while the on-screen keyboard covers part of the page.",
+        text: "Present on the region while the on-screen keyboard is open.",
       },
       "data-starting-style": {
         text: "Present for a toast's first frame. Style the state you animate from.",
@@ -2745,7 +2745,7 @@ const components: Record<
         values: ["pointer", "scroll-snap"],
       },
       "data-keyboard": {
-        text: "Present on the viewport while the on-screen keyboard covers part of the page.",
+        text: "Present on the viewport while the on-screen keyboard is open.",
       },
       "data-starting-style": {
         text: "Present for the first frame. The drawer slides itself, so leave the content's translate and the backdrop's opacity alone.",

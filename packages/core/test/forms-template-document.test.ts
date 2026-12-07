@@ -42,6 +42,7 @@ test("a hidden input bound in a template hears a reset of its form once it's in 
     disabled: () => {},
     focus: () => {},
     write: () => {},
+    subscribe: () => () => {},
   })
   form.append(input)
   form.reset()

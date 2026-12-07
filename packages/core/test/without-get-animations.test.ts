@@ -2,6 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest"
 import { collapsible } from "../src/components/collapsible/collapsible"
 import { createToaster, toastRegion } from "../src/components/toast/toast"
+import { animateEntering } from "../src/foundation/motion/presence"
 import { animateIn, animateOut } from "../src/index"
 import { bind } from "../src/renderer"
 
@@ -26,6 +27,21 @@ test("an enter ends and drops its starting style", async () => {
   animateIn(el, done)
   await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1))
   expect(el.hasAttribute("data-starting-style")).toBe(false)
+})
+
+test("an element that enters as it mounts ends its enter without an error", async () => {
+  const errors: unknown[] = []
+  const report = (event: ErrorEvent) => {
+    event.preventDefault()
+    errors.push(event.error)
+  }
+  window.addEventListener("error", report)
+  cleanups.push(() => window.removeEventListener("error", report))
+  const el = document.body.appendChild(document.createElement("span"))
+  const done = vi.fn()
+  animateEntering(el, done)
+  await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1))
+  expect(errors).toEqual([])
 })
 
 test("a panel that mounts open skips its animations on the first frame", async () => {

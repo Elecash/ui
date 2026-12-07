@@ -51,7 +51,9 @@ function buttonElementAttrs(
       ? "0"
       : undefined
   return {
-    type: mayBeNative ? options.type : undefined,
+    // The kernel leaves it off once the part binds to an element that doesn't
+    // take one (`takesButtonType`).
+    type: options.type,
     disabled: mayBeNative && unfocusable ? "" : undefined,
     "aria-disabled":
       options.disabled && (unknown || !(native && unfocusable))

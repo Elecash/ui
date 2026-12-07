@@ -42,14 +42,30 @@ function isField(target: EventTarget | null) {
 // a layout viewport that shrinks along with the keyboard, doesn't hide it.
 function keyboardHeight(view: Window) {
   let before = { width: 0, height: 0 }
+  // Without a touch screen there's no on-screen keyboard, and a window made
+  // shorter only looks like one.
+  const touch = view.matchMedia?.("(any-pointer: coarse)")
+  const fine = view.matchMedia?.("(pointer: fine)")
+  let outer = view.outerHeight
   return (size: ViewportSize, event?: Event) => {
     const now = {
       width: size.width * size.scale,
       height: size.height * size.scale,
     }
+    // A touch laptop's window resized is the page without a keyboard, but a
+    // phone's can shrink with its keyboard. A turn is measured below.
+    if (view.outerHeight !== outer) {
+      outer = view.outerHeight
+      if (fine?.matches && Math.abs(now.width - before.width) <= 1) {
+        before = now
+      }
+    }
     // Focus going from one field to the next keeps the keyboard open.
     const moving =
       event?.type === "focusout" && isField((event as FocusEvent).relatedTarget)
+    if (touch && !touch.matches) {
+      return 0
+    }
     if (!isField(view.document.activeElement) && !moving) {
       // Focus leaves before the keyboard closes, so only a resize or a scroll measures the page without it.
       if (!event?.type.startsWith("focus")) {
@@ -67,6 +83,12 @@ function keyboardHeight(view: Window) {
 
 const pageZoom = new WeakMap<Window, number>()
 
+// Whether the on-screen keyboard is open: it covers part of the layout
+// viewport, or a field has it open, like after iOS pans the page.
+function isKeyboardOpen(view: Window, size: ViewportSize, keyboard: number) {
+  return keyboard > 0 || keyboardInset(view, size, 0) > 0
+}
+
 // How much of the layout viewport's bottom the keyboard covers: what lies
 // below what's on screen, up to a measured keyboard. Unmeasured, a pinch-zoomed
 // page covers none, while Safari's own page zoom, its scale at full height, does.
@@ -81,9 +103,9 @@ function keyboardInset(view: Window, size: ViewportSize, keyboard: number) {
   return size.scale > (pageZoom.get(view) ?? 1) + 0.01 ? 0 : Math.round(covered)
 }
 
-// Writes --keyboard-inset, --visual-viewport-* and, while the keyboard covers
-// part of the page, data-keyboard on `el` until the cleanup. `onChange` hears an
-// inset change: `before` runs first, so it can read the layout it replaces.
+// Writes --keyboard-inset, --visual-viewport-* and, while the keyboard is open,
+// data-keyboard on `el` until the cleanup. `onChange` hears an inset change:
+// `before` runs first, so it can read the layout it replaces.
 function trackKeyboard(
   el: HTMLElement,
   onChange?: { before: () => void; after: () => void }
@@ -94,32 +116,26 @@ function trackKeyboard(
     return () => {}
   }
   let current: number | null = null
-  // Only the covered part, which components need: the keyboard's height is `bindViewport`'s.
-  const apply = (size: ViewportSize) => {
+  // A Toast region is always bound, and every focus change measures.
+  const write = (name: string, px: number) => {
+    const value = `${px}px`
+    if (el.style.getPropertyValue(name) !== value) {
+      el.style.setProperty(name, value)
+    }
+  }
+  // `--keyboard-inset` stays the covered part alone, as components have always read it.
+  const apply = (size: ViewportSize, height: number) => {
     const inset = keyboardInset(view, size, 0)
     const changed = current !== null && inset !== current
     current = inset
     if (changed) {
       onChange?.before()
     }
-    el.style.setProperty("--keyboard-inset", `${inset}px`)
-    el.style.setProperty(
-      "--visual-viewport-width",
-      `${Math.round(size.width)}px`
-    )
-    el.style.setProperty(
-      "--visual-viewport-height",
-      `${Math.round(size.height)}px`
-    )
-    el.style.setProperty(
-      "--visual-viewport-top",
-      `${Math.round(size.offsetTop)}px`
-    )
-    if (inset > 0) {
-      el.setAttribute("data-keyboard", "")
-    } else {
-      el.removeAttribute("data-keyboard")
-    }
+    write("--keyboard-inset", inset)
+    write("--visual-viewport-width", Math.round(size.width))
+    write("--visual-viewport-height", Math.round(size.height))
+    write("--visual-viewport-top", Math.round(size.offsetTop))
+    el.toggleAttribute("data-keyboard", isKeyboardOpen(view, size, height))
     if (changed) {
       onChange?.after()
     }
@@ -127,13 +143,14 @@ function trackKeyboard(
   // Read after a controlled open rendered, content still in the page's flow
   // can widen a phone's layout viewport and look like a keyboard.
   const measured = early.get(view)
-  apply(
+  const stop = followKeyboard(
+    view,
+    apply,
     measured &&
       measured.layoutHeight - measured.offsetTop - measured.height <= 1
       ? measured
       : measureViewport(view, viewport)
   )
-  const stop = followViewport(view, viewport, apply)
   return () => {
     stop()
     for (const name of [
@@ -163,6 +180,83 @@ function measureViewport(view: Window, viewport: VisualViewport) {
     height: viewport.height,
     offsetTop: viewport.offsetTop,
     scale: viewport.scale,
+  }
+}
+
+// The visual viewport, or the window where a browser has none.
+function sizeOf(view: Window) {
+  const visual = view.visualViewport
+  if (visual) {
+    return measureViewport(view, visual)
+  }
+  return {
+    width: view.innerWidth,
+    layoutHeight: view.innerHeight,
+    height: view.innerHeight,
+    offsetTop: 0,
+    scale: 1,
+  }
+}
+
+type KeyboardFollower = (
+  size: ViewportSize,
+  keyboard: number,
+  event?: Event
+) => void
+
+const keyboardByView = new WeakMap<
+  Window,
+  { followers: Set<KeyboardFollower>; height: number; stop: () => void }
+>()
+
+// Made apart from any follower, like `shareViewport`, so it never keeps one alive.
+function shareKeyboard(view: Window, size: ViewportSize) {
+  const followers = new Set<KeyboardFollower>()
+  const keyboard = keyboardHeight(view)
+  const shared = { followers, height: 0, stop: () => {} }
+  const notify = (size: ViewportSize, event: Event) => {
+    const height = keyboard(size, event)
+    shared.height = height
+    for (const follow of followers) {
+      follow(size, height, event)
+    }
+  }
+  const measure = (event: Event) => notify(sizeOf(view), event)
+  const visual = view.visualViewport
+  const stopViewport = visual ? followViewport(view, visual, notify) : () => {}
+  view.addEventListener("resize", measure)
+  view.document.addEventListener("focusin", measure)
+  view.document.addEventListener("focusout", measure)
+  shared.stop = () => {
+    stopViewport()
+    view.removeEventListener("resize", measure)
+    view.document.removeEventListener("focusin", measure)
+    view.document.removeEventListener("focusout", measure)
+    keyboardByView.delete(view)
+  }
+  shared.height = keyboard(size)
+  keyboardByView.set(view, shared)
+  return shared
+}
+
+// Every bindViewport, bindAvoidKeyboard and trackKeyboard on a window shares
+// one set of listeners, which measure the viewport and the keyboard once per event.
+function followKeyboard(
+  view: Window,
+  follower: KeyboardFollower,
+  size = sizeOf(view)
+) {
+  const shared = keyboardByView.get(view) ?? shareKeyboard(view, size)
+  const { followers, stop } = shared
+  followers.add(follower)
+  // A follower joining later hears the keyboard as it stands, without measuring
+  // anew: between one field's blur and the next one's focus that would read the
+  // page under an open keyboard as the page without one.
+  follower(size, shared.height)
+  return () => {
+    if (followers.delete(follower) && !followers.size) {
+      stop()
+    }
   }
 }
 
@@ -229,10 +323,9 @@ function measureViewportEarly(view: Window | null | undefined) {
 }
 
 export {
-  followViewport,
-  keyboardHeight,
+  followKeyboard,
+  isKeyboardOpen,
   keyboardInset,
-  measureViewport,
   measureViewportEarly,
   trackKeyboard,
   type ViewportSize,
