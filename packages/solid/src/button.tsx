@@ -29,6 +29,10 @@ type ButtonClickHandlers = {
   ): unknown
 }
 
+/**
+ * The props of `Button`.
+ * @stable
+ */
 type ButtonProps = Omit<PartProps<"button", ButtonState>, "type" | "onClick"> &
   ButtonOptions & {
     /**
@@ -72,7 +76,7 @@ const Button = /* @__PURE__ */ rootScope(function Button(props: ButtonProps) {
   return usePart(button, "root", undefined, rest, "button")
 })
 
-export { Button }
+export { Button, type ButtonProps }
 export type {
   ButtonActionDetails,
   ButtonApi,

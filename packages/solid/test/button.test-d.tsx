@@ -1,7 +1,7 @@
 // Compiled by `pnpm typecheck`, never run. Each `@ts-expect-error` fails the
 // build if its line stops being an error.
 import type { JSX } from "@solidjs/web"
-import { Button } from "../src/button"
+import { Button, type ButtonProps } from "../src/button"
 
 declare const onButtonClick: JSX.EventHandler<HTMLButtonElement, MouseEvent>
 declare const onAnyClick: JSX.EventHandlerUnion<HTMLButtonElement, MouseEvent>
@@ -14,4 +14,16 @@ const wrongEvent = (
   <Button onClick={(event: KeyboardEvent) => event.key}>Save</Button>
 )
 
-export { passedDown, typed, wrongEvent }
+// A wrapper names the props by the entry's own type.
+function SaveButton(props: ButtonProps) {
+  return <Button {...props}>Save</Button>
+}
+const wrapped = (
+  <SaveButton disabled render={(props) => <a {...props} href="/save" />} />
+)
+const wrongProp = (
+  // @ts-expect-error A wrapper's props are Button's.
+  <SaveButton pressed />
+)
+
+export { passedDown, typed, wrapped, wrongEvent, wrongProp }

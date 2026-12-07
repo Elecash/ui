@@ -12,6 +12,10 @@ import {
   type PartProps,
 } from "./use-primitive"
 
+/**
+ * The props of `Button`.
+ * @stable
+ */
 type ButtonProps = Omit<PartProps<"button", ButtonState>, "type" | "onClick"> &
   ButtonOptions & {
     /**
@@ -72,7 +76,7 @@ function Button({
   )
 }
 
-export { Button }
+export { Button, type ButtonProps }
 export type {
   ButtonActionDetails,
   ButtonApi,
