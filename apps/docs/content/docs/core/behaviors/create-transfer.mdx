@@ -193,6 +193,16 @@ createAutoScroll: { edge: 40, speed: 12 },
 
 Set it to `false` for lists that never scroll, like a board that fits on screen.
 
+## Glide Items into Place
+
+Pass `step` to make the items glide to their new places instead of jumping. It runs every change to what the lists show, and the `glide` from [createReorder](./create-reorder#glide-items-into-place) works here too:
+
+```ts
+step: (commit) => glide(() => elements(context, "item"), commit),
+```
+
+`glide` follows each item by its key, so an item carried to another list glides there, even though it's a new element in that list.
+
 ## What's Read Out
 
 Screen readers hear a sentence for each step. `label` names the item, and is its text unless you pass it. `listLabel` names a list, and is its key unless you pass it:
@@ -274,6 +284,7 @@ In a right-to-left layout, Left and Right swap. While an item is up, `keydown` h
     listLabel: "What's Read Out",
     message: "What's Read Out",
     createAutoScroll: "Scroll While Dragging",
+    step: "Glide Items into Place",
   }}
 />
 

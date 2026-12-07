@@ -33,6 +33,7 @@ type SortableOptions = {
   orientation?: "horizontal" | "vertical" | "grid"
   group?: string[]
   preview?: boolean
+  step?: (commit: () => void) => void
 }
 type SortableState = {
   value: string[]
@@ -50,6 +51,7 @@ const sortable = definePrimitive({
     orientation: "string",
     group: "list",
     preview: "boolean",
+    step: "callback",
   },
   state: (options: SortableOptions): SortableState => ({
     value: options.value ?? options.defaultValue ?? [],
@@ -79,6 +81,7 @@ const sortable = definePrimitive({
         return group.includes(key) ? group : [key]
       },
       preview: context.options().preview,
+      step: context.options().step,
     })
     return { roving, reorder }
   },
@@ -639,6 +642,130 @@ describe("createReorder with a pointer", () => {
         "keydown",
       ])
     )
+  })
+})
+
+describe("createReorder with step", () => {
+  function recordSteps(view: () => ReturnType<typeof render>) {
+    const steps: { before: string[]; after: string[] }[] = []
+    const shown = () => {
+      const { instance } = view()
+      return instance.api.reorder.order(instance.get())
+    }
+    const step = (commit: () => void) => {
+      const before = shown()
+      commit()
+      steps.push({ before, after: shown() })
+    }
+    return { steps, step }
+  }
+
+  test("each keyboard pickup, move and drop runs once in step, and commit writes it", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const onValueChange = vi.fn()
+    const view = render({
+      defaultValue: ["a", "b", "c", "d"],
+      onValueChange,
+      step,
+    })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press("ArrowDown")
+    view.press(" ")
+    expect(steps).toEqual([
+      { before: ["a", "b", "c", "d"], after: ["a", "b", "c", "d"] },
+      { before: ["a", "b", "c", "d"], after: ["b", "a", "c", "d"] },
+      { before: ["b", "a", "c", "d"], after: ["b", "c", "a", "d"] },
+      { before: ["b", "c", "a", "d"], after: ["b", "c", "a", "d"] },
+    ])
+    expect(onValueChange).toHaveBeenCalledTimes(1)
+    expect(view.instance.get()).toMatchObject({
+      value: ["b", "c", "a", "d"],
+      moving: null,
+    })
+  })
+
+  test("Escape puts the item back in one step", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const view = render({ defaultValue: ["a", "b", "c", "d"], step })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press("Escape")
+    expect(steps.at(-1)).toEqual({
+      before: ["b", "a", "c", "d"],
+      after: ["a", "b", "c", "d"],
+    })
+    expect(steps).toHaveLength(3)
+  })
+
+  test("a refused drop goes back in its one step", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const view = render({
+      defaultValue: ["a", "b", "c", "d"],
+      onValueChange: (_value, details) => details.cancel(),
+      step,
+    })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press(" ")
+    expect(steps).toHaveLength(3)
+    expect(steps.at(-1)!.after).toEqual(["a", "b", "c", "d"])
+  })
+
+  test("a controlled list's new value arriving after the drop runs no step", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const onValueChange = (value: string[]) =>
+      queueMicrotask(() =>
+        view.instance.setOptions({ value, onValueChange, step })
+      )
+    const view = render({ value: ["a", "b", "c", "d"], onValueChange, step })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press(" ")
+    expect(steps).toHaveLength(3)
+    await tick()
+    expect(view.instance.get()).toMatchObject({
+      value: ["b", "a", "c", "d"],
+      moving: null,
+    })
+    expect(steps).toHaveLength(3)
+  })
+
+  test("each pointer move runs in step, and the drop lets go of --drag-x and --drag-y inside its step", async () => {
+    const offsets: string[] = []
+    let calls = 0
+    const view = render({
+      defaultValue: ["a", "b", "c", "d"],
+      step: (commit) => {
+        calls++
+        offsets.push(view.els.get("a")!.style.getPropertyValue("--drag-y"))
+        commit()
+        offsets.push(view.els.get("a")!.style.getPropertyValue("--drag-y"))
+      },
+    })
+    stackRects(view.list)
+    await tick()
+    pointer("pointerdown", { target: view.els.get("a"), x: 10, y: 20 })
+    pointer("pointermove", { x: 10, y: 70 })
+    await frame()
+    await tick()
+    await frame()
+    expect(calls).toBe(2)
+    pointer("pointerup", { x: 10, y: 70 })
+    expect(calls).toBe(3)
+    expect(offsets.slice(-2)).toEqual(["10px", ""])
+    expect(view.instance.get()).toMatchObject({
+      value: ["b", "a", "c", "d"],
+      moving: null,
+    })
   })
 })
 

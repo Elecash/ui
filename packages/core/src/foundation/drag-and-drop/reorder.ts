@@ -99,6 +99,12 @@ type ReorderOptions<State extends object, Props = any> = {
   label?: (key: string) => string | undefined
   /** The text screen readers hear for each step. Defaults to English. */
   message?: (message: ReorderMessage) => string
+  /**
+   * Runs each change to what the list shows: picking an item up, each move,
+   * the drop and putting it back. Call `commit` once, before `step` returns,
+   * and measure the items before and after it to make them glide.
+   */
+  step?: (commit: () => void) => void
 }
 
 /**
@@ -244,15 +250,7 @@ function createReorder<State extends object, Props = any>(
   const orientation = () => options.orientation?.() ?? "vertical"
   const element = (key: string) =>
     items.list().find((item) => item.key === key)?.el
-  const {
-    draft,
-    value,
-    setDraft,
-    focusLater,
-    cancelWhenFocusLeaves,
-    drop,
-    cancel,
-  } = createDraftMove({
+  const draftMove = createDraftMove({
     store,
     draft: options.draft,
     value: options.key,
@@ -277,8 +275,18 @@ function createReorder<State extends object, Props = any>(
     say: (type, current, order) =>
       say(type, current.key, order, current.keys.length),
     element,
+    step: options.step,
     onDestroy: context.onDestroy,
   })
+  const {
+    draft,
+    value,
+    setDraft,
+    focusLater,
+    cancelWhenFocusLeaves,
+    drop,
+    cancel,
+  } = draftMove
 
   function say(
     type: ReorderMessage["type"],
@@ -500,13 +508,18 @@ function createReorder<State extends object, Props = any>(
         if (!drag) {
           return
         }
-        drag.stop()
+        const { stop } = drag
         drag = undefined
-        if (canceled) {
-          cancel()
-        } else {
-          drop("drag", lastMove ?? endEvent)
-        }
+        // Letting go of `--drag-x` and `--drag-y` in the drop's step lets the
+        // item glide from under the pointer to its place.
+        draftMove.inStep(() => {
+          stop()
+          if (canceled) {
+            cancel()
+          } else {
+            drop("drag", lastMove ?? endEvent)
+          }
+        })
       },
     })
   }

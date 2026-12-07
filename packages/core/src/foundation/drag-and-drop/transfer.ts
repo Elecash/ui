@@ -110,6 +110,12 @@ type TransferOptions<State extends object> = {
   message?: (message: TransferMessage) => string
   /** How a drag near a scroller's edge scrolls it, or `false` not to. */
   createAutoScroll?: Omit<AutoScrollOptions, "onScroll" | "ignore"> | false
+  /**
+   * Runs each change to what the lists show: picking an item up, each move,
+   * the drop and putting it back. Call `commit` once, before `step` returns,
+   * and measure the items before and after it to make them glide.
+   */
+  step?: (commit: () => void) => void
 }
 
 /**
@@ -289,6 +295,7 @@ function createTransfer<State extends object>(
     say: (type, current, lists) =>
       say(type, current.key, lists, current.keys.length),
     element: (key) => items.get(key),
+    step: options.step,
     onDestroy: context.onDestroy,
   })
   const order = () => options.order?.() ?? Object.keys(value())

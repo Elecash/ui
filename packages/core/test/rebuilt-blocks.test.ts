@@ -734,8 +734,12 @@ describe("createTransfer", () => {
   type BoardState = { lists: TransferLists; moving: TransferDraft | null }
   const board = definePrimitive({
     name: "kanban",
-    options: { lists: "value", limit: "number" },
-    state: (options: { lists: TransferLists; limit?: number }): BoardState => ({
+    options: { lists: "value", limit: "number", step: "callback" },
+    state: (options: {
+      lists: TransferLists
+      limit?: number
+      step?: (commit: () => void) => void
+    }): BoardState => ({
       lists: options.lists,
       moving: null,
     }),
@@ -756,6 +760,7 @@ describe("createTransfer", () => {
             context.store.get().lists[list].length < limit
           )
         },
+        step: context.options().step,
       })
       return { transfer, set }
     },
@@ -917,6 +922,61 @@ describe("createTransfer", () => {
     expect(instance.get().moving).toBeNull()
     transfer.drop()
     expect(set).not.toHaveBeenCalled()
+  })
+
+  test("each pickup, move, drop and putting back runs once in step, and commit writes it", () => {
+    const steps: { before: TransferLists; after: TransferLists }[] = []
+    const instance = board({
+      id: "k",
+      lists: { todo: ["a", "b"], done: [] },
+      step: (commit) => {
+        const before = instance.api.transfer.lists(instance.get())
+        commit()
+        steps.push({
+          before,
+          after: instance.api.transfer.lists(instance.get()),
+        })
+      },
+    })
+    cleanups.push(() => instance.destroy())
+    const { transfer, set } = instance.api
+    transfer.keydown(key(" "), "a")
+    transfer.keydown(key("ArrowRight"), "a")
+    transfer.keydown(key("Escape"), "a")
+    transfer.keydown(key(" "), "b")
+    transfer.keydown(key("ArrowRight"), "b")
+    transfer.keydown(key(" "), "b")
+    expect(steps).toEqual([
+      {
+        before: { todo: ["a", "b"], done: [] },
+        after: { todo: ["a", "b"], done: [] },
+      },
+      {
+        before: { todo: ["a", "b"], done: [] },
+        after: { todo: ["b"], done: ["a"] },
+      },
+      {
+        before: { todo: ["b"], done: ["a"] },
+        after: { todo: ["a", "b"], done: [] },
+      },
+      {
+        before: { todo: ["a", "b"], done: [] },
+        after: { todo: ["a", "b"], done: [] },
+      },
+      {
+        before: { todo: ["a", "b"], done: [] },
+        after: { todo: ["a"], done: ["b"] },
+      },
+      {
+        before: { todo: ["a"], done: ["b"] },
+        after: { todo: ["a"], done: ["b"] },
+      },
+    ])
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(instance.get()).toMatchObject({
+      lists: { todo: ["a"], done: ["b"] },
+      moving: null,
+    })
   })
 
   test("move commits at once, and the messages name the list", () => {

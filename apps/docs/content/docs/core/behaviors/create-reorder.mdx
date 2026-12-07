@@ -203,6 +203,55 @@ The item itself stays in the list, in the order the drop would give, so you can 
 
 A drag with a copy scrolls the list when it's held near an edge. `createAutoScroll` takes the `edge` and `speed` of [`createAutoScroll`](./create-auto-scroll), or `false` to turn scrolling off.
 
+## Glide Items into Place
+
+Each step shows at once, so the items jump to their new places. To make them glide instead, pass `step`. It runs every change to what the list shows: picking an item up, each move, the drop, and putting it back. It receives `commit`, which writes the change, so you can measure the items before it and after it.
+
+Your framework renders the change on its own schedule. In React, `flushSync` renders it at once, so the second measurement sees the new order. This `glide` moves each item from where it was to where it is now:
+
+```tsx
+import { flushSync } from "react-dom"
+
+function glide(
+  list: () => { key: string; el: HTMLElement }[],
+  commit: () => void
+) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return commit()
+  }
+  const before = new Map(
+    list().map(({ key, el }) => [key, el.getBoundingClientRect()])
+  )
+  flushSync(commit)
+  const items = list().filter(({ el }) => !el.hasAttribute("data-dragging"))
+  for (const { el } of items) {
+    el.getAnimations()
+      .find(({ id }) => id === "glide")
+      ?.cancel()
+  }
+  const after = items.map(({ el }) => el.getBoundingClientRect())
+  items.forEach(({ key, el }, index) => {
+    const from = before.get(key)
+    const x = from ? from.x - after[index].x : 0
+    const y = from ? from.y - after[index].y : 0
+    if (x || y) {
+      el.animate(
+        { transform: [`translate(${x}px, ${y}px)`, "none"] },
+        { id: "glide", duration: 200, easing: "ease-out" }
+      )
+    }
+  })
+}
+```
+
+Pass it the items from [`elements`](../kernel/define-a-primitive#reading-parts-in-the-api), next to the other options:
+
+```ts
+step: (commit) => glide(() => elements(context, "item"), commit),
+```
+
+The item a pointer drags follows the pointer, so it's left out until it drops, when it glides from under the pointer to its place. A glide that's still running starts over from where the item is. Call `commit` once, before `step` returns. `move` doesn't run through `step`, since your code calls it, so pass that call to `glide` as its `commit`.
+
 ## Keep an Item from Being Picked Up
 
 `disabled` stops an item from being picked up, by the pointer or the keyboard. It receives the item's key and props:
@@ -335,6 +384,7 @@ Space or Enter with Alt, Control, or Command doesn't pick up an item. Before an 
     group: "Move Several at Once",
     preview: "Drag a Copy",
     createAutoScroll: "Drag a Copy",
+    step: "Glide Items into Place",
     disabled: "Keep an Item from Being Picked Up",
     label: "What's Read Out",
     message: "What's Read Out",
