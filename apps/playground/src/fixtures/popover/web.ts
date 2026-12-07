@@ -49,7 +49,7 @@ const markup = `
         <ui-popover-description class="description">${popoverFixture.description}</ui-popover-description>
         <label class="field">
           ${popoverFixture.field}
-          <input value="${popoverFixture.defaultValue}" />
+          <input value="${popoverFixture.defaultValue}"${parts.autoFocus ? " autofocus" : ""} />
         </label>
         <div class="actions">
           <button id="save">${popoverFixture.action}${parts.shortcut ? ` <ui-popover-shortcut shortcut="${shortcut.save}"></ui-popover-shortcut>` : ""}</button>

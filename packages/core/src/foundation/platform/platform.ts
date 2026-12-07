@@ -9,12 +9,35 @@ function supportsTopLayer() {
   return isBrowser && typeof HTMLElement.prototype.showPopover === "function"
 }
 
+// Told each container a popup renders into, as it renders: adapters resolve
+// containers, inherited ones too, so core learns them only here. Held weakly,
+// since a render that never mounts never stops watching.
+const portalWatchers = new Set<
+  WeakRef<(container: Element | DocumentFragment) => void>
+>()
+
+function watchPortals(watch: (container: Element | DocumentFragment) => void) {
+  const ref = new WeakRef(watch)
+  portalWatchers.add(ref)
+  return () => {
+    portalWatchers.delete(ref)
+  }
+}
+
 /**
  * Where a popup should render. An explicit container wins. Without top layer
  * support, the body. Otherwise null: render in place.
  */
 function portalTarget(container?: Element | DocumentFragment | null) {
   if (container) {
+    for (const ref of portalWatchers) {
+      const watch = ref.deref()
+      if (watch) {
+        watch(container)
+      } else {
+        portalWatchers.delete(ref)
+      }
+    }
     return container
   }
   if (isBrowser && !supportsTopLayer()) {
@@ -383,4 +406,5 @@ export {
   rendersInside,
   setPlatform,
   supportsTopLayer,
+  watchPortals,
 }

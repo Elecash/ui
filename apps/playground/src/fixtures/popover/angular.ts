@@ -1,4 +1,11 @@
-import { Component } from "@angular/core"
+import {
+  afterNextRender,
+  Component,
+  Directive,
+  ElementRef,
+  inject,
+  input,
+} from "@angular/core"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/angular/menu"
 import {
   createPopoverController,
@@ -21,8 +28,23 @@ import {
 } from "../../../../../tests/fixtures/popover"
 import { mountAngular, state } from "../../angular-mount"
 
+@Directive({ selector: "input[focusOnMount]" })
+class FocusOnMount {
+  readonly focusOnMount = input(false)
+
+  constructor() {
+    const el = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement
+    afterNextRender(() => {
+      if (this.focusOnMount()) {
+        el.focus()
+      }
+    })
+  }
+}
+
 @Component({
   imports: [
+    FocusOnMount,
     Menu,
     MenuContent,
     MenuItem,
@@ -71,7 +93,10 @@ import { mountAngular, state } from "../../angular-mount"
           <p uiPopoverDescription class="description">{{ f.description }}</p>
           <label class="field">
             {{ f.field }}
-            <input [defaultValue]="f.defaultValue" />
+            <input
+              [defaultValue]="f.defaultValue"
+              [focusOnMount]="parts.autoFocus"
+            />
           </label>
           <div class="actions">
             <button (click)="action.set('save')">
@@ -166,4 +191,4 @@ function mount(root: HTMLElement) {
   return mountAngular(Fixture, root)
 }
 
-export { Fixture, mount }
+export { Fixture, FocusOnMount, mount }

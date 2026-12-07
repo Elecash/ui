@@ -59,7 +59,10 @@ function Fixture() {
           </PopoverDescription>
           <label className="field">
             {popoverFixture.field}
-            <input defaultValue={popoverFixture.defaultValue} />
+            <input
+              defaultValue={popoverFixture.defaultValue}
+              autoFocus={parts.autoFocus}
+            />
           </label>
           <div className="actions">
             <button onClick={() => setAction("save")}>

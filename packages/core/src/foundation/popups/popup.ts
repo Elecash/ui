@@ -48,6 +48,7 @@ import {
   composedContains,
   rendersInside,
   supportsTopLayer,
+  watchPortals,
 } from "../platform/platform"
 import {
   resolveBehavior,
@@ -701,6 +702,14 @@ function createPopupLayer<
   let returnMode: ReturnMode = true
   let quiet = false
   let before: HTMLElement | undefined
+  let scrolled: Map<Element, [number, number]> | undefined
+  // `watchPortals` holds its watcher weakly, so this holds it until it stops.
+  let watching:
+    | {
+        watch: (container: Element | DocumentFragment) => void
+        stop: () => void
+      }
+    | undefined
   let tabbing = false
   // The caret in a contenteditable it opened from, which focus alone puts back at the start.
   let caret: ReturnType<typeof readCaret> | undefined
@@ -763,6 +772,39 @@ function createPopupLayer<
     upstream = openerLayer?.returnTarget ?? (() => openerTarget)
   }
 
+  // A field that focuses as the content mounts, like with React's
+  // `autoFocus`, scrolls to where the content sits in the page before it
+  // shows, so the boxes around the trigger and any container are read first.
+  function recordScroll() {
+    stopWatching()
+    scrolled = undefined
+    if (!isBrowser || bound || !behavior.movesFocus) {
+      return
+    }
+    const positions = new Map<Element, [number, number]>()
+    const record = (from: Element | null | undefined) => {
+      let at = from
+      while (at && !positions.has(at)) {
+        positions.set(at, [at.scrollTop, at.scrollLeft])
+        at = at.parentElement ?? (at.getRootNode() as Partial<ShadowRoot>).host
+      }
+    }
+    record(options.trigger() ?? document.scrollingElement)
+    const watch = (container: Element | DocumentFragment) =>
+      record(
+        container instanceof Element
+          ? container
+          : (container as Partial<ShadowRoot>).host
+      )
+    watching = { watch, stop: watchPortals(watch) }
+    scrolled = positions
+  }
+
+  function stopWatching() {
+    watching?.stop()
+    watching = undefined
+  }
+
   let wasOpen = store.get().open
   store.subscribe(() => {
     const { open } = store.get()
@@ -790,6 +832,7 @@ function createPopupLayer<
       enterPending = true
       returnMode = true
       openedFrom(isBrowser ? focusOutside(bound?.el) : undefined)
+      recordScroll()
       // A key pressed away from the trigger, like its shortcut in a field,
       // opened it from where focus was, unless that was a popup that just
       // closed, like the last menu of a menubar.
@@ -817,6 +860,7 @@ function createPopupLayer<
       }
       return
     }
+    stopWatching()
     const mode = behavior.movesFocus && !quiet && returnMode
     returnMode = true
     focusPending = false
@@ -1157,6 +1201,7 @@ function createPopupLayer<
     const cleanups: (() => void)[] = []
     const trigger = options.trigger()
     const host = config.host?.() ?? el
+    stopWatching()
     // Mounted open, like a dialog a menu item opens, focus returns to what
     // had it as the popup mounted, since no open recorded it.
     if (opener === "initial" && !before) {
@@ -1179,7 +1224,14 @@ function createPopupLayer<
       try {
         host.showPopover()
       } catch {}
+      const active = scrolled && activeElement()
+      if (active && composedContains(el, active)) {
+        for (const [box, [top, left]] of scrolled!) {
+          box.scrollTo({ top, left, behavior: "instant" })
+        }
+      }
     }
+    scrolled = undefined
     // Content that binds open, or that waited hidden, like a list a closed
     // select mounted for its labels, wasn't showing, so nothing in it is moving.
     if (binding || wasHidden) {

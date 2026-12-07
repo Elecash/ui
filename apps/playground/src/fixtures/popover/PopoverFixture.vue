@@ -21,7 +21,7 @@ import {
   popoverOptions,
   popoverParts,
 } from "tests/fixtures/popover.ts"
-import { ref } from "vue"
+import { ref, type Directive } from "vue"
 import NestedPanel from "./NestedPanel.vue"
 
 const controller = createPopoverController()
@@ -31,6 +31,9 @@ const content = popoverContentOptions()
 const parts = popoverParts()
 const action = ref("")
 const triggerShown = ref(true)
+const vFocus: Directive<HTMLElement, boolean> = {
+  mounted: (el, { value }) => value && el.focus(),
+}
 </script>
 
 <template>
@@ -54,7 +57,10 @@ const triggerShown = ref(true)
         }}</PopoverDescription>
         <label class="field">
           {{ popoverFixture.field }}
-          <input :value="popoverFixture.defaultValue" />
+          <input
+            v-focus="parts.autoFocus"
+            :value="popoverFixture.defaultValue"
+          />
         </label>
         <div class="actions">
           <button @click="action = 'save'">

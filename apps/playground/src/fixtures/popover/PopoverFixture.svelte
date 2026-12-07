@@ -52,7 +52,14 @@
       >
       <label class="field">
         {popoverFixture.field}
-        <input value={popoverFixture.defaultValue} />
+        <input
+          value={popoverFixture.defaultValue}
+          {@attach (el) => {
+            if (parts.autoFocus) {
+              el.focus()
+            }
+          }}
+        />
       </label>
       <div class="actions">
         <button onclick={() => (action = "save")}>

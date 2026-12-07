@@ -11,7 +11,7 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/solid/popover"
 import { render } from "@solidjs/web"
-import { createSignal, For, Show } from "solid-js"
+import { createSignal, For, onSettled, Show } from "solid-js"
 import {
   nestedPopoverOptions,
   popoverContentOptions,
@@ -22,6 +22,16 @@ import {
 
 const controller = createPopoverController()
 const nestedController = createPopoverController()
+
+function Field(props: { autoFocus: boolean }) {
+  let input!: HTMLInputElement
+  onSettled(() => {
+    if (props.autoFocus) {
+      input.focus()
+    }
+  })
+  return <input ref={input} value={popoverFixture.defaultValue} />
+}
 
 function Fixture() {
   // Read here, not at module level, so the server reads each request's URL.
@@ -59,7 +69,7 @@ function Fixture() {
           </PopoverDescription>
           <label class="field">
             {popoverFixture.field}
-            <input value={popoverFixture.defaultValue} />
+            <Field autoFocus={parts.autoFocus} />
           </label>
           <div class="actions">
             <button onClick={() => setAction("save")}>

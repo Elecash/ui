@@ -53,6 +53,8 @@ function popoverParts() {
     menu: params.has("menu"),
     removable: params.has("removable"),
     shortcut: params.has("shortcut"),
+    // ?autofocus focuses the field as the content mounts.
+    autoFocus: params.has("autofocus"),
   }
 }
 
@@ -74,7 +76,10 @@ function popoverOptions() {
     ...(params.has("hover") && { openOnHover: true }),
     ...(params.has("delay") && { delay: number("delay") }),
     ...(params.has("closeDelay") && { closeDelay: number("closeDelay") }),
-    ...(container && { container: document.getElementById(container) }),
+    ...(container &&
+      typeof document !== "undefined" && {
+        container: document.getElementById(container),
+      }),
     ...(params.get("dismissible") === "false" && {
       dismissible: false,
       onDismissAttempt: (details: { reason: string }) =>
