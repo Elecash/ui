@@ -206,11 +206,14 @@ const autocompleteSlots = (
     }),
     on: pressKeepsFocus,
     press({ api, store }, event) {
-      api.internal.inputElement()?.focus({ preventScroll: true })
+      const input = api.internal.inputElement()
       if (store.get().open) {
+        input?.focus({ preventScroll: true })
         api.internal.hide({ reason: "trigger-press", event })
       } else {
+        // Open before focusing, or suggestions that open on focus would open and this press close them.
         api.internal.show({ event, by: "pointer", reason: "trigger-press" })
+        input?.focus({ preventScroll: true })
       }
     },
   }),

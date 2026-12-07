@@ -56,3 +56,27 @@ test("an autocomplete's api highlights a suggestion and says which one is highli
   expect(el.api.highlight("Banana")).toBe(true)
   expect(el.api.getHighlighted()).toBe("Banana")
 })
+
+test("the trigger's first press opens suggestions that open on focus", async () => {
+  ;(
+    Element.prototype as { getAnimations?: () => Animation[] }
+  ).getAnimations ??= () => []
+  defineAutocompleteElements()
+  document.body.innerHTML = `<ui-autocomplete open-on-focus><ui-autocomplete-input><input aria-label="Fruit" /></ui-autocomplete-input><ui-autocomplete-trigger><button aria-label="Show fruits"></button></ui-autocomplete-trigger><ui-autocomplete-content hidden><ui-autocomplete-list><ui-autocomplete-item value="Apple">Apple</ui-autocomplete-item><ui-autocomplete-item value="Pear">Pear</ui-autocomplete-item></ui-autocomplete-list></ui-autocomplete-content></ui-autocomplete>`
+  await wait()
+  const el = document.querySelector("ui-autocomplete") as UiAutocompleteElement
+  const reasons: string[] = []
+  el.addEventListener("openchange", (event) =>
+    reasons.push((event as CustomEvent<{ reason: string }>).detail.reason)
+  )
+  const button = document.querySelector("button")!
+  const expanded = []
+  for (let i = 0; i < 3; i++) {
+    button.click()
+    await wait()
+    expanded.push(el.api.isOpen())
+  }
+  expect(expanded).toEqual([true, false, true])
+  expect(document.activeElement).toBe(document.querySelector("input"))
+  expect(reasons).toEqual(["trigger-press", "trigger-press", "trigger-press"])
+})
