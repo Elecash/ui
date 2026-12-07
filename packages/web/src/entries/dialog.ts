@@ -43,6 +43,8 @@ export type {
   DialogShortcutState,
   DialogTriggerProps,
   DialogTriggerState,
+  DialogViewportProps,
+  DialogViewportState,
 } from "@ui-sdk/core/dialog"
 export type { DialogEvents, UiDialogElement } from "../events"
 export { createDialogController } from "@ui-sdk/core/dialog"

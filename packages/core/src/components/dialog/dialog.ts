@@ -6,7 +6,6 @@ import {
 import { modalAttribute } from "../../foundation/popups/modal-attribute"
 import type { PortalProps } from "../../foundation/platform/position"
 import { dialogPreset } from "../../foundation/popups/popup-presets"
-import { popupViewport } from "../../foundation/popups/popup-slots"
 import type { PresentationSetting } from "../../foundation/popups/presentation"
 import type { Sheet } from "../../foundation/popups/sheet"
 import type {
@@ -16,10 +15,13 @@ import type {
 } from "../../foundation/kernel/details"
 import type {
   Named,
+  Part,
   PrimitiveOptions,
   SlotFactory,
 } from "../../foundation/kernel/primitive-types"
 import type { ActionDetails } from "../../foundation/kernel/action"
+import { openAttrs } from "../../foundation/kernel/attrs"
+import { partsOf, propsAsleep } from "../../foundation/kernel/part"
 import type { DialogApi, DialogRules, DialogState } from "./dialog-api"
 import { defineDialog } from "./dialog-primitive"
 import type { createAlertDialogController } from "./alert-dialog"
@@ -449,6 +451,28 @@ type DialogContentState<Payload = unknown> = {
   presentation: "dialog" | "sheet"
 }
 /**
+ * The props the `viewport` slot of `dialog` takes.
+ * @experimental
+ */
+type DialogViewportProps = {
+  /**
+   * Whether it stays in the page, hidden, while the dialog is closed, with the content and the backdrop.
+   * @defaultValue false
+   */
+  keepMounted?: boolean
+}
+/**
+ * The state the `viewport` slot of `dialog` hands `render` functions and
+ * state-based class names.
+ * @experimental
+ */
+type DialogViewportState = {
+  /** Whether the dialog is open. False while it animates out. */
+  open: boolean
+  /** How the dialog presents this time it's open. */
+  presentation: "dialog" | "sheet"
+}
+/**
  * The state the `close` slot of `dialog` hands `render` functions and
  * state-based class names.
  * @stable
@@ -505,6 +529,33 @@ type AlertDialogCloseState = DialogCloseState
  */
 type AlertDialogShortcutState = DialogShortcutState
 
+// The viewport the app placed around the content, when the dialog renders
+// one. A dialog that renders none never takes another's, like one nested in
+// the content of a dialog with a viewport.
+function placedViewport(el: HTMLElement, part: Part) {
+  for (const other of partsOf(part)) {
+    if (other.slot === "viewport" && other.props.placed) {
+      const slot = el.getAttribute("data-slot")?.replace(/content$/, "viewport")
+      return el.parentElement?.closest<HTMLElement>(`[data-slot="${slot}"]`)
+    }
+  }
+}
+
+type PlacedViewportProps = DialogViewportProps & { placed?: boolean }
+
+// That viewport's props, read without waking a dialog that sleeps.
+function viewportAround(view: { api: DialogApi }) {
+  const asleep = propsAsleep<PlacedViewportProps>(view, "viewport")
+  if (asleep) {
+    return asleep.placed ? asleep : undefined
+  }
+  for (const other of view.api.internal.parts()) {
+    if (other.slot === "viewport" && other.props.placed) {
+      return other.props as PlacedViewportProps
+    }
+  }
+}
+
 // A dialog's presentation, which an alert dialog and a drawer don't carry. A
 // refused dismissal nudges the sheet.
 const presentable = {
@@ -512,12 +563,38 @@ const presentable = {
     let sheet: Sheet | undefined
     return {
       preset: dialogPreset,
-      bind: () => ({ onSheet: (next: Sheet | undefined) => (sheet = next) }),
+      bind: (el, part) => ({
+        onSheet: (next: Sheet | undefined) => (sheet = next),
+        host: () => (part && placedViewport(el, part)) ?? undefined,
+      }),
       onRefuse: () => sheet?.nudge(),
     } satisfies DialogRules
   },
+  around: viewportAround,
+  // The content renders a viewport around itself only as a sheet. One the app
+  // placed renders with the content, and goes into the top layer in its stead.
   slots: (slot: SlotFactory<DialogState, DialogApi>) => ({
-    viewport: popupViewport(slot),
+    viewport: slot<PlacedViewportProps, DialogViewportState>({
+      props: { placed: "boolean", keepMounted: "boolean" },
+      present: (state, { props }) =>
+        props.placed
+          ? state.mounted || !!props.keepMounted
+          : state.presentation === "sheet",
+      state: (state) => ({
+        open: state.open,
+        presentation: state.presentation,
+      }),
+      attrs: (state, { props }) =>
+        props.placed
+          ? {
+              hidden: state.mounted ? undefined : "",
+              ...openAttrs(state.open),
+              "data-presentation": state.presentation,
+            }
+          : {},
+      bind: (el, { api, props }) =>
+        props.placed ? api.internal.preset.resetStyles?.bind(el) : undefined,
+    }),
   }),
 }
 
@@ -594,6 +671,8 @@ export {
   type DialogShortcutState,
   type DialogTriggerProps,
   type DialogTriggerState,
+  type DialogViewportProps,
+  type DialogViewportState,
 }
 export type { DialogApi } from "./dialog-api"
 export {

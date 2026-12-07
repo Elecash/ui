@@ -21,7 +21,10 @@ import {
 import type { SheetConfig } from "../../foundation/popups/presentation"
 import { isTabbable } from "../../foundation/focus/tabbable"
 import { isDismissal } from "../../foundation/kernel/details"
-import type { PrimitiveContext } from "../../foundation/kernel/primitive-types"
+import type {
+  Part,
+  PrimitiveContext,
+} from "../../foundation/kernel/primitive-types"
 import type {
   DialogCloseProps,
   DialogDismissReason,
@@ -136,7 +139,7 @@ type DialogRules = {
   /** Its preset: `dialogPreset`, which presents as a sheet, or Drawer's. Alert Dialog's is the default, so it doesn't carry a sheet's code. */
   preset?: typeof dialogPreset | typeof drawerPreset
   /** More of what its content binds with, like the sheet it presents as. */
-  bind?: () => Partial<SheetConfig>
+  bind?: (el: HTMLElement, part?: Part) => Partial<SheetConfig>
   /** Runs when the popup shows, with its layer. Returns a cleanup. */
   onShow?: (layer: Layer) => (() => void) | void
   /** Runs on open before it mounts, and on close before it animates out. */

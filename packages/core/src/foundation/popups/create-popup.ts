@@ -161,7 +161,7 @@ type PopupRules = DismissRules & {
   /** What the content's `initialFocus` of `"auto"` prefers to its first focusable element, like an autofocused one. */
   preferredFocus?: () => HTMLElement | undefined
   /** More of what its content binds with, like a sheet's snap points. */
-  bind?: () => Partial<SheetConfig>
+  bind?: (el: HTMLElement, part?: Part) => Partial<SheetConfig>
   /** The layer it nests under, like a submenu's under its parent menu. By default, the open popup around its trigger. */
   parent?: () => Layer | undefined
   /** What being modal does while it shows, when the `modal` in its state doesn't say it all, like a submenu that never locks the page. */

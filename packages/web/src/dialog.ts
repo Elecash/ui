@@ -1,10 +1,17 @@
 import { dialog } from "@ui-sdk/core/dialog"
 // From its own module, so an app with only alert dialogs doesn't carry Dialog's presentation.
 import { alertDialog } from "@ui-sdk/core/alert-dialog"
+import { warn } from "@ui-sdk/core/renderer"
 import { actionOf } from "./action"
-import { definePart, createParts, wrappedButton } from "./define-element"
+import {
+  definePart,
+  createParts,
+  setDisplay,
+  wrappedButton,
+} from "./define-element"
 import {
   closesOnOutsidePress,
+  isSheetViewport,
   popupApi,
   popupKinds,
   popupPortal,
@@ -13,7 +20,7 @@ import {
   sheetPortal,
 } from "./popup"
 
-// container="#id" renders the backdrop and the dialog there, and a dialog's sheet viewport with them.
+// container="#id" renders the backdrop and the dialog there, and a dialog's viewport with them.
 const portalSlots = ["backdrop", "content"]
 
 // `portal` handles the `container` attribute, so core never gets it.
@@ -97,9 +104,25 @@ function defineDialogElements() {
       options: ownerOptions,
       state: popupState,
       api: popupApi,
-      portal: sheetPortal("ui-dialog-viewport", portalSlots),
+      portal: sheetPortal("ui-dialog-viewport", [...portalSlots, "viewport"]),
     },
   })
+  // Around the content, it goes into the top layer in its stead. One a sheet made for itself isn't the author's.
+  definePart(dialog, "viewport", {
+    tag: "ui-dialog-viewport",
+    kinds: { placed: null },
+    context: (el) => ({ placed: !isSheetViewport(el) }),
+    // A sheet's own viewport may sit in a container, away from its dialog.
+    alone(_, viewport) {
+      if (!isSheetViewport(viewport)) {
+        warn("<ui-dialog-viewport> must be inside ui-dialog.")
+      }
+    },
+  })
+  // In the top layer the content is a block. In a viewport it's a plain element.
+  if (typeof document !== "undefined") {
+    setDisplay("ui-dialog-content[data-viewport]", "block")
+  }
   defineDialogParts(dialog, "ui-dialog")
 }
 

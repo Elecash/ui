@@ -127,6 +127,13 @@ Keep the header and actions outside the scrolling area. A viewport height limit,
   caption="Open Scrollable Content in a short window. Scroll the terms while the title and Decline/Accept buttons stay in view."
 />
 
+To scroll the whole dialog over the page instead, put the content in `DialogViewport`. The viewport covers the page and goes into the top layer in the content's place, so give it `overflow-y: auto` and let the content grow as tall as it needs. A press on the viewport outside the content is an outside press. `keep-mounted` on the viewport keeps the content and the backdrop with it. The content in it has `data-viewport`, to style it as it scrolls with the page. The root's `container` moves the viewport, and one on the content does nothing. The viewport has `data-presentation` like the content, since it's the sheet's viewport too when the dialog presents as one.
+
+<ComponentExample
+  name="dialog/viewport"
+  caption="Open Read Terms in a short window. The whole dialog scrolls over the dimmed page, and a press beside it closes it."
+/>
+
 ## Forms
 
 A form with `method="dialog"` closes the dialog on a valid submission that no `submit` handler prevents. The submit button’s `value` becomes the `returnValue`, just like a Close part’s `value`. An ordinary form stays open until you close the dialog yourself.
@@ -304,6 +311,10 @@ Each part has a `data-slot`, such as `dialog-content`, and shows its state throu
 
 <DataAttributes component="dialog" part="backdrop" />
 
+### DialogViewport [#data-attributes-dialogviewport]
+
+<DataAttributes component="dialog" part="viewport" />
+
 ### DialogContent [#data-attributes-dialogcontent]
 
 <DataAttributes component="dialog" part="content" />
@@ -335,6 +346,15 @@ A trigger outside the dialog also takes `controller`.
 ### DialogBackdrop
 
 Dims the page behind a modal dialog. Renders a `div`.
+
+### DialogViewport
+
+A full-screen element around the content, which goes into the top layer in its place. Optional.
+
+<TypeTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogViewportProps"
+/>
 
 ### DialogContent
 
@@ -383,6 +403,13 @@ What render functions, state-based class names and slots receive, per part.
 <StateTable
   path="../../packages/core/src/components/dialog/dialog.ts"
   name="DialogBackdropState"
+/>
+
+`DialogViewport`:
+
+<StateTable
+  path="../../packages/core/src/components/dialog/dialog.ts"
+  name="DialogViewportState"
 />
 
 `DialogContent`:
@@ -478,6 +505,8 @@ Additional behaviors:
 <SpecList spec="dialog.enhancements" />
 
 <SpecList spec="dialog.patterns" />
+
+<SpecList spec="dialog.viewport" />
 
 Screen readers hear the same thing in each tested framework, recorded by a virtual screen reader:
 

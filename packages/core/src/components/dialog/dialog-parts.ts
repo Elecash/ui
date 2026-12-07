@@ -56,7 +56,15 @@ type CloseProps = DialogCloseProps
 
 function dialogSlots(
   slot: SlotFactory<DialogState, DialogApi>,
-  { name, alert = false }: { name: string; alert?: boolean }
+  {
+    name,
+    alert = false,
+    around,
+  }: {
+    name: string
+    alert?: boolean
+    around?: (view: { api: DialogApi }) => { keepMounted?: boolean } | undefined
+  }
 ) {
   const trigger = popupTrigger(slot)
   return {
@@ -133,7 +141,8 @@ function dialogSlots(
         !!(
           propsAsleep<{ keepMounted?: boolean }>(part, "content") ??
           part.api.internal.contentProps()
-        ).keepMounted,
+        ).keepMounted ||
+        !!around?.(part)?.keepMounted,
       role: "presentation",
       attrs: (state) => ({
         hidden: state.mounted ? undefined : "",
@@ -167,9 +176,14 @@ function dialogSlots(
         pending: state.pending !== null,
         presentation: state.presentation,
       }),
-      present: (state, { props }) => state.mounted || !!props.keepMounted,
-      attrs: (state, { id, api }) => ({
+      // A viewport around it keeps it mounted too, so one `keepMounted` does.
+      present: (state, part) =>
+        state.mounted ||
+        !!part.props.keepMounted ||
+        !!around?.(part)?.keepMounted,
+      attrs: (state, part, { id, api } = part) => ({
         ...popupContentAttrs(state, id),
+        "data-viewport": around?.(part) ? "" : undefined,
         ...api.internal.triggerName?.contentAttrs(state, id),
         "aria-describedby": state.described ? `${id}-description` : undefined,
         "data-nested": state.nested ? "" : undefined,
@@ -185,12 +199,19 @@ function dialogSlots(
           }
         },
       },
-      bind(el, { api, store, id, key }) {
+      bind(el, part) {
+        const { api, store, id, key } = part
         // How many dialogs are open above this one, for stacked styles.
         const stack = () =>
           el.style.setProperty("--dialog-stack", String(store.get().stack))
         stack()
         const offStack = store.subscribe(stack)
+        if (dev && part.props.container != null && around?.(part)) {
+          warn(
+            "The content sits in a viewport, which renders where the root's `container` says, so its own `container` does nothing. Pass `container` to the root.",
+            { component: name, id }
+          )
+        }
         if (dev && el.parentElement?.closest("form")) {
           warn(
             "The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Pass `container` to render it elsewhere.",
@@ -198,7 +219,7 @@ function dialogSlots(
           )
         }
         contents.add(el)
-        const unbind = bindPopupContent(el, api.internal, key)
+        const unbind = bindPopupContent(el, api.internal, key, part)
         settleFlag(store, "titled")
         // How much the on-screen keyboard covers, so the dialog can move above it. A sheet follows it itself.
         const offKeyboard =

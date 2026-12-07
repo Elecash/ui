@@ -1449,6 +1449,31 @@
     }
   }
 
+  /* A viewport scrolls the whole dialog over the page, so the dialog grows as tall as its content. */
+  [data-slot="dialog-viewport"][data-presentation="dialog"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: none;
+
+    & [data-slot="dialog-content"][data-viewport] {
+      position: static;
+      flex: none;
+      max-height: none;
+      overflow-y: visible;
+    }
+  }
+
   [data-slot="drawer-content"] {
     position: relative;
     display: flex;

@@ -165,10 +165,11 @@ function usePopupContent<P extends Primitive, S extends SlotName<P>>(
 // A part that renders where its popup's content does, like a backdrop.
 function usePopupLayer<P extends Primitive, S extends SlotName<P>>(
   root: PopupRoot<P>,
-  slot: S
+  slot: S,
+  props?: () => PropsOf<P, S>
 ) {
   const around = inject(PopupScope, { optional: true })
-  return usePart(root.handle, slot, undefined, {
+  return usePart(root.handle, slot, props, {
     portal: () => root.container() ?? around?.container(),
   })
 }

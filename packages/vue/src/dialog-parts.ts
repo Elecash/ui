@@ -178,6 +178,8 @@ function defineDialogParts(
     `${name}-container`
   )
   const parts = createParts(primitive, { title: "h2", description: "p" })
+  // The dialog of the viewport the app placed, whose content renders inside as it is.
+  const ViewportKey: InjectionKey<DialogContext> = Symbol(`${name}-viewport`)
 
   const Trigger = withElement(
     "button",
@@ -250,6 +252,29 @@ function defineDialogParts(
     })
   )
 
+  const Viewport = withElement(
+    "div",
+    defineComponent({
+      name: `${name}Viewport`,
+      inheritAttrs: false,
+      props: { keepMounted: optionalBoolean },
+      slots: Object as PartSlots<typeof primitive, "viewport">,
+      setup(props) {
+        const dialog = useHandle(primitive)
+        provide(ViewportKey, dialog)
+        const target = usePopupContainer(inject(ContainerKey, () => undefined))
+        const part = usePart(dialog, "viewport", () => ({
+          placed: true,
+          keepMounted: props.keepMounted,
+        }))
+        return () => {
+          const element = part()
+          return element && renderPopup(element, target())
+        }
+      },
+    })
+  )
+
   const Content = withPayload(
     withElement(
       "div",
@@ -273,17 +298,20 @@ function defineDialogParts(
           const dialog = useHandle(primitive)
           const fromRoot = inject(ContainerKey, () => undefined)
           const target = usePopupContainer(() => props.container ?? fromRoot())
+          const placed = inject(ViewportKey, null) === dialog
           const content = () => ({
             initialFocus: props.initialFocus,
             finalFocus: props.finalFocus,
             keepMounted: props.keepMounted,
             inline: props.inline,
+            // Core warns that it does nothing in a viewport.
+            container: placed ? props.container : undefined,
           })
           const part = usePart(dialog, "content", content)
           return () => {
             const element = part()
-            if (!element) {
-              return null
+            if (!element || placed) {
+              return element
             }
             const shown = viewport ? viewport(dialog, element) : element
             return props.inline ? shown : renderPopup(shown, target())
@@ -324,6 +352,7 @@ function defineDialogParts(
     ContainerKey,
     Trigger,
     Backdrop,
+    Viewport,
     Content,
     Title: parts.Title,
     Description: parts.Description,

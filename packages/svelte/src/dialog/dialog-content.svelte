@@ -15,8 +15,9 @@ The dialog itself, named by its title and described by its description.
     usePopupContainer,
     type PopupContainer,
   } from "../popup.svelte"
+  import { getContext } from "svelte"
   import { useHandlePart, type PartProps } from "../use-primitive.svelte"
-  import { useDialog } from "./context"
+  import { useDialog, ViewportKey } from "./context"
 
   let {
     initialFocus,
@@ -37,19 +38,28 @@ The dialog itself, named by its title and described by its description.
   // Presented as a sheet, the content sits in a full-screen viewport, which is
   // what moves into the container and the top layer. An alert dialog never
   // presents as a sheet, so it has no viewport to bind.
-  const viewport = dialog.sheet
-    ? useHandlePart(
-        dialog.handle,
-        "viewport",
-        () => ({}),
-        portalTo(() => (inline ? false : target()))
-      )
-    : undefined
+  const placed = getContext(ViewportKey) === dialog.handle
+  const viewport =
+    dialog.sheet && !placed
+      ? useHandlePart(
+          dialog.handle,
+          "viewport",
+          () => ({}),
+          portalTo(() => (inline ? false : target()))
+        )
+      : undefined
   const content = useHandlePart(
     dialog.handle,
     "content",
-    () => ({ initialFocus, finalFocus, keepMounted, inline }),
-    portalTo(() => (inline || viewport?.present ? false : target()))
+    () => ({
+      initialFocus,
+      finalFocus,
+      keepMounted,
+      inline,
+      // Core warns that it does nothing in a viewport.
+      container: placed ? container : undefined,
+    }),
+    portalTo(() => (inline || placed || viewport?.present ? false : target()))
   )
 </script>
 

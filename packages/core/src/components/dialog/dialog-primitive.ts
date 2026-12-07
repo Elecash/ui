@@ -37,6 +37,8 @@ function defineDialog<
     rules: (store: Store<DialogState>, options: () => Options) => DialogRules
     /** Parts beyond the shared ones. */
     slots: (slot: SlotFactory<DialogState, DialogApi>) => Extra
+    /** The props of the part the app placed around the content, which keeps it mounted with it. */
+    around?: (view: { api: DialogApi }) => { keepMounted?: boolean } | undefined
   }
 ) {
   return definePrimitive({
@@ -89,7 +91,7 @@ function defineDialog<
       ),
     // Without an extension there are no extra parts, and spreading undefined adds none.
     slots: (slot) => ({
-      ...dialogSlots(slot, { name, alert }),
+      ...dialogSlots(slot, { name, alert, around: extension?.around }),
       ...(extension?.slots(slot) as Extra),
     }),
     agent: { actions: ["setOpen"] },

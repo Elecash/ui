@@ -265,11 +265,13 @@ const components: Record<string, Component> = {
     types: [
       "DialogOptions",
       "DialogTriggerProps",
+      "DialogViewportProps",
       "DialogContentProps",
       "DialogCloseProps",
       "DialogShortcutProps",
       "DialogTriggerState",
       "DialogBackdropState",
+      "DialogViewportState",
       "DialogContentState",
       "DialogCloseState",
       "DialogShortcutState",

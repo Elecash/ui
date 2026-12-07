@@ -17,6 +17,7 @@ import type {
   DialogInitialFocus,
   DialogShortcutState,
   DialogTriggerState,
+  DialogViewportProps,
 } from "@ui-sdk/core/dialog"
 import {
   optionalBoolean,
@@ -52,6 +53,12 @@ class DialogScope extends PopupRoot<typeof dialog> {
 
 @Injectable()
 class DialogTriggerScope extends PopupTriggerScope<typeof dialog> {}
+
+// The dialog of a viewport the app placed, whose content sits in it as it is.
+@Injectable()
+class DialogViewportScope {
+  dialog?: DialogScope
+}
 
 /**
  * What a Close part's `(action)` emits: the press, how it was made, and `waitUntil()`.
@@ -133,6 +140,37 @@ class DialogBackdrop {
 }
 
 /**
+ * A full-screen element around the content, which goes into the top layer in
+ * its stead. It's optional: give it `overflow-y: auto` to scroll a dialog taller
+ * than the screen with its backdrop. A press on it is an outside press.
+ * @experimental
+ */
+@Directive({
+  selector: "[uiDialogViewport]",
+  exportAs: "uiDialogViewport",
+  providers: [DialogViewportScope],
+})
+class DialogViewport {
+  /** Whether the `*` form keeps the viewport in the page, hidden, while the dialog is closed, with the content and the backdrop. */
+  readonly keepMounted = input(undefined, { transform: optionalBoolean })
+  /** The inputs as one object, for the `*` form: `*uiDialogViewport="{ keepMounted: true }"`. */
+  readonly uiDialogViewport: StarInput<DialogViewportProps> = input(undefined, {
+    transform: starInputs<DialogViewportProps>,
+  })
+
+  readonly #dialog = inject(DialogScope)
+  /** The viewport's state, as a signal. */
+  readonly state = usePopupLayer(this.#dialog, "viewport", () => ({
+    placed: true,
+    ...withStar(this.uiDialogViewport(), { keepMounted: this.keepMounted() }),
+  })).state
+
+  constructor() {
+    inject(DialogViewportScope, { self: true }).dialog = this.#dialog
+  }
+}
+
+/**
  * The dialog itself, named by its title and described by its description.
  * Closed, it stays in the page, hidden. `*uiDialogContent` renders it only
  * while the dialog is open, and `*uiDialogContent="let dialog"` reads its state.
@@ -168,6 +206,8 @@ class DialogContent {
   readonly #star = () => this.uiDialogContent() ?? this.uiAlertDialogContent()
 
   readonly #dialog = inject(DialogScope)
+  readonly #placed =
+    inject(DialogViewportScope, { optional: true })?.dialog === this.#dialog
   /** The dialog's state, as a signal. */
   readonly state = usePopupContent(
     this.#dialog,
@@ -178,11 +218,15 @@ class DialogContent {
         finalFocus: this.finalFocus(),
         keepMounted: this.keepMounted(),
         inline: this.inline(),
+        // Core warns that it does nothing in a viewport.
+        container: this.#placed
+          ? (this.container() ?? this.#star()?.container)
+          : undefined,
       }),
     {
       container: () => this.container() ?? this.#star()?.container,
-      inline: () => this.inline() ?? this.#star()?.inline,
-      viewport: this.#dialog.sheet,
+      inline: () => this.#placed || (this.inline() ?? this.#star()?.inline),
+      viewport: this.#dialog.sheet && !this.#placed,
     }
   ).state
 
@@ -285,4 +329,5 @@ export {
   DialogShortcut,
   DialogTitle,
   DialogTrigger,
+  DialogViewport,
 }

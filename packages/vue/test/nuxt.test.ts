@@ -28,6 +28,7 @@ test("every part of an entry is registered as a component from that entry", () =
     "DialogShortcut",
     "DialogTitle",
     "DialogTrigger",
+    "DialogViewport",
   ])
   expect(componentOf("DialogTrigger")).toEqual({
     name: "DialogTrigger",

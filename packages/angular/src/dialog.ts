@@ -150,6 +150,8 @@ export type {
   DialogShortcutState,
   DialogTriggerProps,
   DialogTriggerState,
+  DialogViewportProps,
+  DialogViewportState,
 } from "@ui-sdk/core/dialog"
 
 export {
@@ -161,6 +163,7 @@ export {
   DialogShortcut,
   DialogTitle,
   DialogTrigger,
+  DialogViewport,
 } from "./dialog-parts.ts"
 
 export { Dialog, type DialogOpenChange, type DialogPayloadChange }

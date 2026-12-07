@@ -26,6 +26,9 @@ const DialogKey = Symbol("dialog")
 // dialog comes from here.
 const TriggerKey = Symbol("dialog-trigger")
 
+// The dialog of the viewport the app placed, whose content renders inside as it is.
+const ViewportKey = Symbol("dialog-viewport")
+
 type TriggerContext = {
   shortcut: () => string | undefined
   dialog: () => DialogContext | undefined
@@ -48,4 +51,5 @@ export {
   type TriggerContext,
   TriggerKey,
   useDialog,
+  ViewportKey,
 }

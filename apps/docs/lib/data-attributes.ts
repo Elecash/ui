@@ -2548,6 +2548,7 @@ const components: Record<
     samples: {
       trigger: [{}, { disabled: true }],
       backdrop: [{}],
+      viewport: [{ placed: true }],
       content: [{}],
       title: [{}],
       description: [{}],
@@ -2564,6 +2565,9 @@ const components: Record<
       "data-presentation": {
         text: "How the dialog presents this time it's open.",
         values: ["dialog", "sheet"],
+      },
+      "data-viewport": {
+        text: "Present on the content while it sits in a viewport.",
       },
     },
   },

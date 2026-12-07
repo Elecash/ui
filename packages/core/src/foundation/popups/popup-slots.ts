@@ -208,7 +208,7 @@ function bindPopupContent(
     chosenFocus:
       press && (() => (contentProps().initialFocus ?? "auto") !== "auto"),
     backdrop: () => element("backdrop"),
-    ...rules?.bind?.(),
+    ...rules?.bind?.(el, part),
   })
 }
 
