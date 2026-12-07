@@ -129,7 +129,7 @@ type PopupRules = DismissRules & {
   persistent?: () => Element[]
   /** Escape while it's the topmost layer. Closes by default. */
   onEscape?: (event: KeyboardEvent) => void
-  /** Whether Escape is its own while it's the topmost layer. When not, the key stays the page's. */
+  /** Whether Escape is its own while it's the topmost layer. When not, the key passes to the layer beneath, or stays the page's when none takes it. */
   takesEscape?: () => boolean
   /** Runs as it shows, with its layer. Returns a cleanup for when it hides. */
   onShow?: (layer: Layer) => (() => void) | void
