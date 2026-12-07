@@ -216,6 +216,14 @@ const switchOnly = ["motion/presence", "kernel/live"]
 const absent = {
   "@ui-sdk/react/switch": switchOnly,
   "@ui-sdk/vue/switch": switchOnly,
+  // A textarea follows `autoResize` without the narrowing selectors lists
+  // use. Solid's and Svelte's adapters subscribe every part through them.
+  ...Object.fromEntries(
+    ["react", "vue", "web", "angular"].map((name) => [
+      `@ui-sdk/${name}/textarea`,
+      ["kernel/selects"],
+    ])
+  ),
 }
 
 const budgets = flags.update ? {} : readJson(budgetFile)

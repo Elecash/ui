@@ -22,7 +22,6 @@ import {
   type TextFieldOptions,
   type TextState,
 } from "../../foundation/forms/text-field"
-import { select } from "../../foundation/kernel/selects"
 import { createChange, inputSource } from "../../foundation/kernel/input-source"
 import { isApple } from "../../foundation/platform/platform"
 
@@ -303,7 +302,7 @@ const textareaPrimitive = /* @__PURE__ */ definePrimitive({
           }
         }
         follow()
-        const unfollow = select(store, "autoResize", true, follow)
+        const unfollow = store.subscribe(follow)
         return () => {
           unbind()
           unfollow()
