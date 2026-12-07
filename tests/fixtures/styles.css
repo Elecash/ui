@@ -1516,6 +1516,22 @@
     translate: var(--toast-swipe-x, 0) var(--toast-swipe-y, 0);
   }
 
+  .toast-progress {
+    height: 2px;
+    background: currentColor;
+    animation: toast-progress var(--toast-duration) linear forwards;
+  }
+
+  .toast-progress[data-paused] {
+    animation-play-state: paused;
+  }
+
+  @keyframes toast-progress {
+    to {
+      width: 0;
+    }
+  }
+
   .toast[data-type="error"] {
     border-color: #dc2626;
   }

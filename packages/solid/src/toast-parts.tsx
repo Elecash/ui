@@ -7,12 +7,16 @@ import {
   type ToastButtonState,
   type ToastCloseProps,
   type ToastItem,
+  type ToastProgressState,
   type ToastRegionOptions,
   type ToastRegionState,
   type ToastState,
   type Toaster,
 } from "@ui-sdk/core/toast"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import type { JSX } from "@solidjs/web"
 import {
   createContext,
@@ -248,6 +252,19 @@ function ToastDescription(props: PartProps<"div">) {
 }
 
 /**
+ * A bar that runs out with the toast's timer. Style its animation with
+ * `--toast-duration`: it starts over when the timer does, and it isn't
+ * rendered for a toast that stays until it's dismissed.
+ * @experimental
+ */
+function ToastProgress(props: PartProps<"div", ToastProgressState>) {
+  const { region, toast } = useToast("ToastProgress")
+  region.instance.use(toastProgress)
+  const id = untrack(() => toast.id)
+  return usePart(region, "progress", () => ({ id }), props, "div")
+}
+
+/**
  * The toast's action, like Undo. Renders the toast's `action` label when it
  * has no children, as a link when the action has an `href`. A Promise from its
  * handler keeps the toast open and the button pending.
@@ -342,6 +359,7 @@ export {
   ToastAction,
   ToastClose,
   ToastDescription,
+  ToastProgress,
   ToastRegion,
   type ToastRegionProps,
   ToastTitle,

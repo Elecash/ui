@@ -10,7 +10,10 @@ import {
   type InputSignal,
   type Signal,
 } from "@angular/core"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import {
   createToaster as createCoreToaster,
   toast as coreToast,
@@ -33,6 +36,7 @@ import {
 } from "./toast-context.ts"
 import {
   Renders,
+  useFeature,
   useId,
   usePart,
   usePrimitive,
@@ -112,6 +116,27 @@ class ToastDescription {
       () => uiToast().description,
       (own) => own || uiToast().description != null
     )
+  }
+}
+
+/**
+ * A bar that runs out with the toast's timer. Style its animation with
+ * `--toast-duration`: it starts over when the timer does, and it's hidden
+ * for a toast that stays until it's dismissed.
+ * @experimental
+ */
+@Directive({ selector: "[uiToastProgress]", exportAs: "uiToastProgress" })
+class ToastProgress {
+  readonly #toast = inject(Toast).uiToast
+  readonly #region = inject(ToastRegionContext)
+
+  /** The bar's state, as a signal. */
+  readonly state = usePart(this.#region, "progress", () => ({
+    id: this.#toast().id,
+  })).state
+
+  constructor() {
+    useFeature(this.#region, toastProgress)
   }
 }
 
@@ -333,6 +358,7 @@ export type {
   ToastItem,
   ToastOptions,
   ToastPauseReason,
+  ToastProgressState,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,
@@ -347,6 +373,7 @@ export {
   ToastAction,
   ToastClose,
   ToastDescription,
+  ToastProgress,
   toast,
   ToastRegion,
   ToastTitle,

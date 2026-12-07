@@ -36,6 +36,7 @@ export type {
   ToastItem,
   ToastOptions,
   ToastPauseReason,
+  ToastProgressState,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,
@@ -48,6 +49,7 @@ export { default as ToastRegion } from "./toast/toast-region.svelte"
 export { default as Toast } from "./toast/toast.svelte"
 export { default as ToastTitle } from "./toast/toast-title.svelte"
 export { default as ToastDescription } from "./toast/toast-description.svelte"
+export { default as ToastProgress } from "./toast/toast-progress.svelte"
 export { default as ToastAction } from "./toast/toast-action.svelte"
 export { default as ToastClose } from "./toast/toast-close.svelte"
 export type { ToastContent, ToastRegionProps } from "./toast/context"

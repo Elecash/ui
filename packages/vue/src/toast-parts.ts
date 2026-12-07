@@ -7,7 +7,10 @@ import {
   type ToastItem,
   type Toaster,
 } from "@ui-sdk/core/toast"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import {
   defineComponent,
   h,
@@ -265,6 +268,26 @@ const ToastTitle = contentPart("ToastTitle", "title")
 const ToastDescription = contentPart("ToastDescription", "description")
 
 /**
+ * A bar that runs out with the toast's timer. Style its animation with
+ * `--toast-duration`: it starts over when the timer does, and it isn't
+ * rendered for a toast that stays until it's dismissed.
+ * @experimental
+ */
+const ToastProgress = /* @__PURE__ */ withElement(
+  "div",
+  /* @__PURE__ */ defineComponent({
+    name: "ToastProgress",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof toastRegion, "progress">,
+    setup() {
+      const { region, toast } = useToast("ToastProgress")
+      region.instance.use(toastProgress)
+      return usePart(region, "progress", () => ({ id: toast().id }))
+    },
+  })
+)
+
+/**
  * The toast's action, like Undo. Renders the toast's `action` label without
  * content of its own, as a link when the action has an `href`. A Promise from
  * its handler keeps the toast open and the button pending.
@@ -368,6 +391,7 @@ export {
   ToastClose,
   type ToastContent,
   ToastDescription,
+  ToastProgress,
   ToastRegion,
   ToastTitle,
 }

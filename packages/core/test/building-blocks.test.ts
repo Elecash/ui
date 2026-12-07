@@ -718,6 +718,35 @@ describe("animateOut", () => {
     el.remove()
   })
 
+  test("an animation paused inside, or running again after a pause, doesn't hold the exit", async () => {
+    vi.useFakeTimers()
+    const el = document.createElement("div")
+    const ran = {
+      startTime: null,
+      currentTime: 1500,
+      finished: new Promise(() => {}),
+      effect: { getComputedTiming: () => ({ endTime: 20_000, localTime: 0 }) },
+    }
+    const paused = { ...ran, playState: "paused", pending: false }
+    const resuming = { ...ran, playState: "running", pending: true }
+    const leaving = {
+      playState: "running",
+      pending: true,
+      startTime: null,
+      currentTime: 0,
+      finished: Promise.resolve(),
+    }
+    el.getAnimations = () =>
+      [paused, resuming, leaving] as unknown as Animation[]
+    document.body.append(el)
+    const done = vi.fn()
+    animateOut(el, done)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(done).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+    el.remove()
+  })
+
   test("a paused animation inside doesn't hold the exit", async () => {
     vi.useFakeTimers()
     const el = document.createElement("div")

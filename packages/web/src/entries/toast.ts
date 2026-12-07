@@ -18,6 +18,7 @@ export type {
   ToastItem,
   ToastOptions,
   ToastPauseReason,
+  ToastProgressState,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,

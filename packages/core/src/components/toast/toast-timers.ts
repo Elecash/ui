@@ -38,7 +38,8 @@ type TimedToast = {
 
 function createToastTimers(
   expire: (id: string) => unknown,
-  now = () => Date.now()
+  now = () => Date.now(),
+  restarted: (id: string) => void = () => {}
 ) {
   const countdowns = new Map<string, Countdown>()
   const reasons = new Set<string>()
@@ -70,6 +71,7 @@ function createToastTimers(
         // An `onDismiss` that cancels the close starts a new countdown, so the toast tries again later.
         if (expire(id) === false && countdowns.get(id) === countdown) {
           countdown.remaining = countdown.duration
+          restarted(id)
           apply()
         }
       },
@@ -97,6 +99,7 @@ function createToastTimers(
           remaining: toast.duration,
         }
         countdowns.set(toast.id, countdown)
+        restarted(toast.id)
       }
       if (reasons.size || toast.held) {
         stop(countdown)
@@ -148,6 +151,8 @@ function createToastTimers(
         ? countdown.remaining
         : countdown.remaining - (now() - countdown.startedAt)
     },
+    /** The time a toast's countdown runs for, in ms. */
+    duration: (id: string) => countdowns.get(id)?.duration,
     /** Stops every countdown, for when the region leaves the page. */
     destroy() {
       for (const countdown of countdowns.values()) {

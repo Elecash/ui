@@ -208,6 +208,21 @@
     font-size: var(--text-sm);
   }
 
+  /* Runs out with the toast's timer, and stops while the timer is paused. */
+  [data-slot="toast-progress"] {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: 2px;
+    background: var(--muted);
+    animation: toast-progress var(--toast-duration) linear forwards;
+
+    &[data-paused] {
+      animation-play-state: paused;
+    }
+  }
+
   /* Each select beside its label, one per line, so the controls fit a phone. */
   :scope[data-example="toast/position"] [data-slot="controls"] {
     display: grid;
@@ -239,5 +254,11 @@
     > [data-slot="row"] {
     justify-content: space-between;
     padding-inline-end: var(--space-1);
+  }
+}
+
+@keyframes toast-progress {
+  to {
+    inline-size: 0;
   }
 }

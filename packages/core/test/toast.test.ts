@@ -22,7 +22,7 @@ import {
   createToaster,
   toasterInternals,
 } from "../src/components/toast/toaster"
-import { press } from "../src/foundation/kernel/part"
+import { attrs, press } from "../src/foundation/kernel/part"
 
 const quiet = () => createToaster({ overlays: createOverlays() })
 
@@ -327,6 +327,27 @@ describe("timers", () => {
     expect(expired).toEqual(["a", "a"])
   })
 
+  test("a new countdown, an update and a canceled timeout report a restart, and a pause or a toast back in view doesn't", () => {
+    const restarted: string[] = []
+    const timers = createToastTimers(
+      () => false,
+      undefined,
+      (id) => restarted.push(id)
+    )
+    timers.update([shown("a", 1000)], new Set(["a"]))
+    expect(restarted).toEqual(["a"])
+    timers.pause("item-hover")
+    timers.resume("item-hover")
+    timers.update([], new Set(["a"]))
+    timers.update([shown("a", 1000)], new Set(["a"]))
+    expect(restarted).toEqual(["a"])
+    timers.update([shown("a", 1000, 2)], new Set(["a"]))
+    expect(restarted).toEqual(["a", "a"])
+    vi.advanceTimersByTime(1000)
+    expect(restarted).toEqual(["a", "a", "a"])
+    timers.destroy()
+  })
+
   test("a duration changed from Infinity to a number starts counting", () => {
     const expired: string[] = []
     const timers = createToastTimers((id) => expired.push(id))
@@ -492,6 +513,53 @@ describe("buttons", () => {
     toaster.dismiss(id)
     await settle()
     expect(region.get().buttons).toEqual({})
+    disconnect()
+    region.destroy()
+  })
+})
+
+describe("paused", () => {
+  const paused = (region: ReturnType<typeof toastRegion>, id: string) =>
+    attrs(region.part("root", { id }))["data-paused"] === ""
+
+  test("a toast is paused while something pauses the region, and one that stays never is", () => {
+    const toaster = quiet()
+    const region = toastRegion({ id: "r", toaster })
+    const disconnect = region.api.internal.connect()
+    const timed = toaster("Saved")
+    const kept = toaster("Session", { duration: Infinity })
+    expect(paused(region, timed)).toBe(false)
+    region.api.pause("item-hover")
+    region.api.pause("window-blur")
+    expect(paused(region, timed)).toBe(true)
+    expect(paused(region, kept)).toBe(false)
+    region.api.resume("item-hover")
+    expect(paused(region, timed)).toBe(true)
+    region.api.resume("window-blur")
+    expect(paused(region, timed)).toBe(false)
+    disconnect()
+    region.destroy()
+  })
+
+  test("a pending action pauses its own toast only", async () => {
+    const toaster = quiet()
+    const region = toastRegion({ id: "r", toaster })
+    const disconnect = region.api.internal.connect()
+    const first = toaster("Deleted")
+    const second = toaster("Saved")
+    let finish = () => {}
+    region.api.internal.press(
+      "action-1",
+      first,
+      () => new Promise<void>((resolve) => (finish = resolve)),
+      false,
+      "action"
+    )
+    expect(paused(region, first)).toBe(true)
+    expect(paused(region, second)).toBe(false)
+    finish()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(paused(region, first)).toBe(false)
     disconnect()
     region.destroy()
   })

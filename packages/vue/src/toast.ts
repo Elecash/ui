@@ -15,6 +15,7 @@ export type {
   ToastItem,
   ToastOptions,
   ToastPauseReason,
+  ToastProgressState,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,
@@ -30,6 +31,7 @@ export {
   ToastClose,
   type ToastContent,
   ToastDescription,
+  ToastProgress,
   ToastRegion,
   ToastTitle,
 } from "./toast-parts"

@@ -130,12 +130,18 @@ function remaining(animations: Animation[]) {
 const onClock = (animation: Animation) =>
   !animation.timeline || !("source" in animation.timeline)
 
+// A bar paused under the pointer has no start time either, nor has one the
+// exit lets run again, but it has run already. Neither is the exit's.
+const pausedBefore = (animation: Animation) =>
+  animation.playState === "paused" ||
+  (animation.pending && Number(animation.currentTime) > 0)
+
 // Only what an exit starts holds it. One it starts in script, like a sheet's
 // settle, starts no earlier than this frame; a progress bar inside started
 // before, or is paused. An enter reads a frame late, so keeps them all.
 const startsNow = (animation: Animation) =>
   onClock(animation) &&
-  animation.playState !== "paused" &&
+  !pausedBefore(animation) &&
   (animation.pending ||
     typeof animation.startTime !== "number" ||
     animation.startTime >= Number(animation.timeline?.currentTime ?? Infinity))

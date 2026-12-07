@@ -54,6 +54,7 @@ const examples: Record<string, Example> = {
     show: press("Until Dismissed"),
     toast: /^Your session expires in 5 minutes$/,
   },
+  progress: { show: press("Save Changes"), toast: /^Changes saved$/ },
   update: { show: press("Upload Report"), toast: /^Uploading report\.pdf/ },
   "async-action": { show: press("Delete File"), toast: /^File deleted$/ },
   shortcut: { show: press("Send Message"), toast: /^Message sent$/ },

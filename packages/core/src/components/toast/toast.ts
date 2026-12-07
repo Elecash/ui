@@ -6,8 +6,9 @@ import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
   PrimitiveOptions,
+  WithFeatures,
 } from "../../foundation/kernel/primitive-types"
-import { toastSlots } from "./toast-parts"
+import { toastSlots, type toastProgress } from "./toast-parts"
 import {
   hasToasts,
   initialToastState,
@@ -100,8 +101,19 @@ type ToastState = {
   front: boolean
   /** Whether the stack is expanded. */
   expanded: boolean
+  /** Whether its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
+  paused: boolean
   /** Whether it's animating out. */
   leaving: boolean
+}
+
+/**
+ * The state the `progress` slot hands `render` functions and state-based class names.
+ * @experimental
+ */
+type ToastProgressState = {
+  /** Whether the bar stands still: the toast's timer is paused, or the toast is closing. */
+  paused: boolean
 }
 
 /**
@@ -150,16 +162,19 @@ const toastRegionPrimitive = /* @__PURE__ */ definePrimitive({
  * The type of `toastRegion`.
  * @stable
  */
-interface ToastRegionPrimitive extends Named<typeof toastRegionPrimitive> {}
+interface ToastRegionPrimitive extends WithFeatures<
+  Named<typeof toastRegionPrimitive>,
+  typeof toastProgress
+> {}
 
 /**
  * The toast region primitive, with the slots `region`, `list`, `root`,
- * `title`, `description`, `action`, `close`.
+ * `title`, `description`, `progress`, `action`, `close`.
  * Render it with an adapter's `usePrimitive`, or compose it inside your own
- * primitive.
+ * primitive. Its types list the slots of the features its parts register, too.
  * @stable
  */
-const toastRegion: ToastRegionPrimitive = toastRegionPrimitive
+const toastRegion = toastRegionPrimitive as ToastRegionPrimitive
 
 /**
  * Props for a toast's action button.
@@ -195,6 +210,7 @@ export {
   type ToastButtonState,
   type ToastCloseProps,
   type ToastItem,
+  type ToastProgressState,
   toastRegion,
   type ToastRegionOptions,
   type ToastRegionPrimitive,

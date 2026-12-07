@@ -7,6 +7,7 @@ import {
   type ToastItem,
   type Toaster,
 } from "@ui-sdk/core/toast"
+import { toastProgress } from "@ui-sdk/core/renderer"
 import { actionOf } from "./action"
 import { createParts, wrappedButton } from "./define-element"
 import type { UiToastRegionElement } from "./events"
@@ -235,6 +236,13 @@ function defineToastElements() {
     },
     title: { tag: "ui-toast-title", display: "block" },
     description: { tag: "ui-toast-description", display: "block" },
+    // A bar that runs out with the toast's timer. Animate it over
+    // `--toast-duration`. Hidden for a toast that stays until it's dismissed.
+    progress: {
+      tag: "ui-toast-progress",
+      display: "block",
+      feature: toastProgress,
+    },
     // Runs the toast's action. Without one, an `action` attribute fires a
     // cancelable `action` event; pass a Promise to `event.detail.waitUntil()` to
     // keep the toast open, and the button pending, until it settles.

@@ -32,6 +32,7 @@ ui-toast-region
     └── ui-toast
         ├── ui-toast-title
         ├── ui-toast-description
+        ├── ui-toast-progress
         ├── ui-toast-action
         │   └── button
         └── ui-toast-close
@@ -158,6 +159,13 @@ Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` fo
 <ComponentExample
   name="toast/duration"
   caption="Press each button. Hover a toast to pause its timer. The session toast stays until you press Got It."
+/>
+
+`<ui-toast-progress>` is a bar that runs out with the toast's timer. Animate it over `--toast-duration` and pause it under `data-paused`. It goes back to its start when an update restarts the timer, a bar that mounts late starts from the time already gone, and a toast that stays shows none. Use one per toast. The toast itself carries `--toast-duration`, how long its timer runs, and `data-paused`, but a bar of your own built on them doesn't start over or pick up midway.
+
+<ComponentExample
+  name="toast/progress"
+  caption="Press Save Changes and watch the bar run out with the toast. Hover the toast to pause both."
 />
 
 ## Update and Dismiss
@@ -305,6 +313,10 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
 
 <DataAttributes component="toast" part="action" />
 
+### `<ui-toast-progress>` [#data-attributes-toastprogress]
+
+<DataAttributes component="toast" part="progress" />
+
 ## API Reference
 
 ### Toast
@@ -352,6 +364,10 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
   name="ToastCloseProps"
 />
 
+### ToastProgress
+
+Runs out with the toast's timer. Hidden for a toast that stays until it's dismissed.
+
 ### Confirm
 
 <TypeTable
@@ -380,6 +396,13 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
 <StateTable
   path="../../packages/core/src/components/toast/toast.ts"
   name="ToastButtonState"
+/>
+
+`ui-toast-progress`:
+
+<StateTable
+  path="../../packages/core/src/components/toast/toast.ts"
+  name="ToastProgressState"
 />
 
 ### Reasons

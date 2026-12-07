@@ -63,6 +63,14 @@ const isExpanded = (state: {
 // Whether a region has toasts to show, so it's a landmark and its shortcut works.
 const hasToasts = (items: readonly ToastItem[]) =>
   items.some((item) => !item.leaving)
+// A toast that stays has no countdown to pause.
+const isPaused = (
+  state: { paused: boolean; held: readonly string[] },
+  item: ToastItem
+) =>
+  !item.leaving &&
+  Number.isFinite(item.toast.duration) &&
+  (state.paused || state.held.includes(item.toast.id))
 
 // Texts read one after another. One that already ends a sentence gets no
 // second stop, which a screen reader would read out.
@@ -92,6 +100,10 @@ const initialToastState = (options: ToastRegionInternalOptions) => ({
   label: options.label,
   hovered: false,
   focused: false,
+  // A region runs no countdown until it's on the page.
+  paused: true,
+  // Toasts held open by a pending action.
+  held: [] as readonly string[],
   // Pending and failed actions and close buttons, by part key.
   buttons: {} as Readonly<Record<string, ToastButtonState>>,
 })
@@ -122,7 +134,16 @@ function toastRegionApiBody(
   // The toaster can change, like a web component's property set after it connects.
   const toaster = () => store.get().toaster
   const internal = options() as ToastRegionInternalOptions
-  const timers = createToastTimers((toastId) => close(toastId, "timeout"))
+  // What a feature fills in once a part registers it.
+  const hooks: { restarted?: (toastId: string) => void } = {}
+  const timers = createToastTimers(
+    (toastId) => close(toastId, "timeout"),
+    undefined,
+    (toastId) => {
+      writeDuration(toastId)
+      hooks.restarted?.(toastId)
+    }
+  )
   // Which update of each toast was announced, and toasts waiting to be.
   const announced = new Map<string, number>()
   const toAnnounce = new Set<string>()
@@ -133,8 +154,6 @@ function toastRegionApiBody(
   const exits = new Map<string, () => void>()
   // Natural heights, measured while a toast is in front or the stack is expanded.
   const heights = new Map<string, number>()
-  // Toasts held open by a pending action.
-  const held = new Set<string>()
   // The toast of each button with a pending or failed state, by part key.
   const buttonToasts = new Map<string, string>()
   // Where focus was before it came into the region, to go back to.
@@ -189,13 +208,14 @@ function toastRegionApiBody(
   }
 
   function updateTimers() {
-    const visible = store.get().items.filter((item) => !item.leaving)
+    const { items, held } = store.get()
+    const visible = items.filter((item) => !item.leaving)
     timers.update(
       visible.map(({ toast }) => ({
         id: toast.id,
         version: toast.version,
         duration: toast.duration,
-        held: held.has(toast.id),
+        held: held.includes(toast.id),
       })),
       new Set(
         toaster()
@@ -386,12 +406,24 @@ function toastRegionApiBody(
   }
 
   function setHeld(toastId: string, pending: boolean) {
-    if (pending) {
-      held.add(toastId)
-    } else {
-      held.delete(toastId)
+    const { held } = store.get()
+    if (held.includes(toastId) === pending) {
+      return
     }
+    store.set({
+      held: pending ? [...held, toastId] : held.filter((id) => id !== toastId),
+    })
     updateTimers()
+  }
+
+  // `--toast-duration` on a toast, for progress bars timed in CSS.
+  function writeDuration(toastId: string, el = element("root", toastId)) {
+    const duration = timers.duration(toastId) ?? Infinity
+    if (Number.isFinite(duration)) {
+      el?.style.setProperty("--toast-duration", `${duration}ms`)
+    } else {
+      el?.style.removeProperty("--toast-duration")
+    }
   }
 
   // Moves focus to the newest toast, or back where it was when it's already in the region.
@@ -424,8 +456,14 @@ function toastRegionApiBody(
     }
   }
 
-  const pause = (reason: ToastPauseReason) => timers.pause(reason)
-  const resume = (reason: ToastPauseReason) => timers.resume(reason)
+  function pause(reason: ToastPauseReason) {
+    timers.pause(reason)
+    store.set({ paused: timers.isPaused() })
+  }
+  function resume(reason: ToastPauseReason) {
+    timers.resume(reason)
+    store.set({ paused: timers.isPaused() })
+  }
 
   function bindRegion(el: HTMLElement) {
     const doc = el.ownerDocument
@@ -557,6 +595,7 @@ function toastRegionApiBody(
     const item = findItem(store.get().items, toastId)
     const cleanups = [item?.leaving ? () => {} : animateIn(el)]
     label(toastId)
+    writeDuration(toastId, el)
     let bound = true
     let box: string | undefined
     let waiting = false
@@ -801,6 +840,9 @@ function toastRegionApiBody(
     internal: {
       bindRegion,
       bindToast,
+      hooks,
+      timers,
+      element,
       regionKeydown,
       label,
       press,
@@ -824,6 +866,7 @@ export {
   hasToasts,
   initialToastState,
   isExpanded,
+  isPaused,
   syncToastState,
   type ToastRegionApi,
   toastRegionApi,
