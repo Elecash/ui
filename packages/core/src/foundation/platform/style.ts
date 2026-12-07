@@ -51,12 +51,10 @@ const adopted = () =>
     Map<string, { sheet: CSSStyleSheet; css: string }>
   >
 
-// What a document's `<meta property="csp-nonce">` says, read once: its nonce,
-// "" when the tag has none, or null without the tag. A same-origin frame,
-// like an about:blank one, has its page's policy but not its tag, so a
-// document without one reads its parents'. Browsers hide a nonce
-// attribute's value once it's parsed, so it's read from the property.
-const nonces = new WeakMap<Document, string | null>()
+// The page's `<meta property="csp-nonce">`: its nonce, "" without one, or null
+// with no tag yet, which a provider mounted late can still write. A frame, like
+// an about:blank one, reads its parents'. Browsers hide a parsed nonce's value.
+const nonces = new WeakMap<Document, string>()
 
 function pageNonce(doc: Document) {
   if (nonces.has(doc)) {
@@ -70,7 +68,10 @@ function pageNonce(doc: Document) {
   ) {
     meta = at.head?.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')
   }
-  const nonce = meta ? meta.nonce || meta.getAttribute("nonce") || "" : null
+  if (!meta) {
+    return null
+  }
+  const nonce = meta.nonce || meta.getAttribute("nonce") || ""
   nonces.set(doc, nonce)
   return nonce
 }
@@ -91,10 +92,13 @@ function writeStyle(doc: Document, id: string, css: string) {
     return
   }
   const view = doc.defaultView
-  if (pageNonce(doc) === "" && view && "adoptedStyleSheets" in doc) {
+  const nonce = pageNonce(doc)
+  if (nonce === "" && view && "adoptedStyleSheets" in doc) {
+    // A `<style>` written before the tag appeared gives way to the sheet.
+    doc.getElementById(id)?.remove()
     adoptStyle(doc, view, id, css)
   } else {
-    appendStyle(doc, id, css)
+    appendStyle(doc, id, css, nonce)
   }
 }
 
@@ -102,9 +106,16 @@ function writeStyle(doc: Document, id: string, css: string) {
 // every popup's bind, doesn't read it back.
 const styleText = new WeakMap<Element, string>()
 
-function appendStyle(doc: Document, id: string, css: string) {
-  const existing = doc.getElementById(id)
-  if (existing) {
+function appendStyle(
+  doc: Document,
+  id: string,
+  css: string,
+  nonce: string | null
+) {
+  const existing = doc.getElementById(id) as HTMLStyleElement | null
+  // A style written before the tag gave its nonce stays blocked, so one with
+  // the nonce replaces it.
+  if (existing && (!nonce || existing.nonce === nonce)) {
     if (styleText.get(existing) === css) {
       return
     }
@@ -116,12 +127,15 @@ function appendStyle(doc: Document, id: string, css: string) {
   }
   const style = doc.createElement("style")
   style.id = id
-  const nonce = pageNonce(doc)
   if (nonce) {
     style.nonce = nonce
   }
   style.textContent = css
   styleText.set(style, css)
+  if (existing) {
+    existing.replaceWith(style)
+    return
+  }
   const ours = doc.head.querySelectorAll(':scope > style[id^="ui-sdk-"]')
   if (ours.length) {
     ours[ours.length - 1].after(style)
