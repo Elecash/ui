@@ -38,6 +38,7 @@ import {
   type ListItemTextProps,
 } from "../../foundation/lists/listbox-search"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
+import { trackInlineModality } from "../../foundation/kernel/modality"
 import { selects } from "../../foundation/kernel/selects"
 import { onProps } from "../../foundation/kernel/part"
 import { flagWhileBound, settleFlag } from "../../foundation/kernel/bound-keys"
@@ -101,7 +102,12 @@ const commandSlots = (slot: SlotFactory<CommandStore, CommandApi>) => ({
     }),
     bind(el, { api }) {
       api.internal.syncPlatform()
-      return api.internal.bindDataShortcuts(el)
+      const unbindShortcuts = api.internal.bindDataShortcuts(el)
+      const untrack = trackInlineModality(el)
+      return () => {
+        unbindShortcuts()
+        untrack()
+      }
     },
   }),
 

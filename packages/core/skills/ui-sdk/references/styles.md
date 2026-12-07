@@ -62,5 +62,5 @@ Reset these when a design needs other sizes:
 
 - Text needs 4.5:1 against what's behind it, and 3:1 when it's large (WCAG 1.4.3). That includes placeholders, `::before` and `::after` text, and text over gradients or images.
 - Control edges, focus indicators and state fills need 3:1 (WCAG 1.4.11).
-- When you set tokens, check these pairs: `--ui-foreground` on `--ui-background`; `--ui-muted-foreground` on `--ui-background` and on `--ui-muted`; `--ui-primary-foreground` on `--ui-primary`; `--ui-input`, `--ui-ring` and `--ui-ring-border` on `--ui-background`.
+- When you set tokens, check these pairs: `--ui-foreground` on `--ui-background`; `--ui-muted-foreground` on `--ui-background` and on `--ui-muted`; `--ui-primary-foreground` on `--ui-primary`; `--ui-input`, `--ui-ring` and `--ui-ring-border` on `--ui-background`; `--ui-ring` on `--ui-muted`, where it outlines a highlighted item.
 - jsdom can't measure color. Check contrast in a real browser, as [testing.md](testing.md#contrast) says.

@@ -249,7 +249,7 @@ Render a command as an anchor when it should navigate. Enter follows the highlig
 
 Each part has a `data-slot`, such as `command-item`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
 
-Use `data-highlighted` for the active command and `data-pending` for an action in progress. Give the list a height limit and `overflow-y: auto` for long lists; keyboard navigation scrolls the highlighted command into view. When mixing commands with and without icons, `data-has-icons` on the list and `data-has-icon` on each item let you reserve matching space with logical padding.
+Use `data-highlighted` for the active command and `data-pending` for an action in progress. `data-modality="keyboard"` on the root tells a keyboard highlight from a pointer one. Give the list a height limit and `overflow-y: auto` for long lists; keyboard navigation scrolls the highlighted command into view. When mixing commands with and without icons, `data-has-icons` on the list and `data-has-icon` on each item let you reserve matching space with logical padding.
 
 ## Data Attributes
 

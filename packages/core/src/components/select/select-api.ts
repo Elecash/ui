@@ -1,7 +1,6 @@
 // Select's state and API: opening and closing, choosing items, the value and
 // its labels, and what the form asks of it.
 import { type AsyncOptionsStatus } from "../../foundation/lists/async-options"
-import { modalityOf, trackModality } from "../../foundation/kernel/modality"
 import {
   deriveOpen,
   openerOf,
@@ -135,8 +134,6 @@ function selectApiBody(
   )
   let pendingFocus: InitialHighlight = "selected"
   let alignOffset: number | undefined
-  // How the list last opened, for data-modality.
-  let openedBy: PopupOpener = "imperative"
 
   const triggerElement = () => element("trigger")
   const focusTrigger = (options?: FocusOptions) =>
@@ -222,13 +219,6 @@ function selectApiBody(
         if (store.get().presentation === "sheet") {
           queueMicrotask(revealSelected)
         }
-        const el = element("content")
-        if (el) {
-          // With `virtualFocus`, the list's keys reach the trigger.
-          return trackModality(el, modalityOf(openedBy), () =>
-            store.get().virtualFocus ? [triggerElement()] : []
-          )
-        }
       },
       open(request, open) {
         const { event, by } = request
@@ -241,8 +231,7 @@ function selectApiBody(
         // aria-activedescendant, as a key would, rather than the popup a tap focuses.
         const intoList = opensIntoList(event)
         store.set({ focusInList: intoList })
-        openedBy = intoList ? "keyboard" : (by ?? openerOf(event))
-        open(openedBy)
+        open(intoList ? "keyboard" : (by ?? openerOf(event)))
       },
     }),
   })

@@ -19,6 +19,7 @@ import {
   selectPreset,
   triggerMenuPreset,
 } from "../src/foundation/popups/popup-presets"
+import { popupModality } from "../src/foundation/popups/popup-modality"
 import { popupSlots } from "../src/foundation/popups/popup-slots"
 import { dialog } from "../src/components/dialog/dialog"
 import { mount } from "../src/testing"
@@ -149,6 +150,37 @@ describe.each([
     expect(await resetOnOpen(preset, slot)).not.toContain(
       `[data-slot="${slot}-content"]`
     )
+  })
+})
+
+describe("modality", () => {
+  test("is written only with the preset's `modality`", async () => {
+    const view = open(popoverPreset)
+    await settle()
+    expect(view.part("content")!.hasAttribute("data-modality")).toBe(false)
+  })
+
+  test("follows keys on the trigger that took the popup over", async () => {
+    const view = mount(
+      popupOn({ ...popoverPreset, modality: popupModality }),
+      {},
+      `<div><trigger>A</trigger><trigger>B</trigger><content><button>Save</button></content></div>`
+    )
+    mounts.push(view)
+    const [first, second] = view.root.querySelectorAll<HTMLElement>(
+      '[data-slot="own-trigger"]'
+    )
+    await view.click(first!)
+    await settle()
+    const content = view.part("content")!
+    expect(content.getAttribute("data-modality")).toBe("pointer")
+    await view.click(second!)
+    await settle()
+    expect(view.state.open).toBe(true)
+    second!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "F2", bubbles: true })
+    )
+    expect(content.getAttribute("data-modality")).toBe("keyboard")
   })
 })
 

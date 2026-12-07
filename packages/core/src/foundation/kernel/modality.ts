@@ -244,23 +244,21 @@ function moveFocus(el: HTMLElement) {
   }
 }
 
-// The modality a popup starts in, from how it opened. Anything but a pointer,
-// like a key or a screen reader's virtual click, counts as the keyboard.
+// The modality a popup starts in, from how it opened or an input source.
+// Anything but a pointer, like a key or a screen reader's virtual click,
+// counts as the keyboard.
 const modalityOf = (opener: string) =>
-  opener === "pointer" || opener === "touch"
+  /^(pointer|touch|hover|mouse|pen)$/.test(opener)
     ? ("pointer" as const)
     : ("keyboard" as const)
 
-// Writes data-modality, "keyboard" or "pointer", on a popup for how the user
-// works in it now, so highlighted items can be styled by it. Virtual focus
-// never matches :focus-visible, so this is the hook. It starts from how the
-// popup opened, then follows key presses on the popup or `keys` (like a
-// combobox input that keeps focus), and pointer presses or moves of more than
-// 2px on the popup. Returns a cleanup.
+// Virtual focus never matches :focus-visible, so data-modality is the hook.
+// `keys`, like a combobox's input, is read at each press, so a trigger that
+// took the popup over counts. A move counts past 2px.
 function trackModality(
   el: HTMLElement,
   initial: "keyboard" | "pointer",
-  keys: () => (HTMLElement | undefined)[] = () => []
+  keys?: () => (HTMLElement | undefined)[]
 ) {
   let current = initial
   let last: { x: number; y: number } | undefined
@@ -271,17 +269,25 @@ function trackModality(
     }
   }
   write(initial)
-  const onKey = (event: KeyboardEvent) => {
-    if (
-      event.metaKey ||
-      event.ctrlKey ||
-      /^(Meta|Control|Alt|Shift)$/.test(event.key)
-    ) {
+  const onKey = (event: Event) => {
+    const { metaKey, ctrlKey, key } = event as KeyboardEvent
+    if (metaKey || ctrlKey || /^(Meta|Control|Alt|Shift)$/.test(key)) {
       return
     }
-    write("keyboard")
+    const path = event.composedPath()
+    if (
+      path.includes(el) ||
+      keys?.().some((own) => own && path.includes(own))
+    ) {
+      write("keyboard")
+    }
   }
-  const onDown = () => write("pointer")
+  // A screen reader's press stays keyboard use, as it started.
+  const onDown = (event: PointerEvent) => {
+    if (sourceOf(event) !== "virtual") {
+      write("pointer")
+    }
+  }
   const onMove = (event: PointerEvent) => {
     const point = { x: event.clientX, y: event.clientY }
     const moved = last && Math.hypot(point.x - last.x, point.y - last.y) > 2
@@ -290,22 +296,54 @@ function trackModality(
       write("pointer")
     }
   }
-  const targets = [
-    el,
-    ...keys().filter((target): target is HTMLElement => !!target),
-  ]
-  for (const target of targets) {
-    target.addEventListener("keydown", onKey, true)
-  }
+  // A document listener sees a closed shadow root only as its host, so the
+  // root the popup is in listens too.
+  const roots = keys
+    ? new Set<Node>([el.getRootNode(), el.ownerDocument])
+    : [el]
+  roots.forEach((root) => root.addEventListener("keydown", onKey, true))
   el.addEventListener("pointerdown", onDown, true)
   el.addEventListener("pointermove", onMove, true)
   return () => {
-    for (const target of targets) {
-      target.removeEventListener("keydown", onKey, true)
-    }
+    roots.forEach((root) => root.removeEventListener("keydown", onKey, true))
     el.removeEventListener("pointerdown", onDown, true)
     el.removeEventListener("pointermove", onMove, true)
     el.removeAttribute("data-modality")
+  }
+}
+
+// For a list that stays in the page, like Command's: only while focus is in
+// it, starting from how the user works when focus comes in, like a Tab.
+function trackInlineModality(el: HTMLElement) {
+  install()
+  let stop: (() => void) | undefined
+  const end = () => {
+    stop?.()
+    stop = undefined
+  }
+  const start = () => {
+    end()
+    stop = trackModality(el, modalityOf(currentSource()))
+  }
+  const onFocusIn = (event: FocusEvent) => {
+    if (!el.contains(event.relatedTarget as Node | null)) {
+      start()
+    }
+  }
+  const onFocusOut = (event: FocusEvent) => {
+    if (!el.contains(event.relatedTarget as Node | null)) {
+      end()
+    }
+  }
+  if (el.contains((el.getRootNode() as Document | ShadowRoot).activeElement)) {
+    start()
+  }
+  el.addEventListener("focusin", onFocusIn)
+  el.addEventListener("focusout", onFocusOut)
+  return () => {
+    el.removeEventListener("focusin", onFocusIn)
+    el.removeEventListener("focusout", onFocusOut)
+    end()
   }
 }
 
@@ -316,6 +354,7 @@ export {
   moveFocus,
   restoreFocus,
   sourceOf,
+  trackInlineModality,
   trackInput,
   trackModality,
 }

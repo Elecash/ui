@@ -25,6 +25,7 @@ import type {
 import type { ListboxApi, ListboxStore } from "./listbox-root-api"
 import { idPart } from "../../foundation/kernel/attrs"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
+import { trackInlineModality } from "../../foundation/kernel/modality"
 import { selects } from "../../foundation/kernel/selects"
 import { live } from "../../foundation/kernel/live"
 import { holdFocus } from "../../foundation/focus/press-keeps-focus"
@@ -148,7 +149,8 @@ const listboxSlots = (slot: SlotFactory<ListboxStore, ListboxApi>) => ({
     },
     bind(el, context) {
       const { id } = context
-      const unbind = bindFormRoot(el, context, { focusOnSelfClick: false })
+      const unbindForm = bindFormRoot(el, context, { focusOnSelfClick: false })
+      const untrack = trackInlineModality(el)
       if (dev) {
         warnIfUnnamed(
           el,
@@ -159,7 +161,10 @@ const listboxSlots = (slot: SlotFactory<ListboxStore, ListboxApi>) => ({
           }
         )
       }
-      return unbind
+      return () => {
+        unbindForm()
+        untrack()
+      }
     },
   }),
 

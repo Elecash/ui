@@ -56,6 +56,7 @@ export {
   moveFocus,
   restoreFocus,
   sourceOf,
+  trackInlineModality,
   trackInput,
   trackModality,
 } from "./modality"

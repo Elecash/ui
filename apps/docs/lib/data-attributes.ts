@@ -296,6 +296,7 @@ const components: Record<
     interactive: [
       { file: "motion/presence.ts", slot: "content" },
       { file: "platform/position.ts", slot: "content" },
+      { file: "kernel/modality.ts", slot: "content" },
       { file: "menu/menu-api.ts", slot: "item" },
       { file: "menu/menu-api.ts", slot: "checkbox-item" },
       { file: "menu/menu-api.ts", slot: "radio-item" },
@@ -366,6 +367,10 @@ const components: Record<
         values: ["popover", "sheet"],
       },
       "data-nested": { text: "Present on submenus." },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
+      },
       "data-side": {
         text: "Where the menu ended up, after flipping away from edges.",
         values: ["top", "right", "bottom", "left"],
@@ -716,7 +721,7 @@ const components: Record<
       "item-icon": [{ id: "i", mirror: true }],
     },
     parts: { root: { react: "Command", web: "<ui-command>" } },
-    interactive: [],
+    interactive: [{ file: "kernel/modality.ts", slot: "root" }],
     extra: {
       item: ["data-highlighted", "data-pending", "data-has-icon"],
       "item-text": ["data-matched"],
@@ -746,6 +751,10 @@ const components: Record<
         text: "Present while the Promise the command's `onSelect` or `onAction` returned is running.",
       },
       "data-empty": { text: "Present while no command matches." },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
+      },
       "data-matched": {
         text: "Present on a command's text while the search matched part of it, which is marked.",
       },
@@ -2123,7 +2132,7 @@ const components: Record<
       "group-label": [{ group: "g" }],
       separator: [{}],
     },
-    interactive: [],
+    interactive: [{ file: "kernel/modality.ts", slot: "root" }],
     // Focus decides the highlighted option, and the samples are never focused.
     extra: {
       item: ["data-highlighted", "data-has-icon"],
@@ -2133,6 +2142,10 @@ const components: Record<
       "data-orientation": {
         text: "Which arrow keys move between items.",
         values: ["vertical", "horizontal"],
+      },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
       },
       "data-disabled": {
         text: "Present when the listbox is disabled, by its own prop, a Field or a `<fieldset>`.",
@@ -3024,6 +3037,7 @@ const components: Record<
     interactive: [
       { file: "motion/presence.ts", slot: "content" },
       { file: "platform/position.ts", slot: "content" },
+      { file: "kernel/modality.ts", slot: "content" },
     ],
     extra: {
       input: ["data-open", "data-trigger"],
@@ -3054,6 +3068,10 @@ const components: Record<
       },
       "data-empty": { text: "Present while no item matches." },
       "data-loading": { text: "Present while items load." },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
+      },
       "data-side": {
         text: "Where the list ended up, after flipping away from edges.",
         values: ["top", "right", "bottom", "left"],

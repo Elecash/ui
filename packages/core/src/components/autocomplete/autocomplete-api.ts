@@ -13,12 +13,8 @@ import {
   type HighlightCause,
   type SearchFilter,
 } from "../../foundation/lists/autocomplete-core"
-import {
-  modalityOf,
-  restoreFocus,
-  trackModality,
-} from "../../foundation/kernel/modality"
-import { deriveOpen, type PopupOpener } from "../../foundation/popups/popup"
+import { restoreFocus } from "../../foundation/kernel/modality"
+import { deriveOpen } from "../../foundation/popups/popup"
 import {
   createPopup,
   popupState,
@@ -137,7 +133,6 @@ function autocompleteApiBody(
   // The text this autocomplete asked for last. Any other that arrives, like
   // from a controlled prop, also becomes what filters.
   let requested = store.get().value
-  let openedBy: PopupOpener = "imperative"
   // The highlight to place once the list has mounted, after an arrow key opened it.
   let pendingHighlight: "first" | "last" | null = null
 
@@ -226,19 +221,13 @@ function autocompleteApiBody(
         pendingHighlight = null
         store.set({ highlighted: null, focusInList: false })
       },
-      onShow() {
-        const el = element("content")
-        if (el) {
-          return trackModality(el, modalityOf(openedBy), () => [inputElement()])
-        }
-      },
       open({ event, by }, open) {
         if (!editable()) {
           return
         }
         // A touch open never focuses the popup, so the on-screen keyboard stays,
         // unless it opens a sheet, which takes focus so the keyboard stays closed.
-        openedBy =
+        const openedBy =
           by === "touch" && presentation.resolve() !== "sheet"
             ? "pointer"
             : (by ?? "imperative")

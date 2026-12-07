@@ -202,7 +202,7 @@ Every part takes `render`. Render `TriggerMenuInput` as an `<input>`, as the inp
 
 ## Styling
 
-Style the field, the popup and its items. The content shows `data-trigger`, so each trigger's list can look different, like commands in a monospace font. Items show `data-highlighted` and `data-disabled`, and `data-has-icon` when they hold a `TriggerMenuItemIcon`; the list shows `data-has-icons` while any item has one. Fade a loading list with `aria-busy`, and style the hint as ghost text: it's positioned at the caret for you.
+Style the field, the popup and its items. The content shows `data-trigger`, so each trigger's list can look different, like commands in a monospace font. Items show `data-highlighted` and `data-disabled`, and `data-has-icon` when they hold a `TriggerMenuItemIcon`; the list shows `data-has-icons` while any item has one. `data-modality="keyboard"` on the content tells a keyboard highlight from a pointer one. Fade a loading list with `aria-busy`, and style the hint as ghost text: it's positioned at the caret for you.
 
 Each part has a `data-slot`, such as `trigger-menu-item`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
 
