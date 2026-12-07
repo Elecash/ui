@@ -142,3 +142,15 @@ test("a scroll while a finger is down counts as the finger's, with no touchmove"
   reportVisibility([{ isIntersecting: false }])
   expect(seen.dismissed).toBe(1)
 })
+
+test("a wheel's scroll that ends while the wheel still turns, as in Safari, rests once the wheel stops", () => {
+  vi.useFakeTimers()
+  const { host, seen } = setup()
+  host.dispatchEvent(new WheelEvent("wheel"))
+  host.scrollTop = 1
+  host.dispatchEvent(new Event("scroll"))
+  host.dispatchEvent(new Event("scrollend"))
+  expect(seen.dismissed).toBe(0)
+  vi.advanceTimersByTime(120)
+  expect(seen.dismissed).toBe(1)
+})

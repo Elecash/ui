@@ -40,3 +40,4 @@ export {
 } from "./snap-points"
 export { settleTime, solveSpring, springLinearEasing } from "./spring"
 export { createVelocityTracker } from "./velocity"
+export { createWheelRest } from "./wheel-rest"

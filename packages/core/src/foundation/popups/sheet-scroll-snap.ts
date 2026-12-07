@@ -25,6 +25,7 @@ import {
   type SheetState,
 } from "../motion/machine"
 import { nearestIndex } from "../motion/projection"
+import { createWheelRest } from "../motion/wheel-rest"
 import { settleTime, solveSpring, springLinearEasing } from "../motion/spring"
 import { on } from "../kernel/events"
 import { isIOS } from "../platform/env"
@@ -70,6 +71,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
   // flick whose first scroll event comes after the finger lifts.
   let gesture = false
   let gestureTimer = 0
+  const wheelRest = createWheelRest(restTimeout)
   // The browser's scroll ended before the page heard the finger lift.
   let restMissed = false
   let dragging = false
@@ -129,7 +131,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     on(host, "touchend", onTouchEnd, { passive: true }),
     on(host, "touchcancel", onTouchEnd, { passive: true }),
     on(host, "touchmove", onGesture, { passive: true }),
-    on(host, "wheel", onGesture, { passive: true }),
+    on(host, "wheel", onWheel, { passive: true }),
   ]
   // Only iOS draws the page under its toolbar, so elsewhere the sheet closes
   // at the screen's edge. A sheet touching the edge still counts as intersecting.
@@ -206,13 +208,18 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
       frame ||= view.requestAnimationFrame(followScroll)
     }
     view.clearTimeout(restTimer)
-    if (!supportsScrollEnd && !touching) {
+    if ((!supportsScrollEnd || wheelRest.held()) && !touching) {
       restTimer = view.setTimeout(onRest, restTimeout)
     }
   }
 
   // A gesture that scrolled only a list inside the sheet stops counting once it
   // ends, so a later scroll from code isn't taken for it.
+  function onWheel() {
+    wheelRest.wheel()
+    onGesture()
+  }
+
   function onGesture() {
     gesture = true
     view.clearTimeout(gestureTimer)
@@ -267,6 +274,11 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
       return
     }
     if (flip || closing) {
+      return
+    }
+    if (wheelRest.holds()) {
+      view.clearTimeout(restTimer)
+      restTimer = view.setTimeout(onRest, restTimeout)
       return
     }
     const config = options.config()

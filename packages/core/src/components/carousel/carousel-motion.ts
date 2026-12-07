@@ -20,6 +20,7 @@ import type { SheetPhysics } from "../../foundation/motion/physics"
 import { projectDistance } from "../../foundation/motion/projection"
 import { settleTime, solveSpring } from "../../foundation/motion/spring"
 import { createVelocityTracker } from "../../foundation/motion/velocity"
+import { createWheelRest } from "../../foundation/motion/wheel-rest"
 import { clamp } from "../../foundation/number/steps"
 import { nearestPage } from "./carousel-layout"
 import { on } from "../../foundation/kernel/events"
@@ -88,6 +89,9 @@ function createCarouselMotion(options: CarouselMotionOptions) {
   let userScrolled = false
   let restMissed = false
   let restTimer = 0
+  const wheelRest = createWheelRest(restTimeout)
+  // A wheel at an edge the viewport can't scroll past sends no `scroll` and no `scrollend`.
+  let wheelScrolled = false
   let pointerId: number | null = null
   let dragging = false
   let mouseDragged = false
@@ -106,6 +110,7 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     on(viewport, "touchstart", onTouchStart, { passive: true }),
     on(viewport, "touchend", onTouchEnd, { passive: true }),
     on(viewport, "touchcancel", onTouchEnd, { passive: true }),
+    on(viewport, "wheel", onWheel, { passive: true }),
     on(viewport, "pointerdown", onPointerDown),
     // A dragged image or link would start the browser's drag and drop instead.
     on(viewport, "dragstart", (event) => {
@@ -301,9 +306,10 @@ function createCarouselMotion(options: CarouselMotionOptions) {
       return
     }
     userScrolled = true
+    wheelScrolled = true
     lastScrollEvent = event
     options.onScroll()
-    if (supportsScrollEnd) {
+    if (supportsScrollEnd && !wheelRest.held()) {
       return
     }
     view.clearTimeout(restTimer)
@@ -317,6 +323,11 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     // The browser's scroll can end before the page hears the finger lift.
     if (touching) {
       restMissed = true
+      return
+    }
+    if (wheelRest.holds()) {
+      view.clearTimeout(restTimer)
+      restTimer = view.setTimeout(() => onRest(event), restTimeout)
       return
     }
     userScrolled = false
@@ -343,6 +354,33 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     touching = false
     if (restMissed) {
       restMissed = false
+      onRest()
+    }
+  }
+
+  // A wheel along the axis catches a spring like a finger does.
+  function onWheel(event: WheelEvent) {
+    // Off macOS, Chromium sends a Shift+wheel's sideways scroll as `deltaY`.
+    const shifted = event.shiftKey && !event.deltaX
+    const sideways = shifted ? event.deltaY : event.deltaX
+    const down = shifted ? 0 : event.deltaY
+    if (!(options.axis().vertical ? down : sideways)) {
+      return
+    }
+    wheelRest.wheel()
+    wheelScrolled = false
+    if (spring) {
+      stopSpring()
+      restHere()
+      userScrolled = true
+    }
+    view.clearTimeout(restTimer)
+    restTimer = view.setTimeout(onWheelQuiet, restTimeout)
+  }
+
+  // Where `scrollend` comes, a wheel's scroll rests at it, unless the wheel held it back.
+  function onWheelQuiet() {
+    if (!supportsScrollEnd || wheelRest.held() || !wheelScrolled) {
       onRest()
     }
   }

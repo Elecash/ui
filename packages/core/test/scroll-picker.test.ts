@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import {
   bindScrollPicker,
   nearestEnabled,
@@ -8,6 +8,7 @@ import {
 
 afterEach(() => {
   document.body.innerHTML = ""
+  vi.useRealTimers()
 })
 
 describe("pickerPosition", () => {
@@ -160,6 +161,26 @@ describe("bindScrollPicker", () => {
     options[0].setAttribute("aria-selected", "true")
     await Promise.resolve()
     expect(document.activeElement).toBe(options[0])
+    unbind()
+  })
+
+  test("a scrollend while a wheel still turns it, as in Safari, settles once the wheel stops", () => {
+    vi.useFakeTimers()
+    const list = render()
+    Object.defineProperty(list, "onscrollend", { value: null })
+    layOut(list)
+    const selected: number[] = []
+    const unbind = bindScrollPicker(list, {
+      onSelect: (index) => selected.push(index),
+    })
+    list.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 }))
+    list.scrollTop = 60
+    list.dispatchEvent(new Event("scroll"))
+    list.dispatchEvent(new Event("scrollend"))
+    expect(list.scrollTop).toBe(60)
+    vi.advanceTimersByTime(120)
+    expect(list.scrollTop).toBe(72)
+    expect(selected.at(-1)).toBe(2)
     unbind()
   })
 
