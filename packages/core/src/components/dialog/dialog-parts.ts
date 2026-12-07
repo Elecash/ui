@@ -49,6 +49,7 @@ import {
   onProps,
   propsAsleep,
 } from "../../foundation/kernel/part"
+import { bindButtonElement } from "../../foundation/platform/button"
 
 type TriggerProps = Omit<DialogTriggerProps, "controller">
 type ContentProps = DialogContentProps
@@ -108,6 +109,7 @@ function dialogSlots(
         }
         styleReset.prepareClient(name, "content")
         trackInput()
+        bindButtonElement(el)
         const unbind = bindTrigger(store, key, (leaving) =>
           nextAsleep(part, "trigger", leaving)
         )

@@ -59,6 +59,7 @@ import {
   type DatePickerApi,
   type State,
 } from "./date-picker-api"
+import { bindButtonElement } from "../../foundation/platform/button"
 
 const indexOf = (props: DatePickerInputProps) => (props.end ? 1 : 0)
 
@@ -281,6 +282,7 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
     on: {
       keydown: (event, { api }) => api.internal.popup.triggerKeydown(event),
     },
+    bind: (el) => bindButtonElement(el),
     press({ api, store }, event) {
       if (isDisabled(store.get())) {
         return

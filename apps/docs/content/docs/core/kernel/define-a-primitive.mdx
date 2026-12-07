@@ -161,7 +161,7 @@ Leave `present` out for parts that are always there. Framework adapters remove a
 
 ## Events
 
-Use `press` for button activation. For other DOM events, use `on`. Here's a search field that clears on Escape:
+Use `press` for button activation. A part with the `button` role, or with no role and a `press` on an element with `role="button"`, that renders as something else, like a `<div>` or an SVG `<g>`, presses on Enter and Space too, as a native button does. For other DOM events, use `on`. Here's a search field that clears on Escape:
 
 ```ts
 input: slot({

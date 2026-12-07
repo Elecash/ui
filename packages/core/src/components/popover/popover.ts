@@ -59,6 +59,7 @@ import {
   onProps,
 } from "../../foundation/kernel/part"
 import type { DismissOptions } from "../../foundation/popups/dismissal"
+import { bindButtonElement } from "../../foundation/platform/button"
 
 /**
  * Why a popover opened or closed.
@@ -450,6 +451,7 @@ const popoverPrimitive = /* @__PURE__ */ definePrimitive({
           styleReset.prepareClient("popover", "content")
           preparePosition()
           trackInput()
+          bindButtonElement(el)
           const unbind = bindTrigger(store, key, (leaving) =>
             nextAsleep(part, "trigger", leaving)
           )

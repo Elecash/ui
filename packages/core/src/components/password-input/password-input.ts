@@ -1,8 +1,6 @@
 import {
   buttonElement,
   buttonElementAttrs,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   type ButtonElement,
 } from "../../foundation/platform/button"
@@ -489,8 +487,6 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
             event.preventDefault()
           }
         },
-        keydown: (event, { el }) => buttonKeydown(event, el!),
-        keyup: (event, { el }) => buttonKeyup(event, el!),
       },
       press: ({ api }, event) => api.internal.togglePress(event),
       bind: (el, { store }) => {

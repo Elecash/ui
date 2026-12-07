@@ -3,8 +3,6 @@ import { flagWhileBound } from "../../foundation/kernel/bound-keys"
 import {
   buttonElement,
   buttonElementAttrs,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   type ButtonElement,
 } from "../../foundation/platform/button"
@@ -539,10 +537,6 @@ const toolbarPrimitive = /* @__PURE__ */ definePrimitive({
           }),
           ...item.data,
         }
-      },
-      on: {
-        keydown: (event, { el }) => buttonKeydown(event, el!),
-        keyup: (event, { el }) => buttonKeyup(event, el!),
       },
       bind(el, part) {
         part.api.internal.setElement(part.key, el)

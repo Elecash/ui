@@ -7,8 +7,6 @@ import {
 import {
   buttonElement,
   buttonElementAttrs,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   type ButtonElement,
 } from "../../foundation/platform/button"
@@ -198,10 +196,6 @@ const buttonPrimitive = /* @__PURE__ */ definePrimitive({
         "data-pending": state.pending ? "" : undefined,
       }),
       press: ({ api }, event) => api.internal.press(event),
-      on: {
-        keydown: (event, { el }) => buttonKeydown(event, el!),
-        keyup: (event, { el }) => buttonKeyup(event, el!),
-      },
       bind(el, { store }) {
         store.set({ element: buttonElement(el) })
         return watchFormDisabled(el, store)

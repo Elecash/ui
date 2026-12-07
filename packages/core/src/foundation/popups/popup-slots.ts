@@ -9,6 +9,7 @@ import { openAttrs } from "../kernel/attrs"
 import { onProps } from "../kernel/part"
 import type { Part, SlotFactory } from "../kernel/primitive-types"
 import type { Store } from "../kernel/store"
+import { bindButtonElement } from "../platform/button"
 import type { PortalProps, PositionProps } from "../platform/position"
 import {
   type Modal,
@@ -131,19 +132,10 @@ type PopupPartState = {
 type PopupInternal = ReturnType<typeof createPopup>["internal"]
 type PopupApi = { isOpen: () => boolean; internal: PopupInternal }
 
-// Keys on a trigger: Enter and Space on one that isn't a button, and Tab into
-// an open popup, unless the feature that opens it handles them.
-function triggerKeydown(
-  internal: PopupInternal,
-  event: KeyboardEvent,
-  el: HTMLElement,
-  key: string,
-  props: PopupTriggerProps
-) {
-  if (
-    internal.press?.keydown(event, el, key, props) ||
-    internal.focus?.keydown(event)
-  ) {
+// Keys on a trigger, like Tab into an open popup, unless the feature that
+// opens it handles them. Enter and Space press it as they press any button.
+function triggerKeydown(internal: PopupInternal, event: KeyboardEvent) {
+  if (internal.focus?.keydown(event)) {
     return
   }
   internal.popup.triggerKeydown(event)
@@ -268,14 +260,16 @@ function popupTrigger<State extends PopupState, Api extends PopupApi>(
       focusin: (event, { api, key, props }) =>
         !props.disabled && api.internal.focus?.enter(key, props.payload, event),
       focusout: (event, { api }) => api.internal.focus?.leave(event),
-      keydown: (event, { api, el, key, props }) =>
-        el && triggerKeydown(api.internal, event, el, key, props),
+      keydown: (event, { api }) => triggerKeydown(api.internal, event),
     },
     press: ({ api, key, props }, event) =>
       api.internal.press?.press(key, props, event),
     bind(el, { api, key, id, store }) {
       if (dev) {
         checkName(el, "The trigger", { component: api.internal.label, id })
+      }
+      if (api.internal.press) {
+        bindButtonElement(el)
       }
       const unbind = bindTrigger(store, key, api.internal.nextTrigger)
       // A framework keeps the server's attributes where hydration differs, like

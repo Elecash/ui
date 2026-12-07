@@ -1,11 +1,9 @@
 import {
   bindPanel,
-  bindTriggerElement,
   createPendingReason,
   focusPressedTrigger,
   hiddenAttrs,
   openAttrs,
-  triggerKeydown,
 } from "../../foundation/disclosure/disclosure"
 import { isDisabled, watchFormDisabled } from "../../foundation/forms/form"
 import { stateAndRenders } from "../../foundation/motion/panel"
@@ -25,6 +23,7 @@ import { direct } from "../../foundation/kernel/live"
 import { trackInput } from "../../foundation/kernel/modality"
 import { awake } from "../../foundation/kernel/part"
 import { createChange } from "../../foundation/kernel/input-source"
+import { bindButtonElement } from "../../foundation/platform/button"
 
 /**
  * Why a collapsible opened or closed: its trigger was pressed, find in page
@@ -291,10 +290,9 @@ const collapsiblePrimitive = /* @__PURE__ */ definePrimitive({
         focusPressedTrigger(el)
         api.toggle({ reason: "trigger-press", event })
       },
-      on: { keydown: (event, { el }) => triggerKeydown(event, el) },
       asleep(el) {
         trackInput()
-        return bindTriggerElement(el)
+        return bindButtonElement(el, { links: true })
       },
       bind(_el, { store }) {
         settleFlag(store, "panel")

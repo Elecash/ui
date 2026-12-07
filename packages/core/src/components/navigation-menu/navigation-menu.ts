@@ -1,4 +1,3 @@
-import { triggerKeydown } from "../../foundation/disclosure/disclosure"
 import {
   ownsEvent,
   registerPopupElement,
@@ -36,6 +35,7 @@ import type {
   WithGeneric,
 } from "../../foundation/kernel/primitive-types"
 import { orientationOf } from "../../foundation/focus/collection"
+import { bindButtonElement } from "../../foundation/platform/button"
 
 /**
  * Why the open item changed.
@@ -448,8 +448,7 @@ const navigationMenuPrimitive = /* @__PURE__ */ definePrimitive({
           api.internal.hoverMove(event, key, props.disabled),
         pointerleave: (event, { api, key }) =>
           api.internal.leaveTrigger(event, key),
-        keydown(event, { api, el, key, store }) {
-          triggerKeydown(event, el)
+        keydown(event, { api, key, store }) {
           // Tab from the open trigger moves into its panel, wherever it renders.
           if (store.get().value === key) {
             api.internal.surface().triggerKeydown(event)
@@ -461,7 +460,10 @@ const navigationMenuPrimitive = /* @__PURE__ */ definePrimitive({
           context.api.internal.triggerPress(context.key, context.el, event)
         }
       },
-      bind: (el, { api, key }) => api.internal.ensureSurface(key),
+      bind: (el, { api, key }) => {
+        bindButtonElement(el)
+        return api.internal.ensureSurface(key)
+      },
     }),
 
     content: slot<ContentProps, NavigationMenuContentState>({

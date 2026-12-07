@@ -118,23 +118,6 @@ function pressOpening(core: PopupCore) {
 
   return {
     press,
-    // Elements other than buttons need Enter and Space wired up. Says whether it took the key.
-    keydown(
-      event: KeyboardEvent,
-      el: HTMLElement,
-      key: string,
-      props: PopupTriggerProps
-    ) {
-      if (
-        el.tagName === "BUTTON" ||
-        (event.key !== "Enter" && event.key !== " ")
-      ) {
-        return false
-      }
-      event.preventDefault()
-      press(key, props, event)
-      return true
-    },
     // A press on another trigger takes the popup over instead of closing and
     // reopening it. Focus moving there still leaves it.
     contains: (target: Node, event?: Event) =>

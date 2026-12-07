@@ -1,8 +1,7 @@
 // What Button and Toggle share: a part that acts like a button whatever it's
 // rendered as. A native button keeps its own behavior, a link stays a link,
 // and anything else becomes a button.
-import { withSource } from "../kernel/details"
-import { trusted } from "../kernel/trusted"
+import { isField } from "../kernel/button-keys"
 
 /** What a button-like part is rendered as, `unknown` until it binds. */
 type ButtonElement = "button" | "link" | "other" | "unknown"
@@ -25,6 +24,27 @@ function buttonRole<State>(
     role: (state: State, context: { key: string }) =>
       elementOf(state, context) === "other" ? ("button" as const) : undefined,
     roles: ["button"] as const,
+  }
+}
+
+// A trigger rendered as something other than a native button or field, like a
+// `<div>`, becomes a button with a tab stop, so the kernel presses it on Enter
+// and Space. A link stays a link unless `links`, like a disclosure's, which toggles.
+function bindButtonElement(el: HTMLElement, { links = false } = {}) {
+  const element = buttonElement(el)
+  if (element === "button" || isField(el) || (element === "link" && !links)) {
+    return
+  }
+  if (!el.hasAttribute("role")) {
+    el.setAttribute("role", "button")
+  }
+  // Browsers report 0 for every `<a>`, but one without an href can't take focus.
+  if (
+    element === "other" &&
+    !el.hasAttribute("tabindex") &&
+    (el.tabIndex < 0 || el.localName === "a")
+  ) {
+    el.setAttribute("tabindex", "0")
   }
 }
 
@@ -63,51 +83,6 @@ function buttonElementAttrs(
   }
 }
 
-// The click a key makes reports the person's key, as a native button's own
-// click does, since a script's click reports itself as programmatic. A key an
-// agent sends isn't a person's, so its click keeps the agent's source.
-function keyClick(event: KeyboardEvent, el: HTMLElement) {
-  // An SVG element has no `click()`, so it gets the click a script would dispatch.
-  const click = () =>
-    typeof el.click === "function"
-      ? el.click()
-      : el.dispatchEvent(
-          new MouseEvent("click", { bubbles: true, cancelable: true })
-        )
-  if (trusted(event)) {
-    withSource("keyboard", click)
-  } else {
-    click()
-  }
-}
-
-// Enter activates on keydown and Space on keyup, like a native button, for
-// parts rendered as something that isn't a button or a link. Space never
-// scrolls the page. Buttons and links activate themselves.
-function buttonKeydown(event: KeyboardEvent, el: HTMLElement) {
-  if (event.target !== el || buttonElement(el) !== "other") {
-    return
-  }
-  if (event.key === "Enter") {
-    event.preventDefault()
-    if (!event.repeat) {
-      keyClick(event, el)
-    }
-  } else if (event.key === " ") {
-    event.preventDefault()
-  }
-}
-
-function buttonKeyup(event: KeyboardEvent, el: HTMLElement) {
-  if (
-    event.target === el &&
-    event.key === " " &&
-    buttonElement(el) === "other"
-  ) {
-    keyClick(event, el)
-  }
-}
-
 // A press a link leaves to the browser: a new tab or window, or a download.
 function opensElsewhere(event: Event | undefined, el: HTMLElement | undefined) {
   if (
@@ -131,11 +106,10 @@ function opensElsewhere(event: Event | undefined, el: HTMLElement | undefined) {
 }
 
 export {
+  bindButtonElement,
   buttonElement,
   buttonElementAttrs,
   type ButtonElement,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   opensElsewhere,
 }

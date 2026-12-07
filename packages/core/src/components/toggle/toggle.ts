@@ -1,8 +1,6 @@
 import {
   buttonElement,
   buttonElementAttrs,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   type ButtonElement,
 } from "../../foundation/platform/button"
@@ -331,7 +329,6 @@ function toggleApiBody(
         }
       },
       keydown(event: KeyboardEvent, el: HTMLElement) {
-        buttonKeydown(event, el)
         scope()?.keydown(event, el)
       },
     },
@@ -427,7 +424,6 @@ const togglePrimitive = /* @__PURE__ */ definePrimitive({
       },
       on: {
         keydown: (event, { api, el }) => api.internal.keydown(event, el!),
-        keyup: (event, { el }) => buttonKeyup(event, el!),
       },
       bind(el, { api, store }) {
         store.set({ element: buttonElement(el) })

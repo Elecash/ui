@@ -242,12 +242,8 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
         if (props.disabled) {
           return
         }
-        const native = el!.tagName === "BUTTON"
         const payload = props.payload
-        if (
-          event.key === "ArrowDown" ||
-          (!native && (event.key === "Enter" || event.key === " "))
-        ) {
+        if (event.key === "ArrowDown") {
           event.preventDefault()
           api.show({ focus: "first", event, trigger: key, payload })
         } else if (event.key === "ArrowUp") {

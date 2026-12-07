@@ -3,6 +3,7 @@
 // bind them. They're free functions, so each adapter bundles only the ones it
 // calls.
 import { afterBind } from "./after-bind"
+import { buttonKeydown, buttonKeyup } from "./button-keys"
 import { isButtonType, takesButtonType } from "./button-type"
 import { checkFocus, checkRole, dev, warn } from "#dev"
 import { enforceHidden } from "../platform/style"
@@ -555,7 +556,8 @@ function handlers(part: Part) {
     return kept.handlers
   }
   const { on: events, press: activate } = definition
-  if (!events && typeof activate !== "function") {
+  const button = canBeButton(definition)
+  if (!events && typeof activate !== "function" && !button) {
     kept.handlersFor = definition
     return (kept.handlers = emptyHandlers)
   }
@@ -572,16 +574,72 @@ function handlers(part: Part) {
       handler(event, context(part))
     }
   }
-  if (typeof activate === "function" && !result.click) {
-    result.click = (event) => {
+  if (typeof activate === "function") {
+    result.click ??= (event) => {
       if (!event.defaultPrevented) {
         kept.owner.sleeping?.wake()
         activate(context(part), event)
       }
     }
   }
+  if (button) {
+    pressByKey(kept, result)
+  }
   kept.handlersFor = definition
   return (kept.handlers = result)
+}
+
+// A slot whose role can be a button, or that leaves the role to its element,
+// like a disclosure trigger rendered as a <div>.
+const canBeButton = (definition: {
+  role?: unknown
+  roles?: readonly string[]
+  press?: unknown
+}) =>
+  definition.role === "button" ||
+  !!definition.roles?.includes("button") ||
+  (definition.role === undefined && typeof definition.press === "function")
+
+// A part that says it's a button and renders as something else, like an SVG
+// group, takes a native button's keys, unless its own keydown handled them.
+function pressByKey(
+  part: PartRecord,
+  result: Partial<Record<keyof EventMap, (event: Event) => void>>
+) {
+  const { keydown, keyup } = result
+  // The role the slot declares, not the element's attribute, which a framework
+  // may not have rendered yet. A slot that leaves it, like a disclosure trigger,
+  // is a button only once its element says so.
+  const role = () => {
+    const declared = (definitionOf(part) as AnySlot & RoleFields<any, any, any>)
+      .role
+    return typeof declared === "function"
+      ? declared(part.store.get(), view(part, part.props))
+      : (declared ?? part.el?.getAttribute("role"))
+  }
+  const button = (event: Event) =>
+    event.target === part.el && !ignoredKey(event) && role() === "button"
+  let spaceDown = false
+  result.keydown = (event) => {
+    keydown?.(event)
+    const handled = event.defaultPrevented || !button(event)
+    if ((event as KeyboardEvent).key === " ") {
+      spaceDown = !handled
+    }
+    if (!handled) {
+      buttonKeydown(event as KeyboardEvent, part.el!)
+    }
+  }
+  result.keyup = (event) => {
+    keyup?.(event)
+    if ((event as KeyboardEvent).key !== " " || !spaceDown) {
+      return
+    }
+    spaceDown = false
+    if (!event.defaultPrevented && button(event)) {
+      buttonKeyup(event as KeyboardEvent, part.el!)
+    }
+  }
 }
 
 /**
@@ -778,7 +836,9 @@ function bind(part: Part, el: HTMLElement, host: Host = { by: "core" }) {
 
   if (
     (host.by === "core" || host.attaches !== "all") &&
-    (definition.on || typeof definition.press === "function")
+    (definition.on ||
+      typeof definition.press === "function" ||
+      canBeButton(definition))
   ) {
     const attached =
       host.by === "framework" && host.attaches !== "all"
@@ -794,8 +854,9 @@ function bind(part: Part, el: HTMLElement, host: Host = { by: "core" }) {
       }
       if (
         !needsAttach &&
-        typeof definition.press === "function" &&
-        !attached.has("click")
+        ((typeof definition.press === "function" && !attached.has("click")) ||
+          (canBeButton(definition) &&
+            !(attached.has("keydown") && attached.has("keyup"))))
       ) {
         needsAttach = true
       }
