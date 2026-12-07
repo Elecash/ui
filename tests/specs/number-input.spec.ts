@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { countFormEvents, expect, formEventCounts, test } from "../fixtures"
 import { amount, button, quantity, save, status } from "./number-input.helpers"
 
@@ -374,5 +375,40 @@ test.describe("state and forms", () => {
     await amount(page).fill("2.000,25")
     await quantity(page).focus()
     await expect(amount(page)).toHaveValue(/^2\.000,25\s\$$/)
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a field without step buttons fills its group, and one with them stays a stepper", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <div data-slot="number-input-group" id="bare" style="width: 400px">
+        <input data-slot="number-input-control" aria-label="Year">
+      </div>
+      <div data-slot="number-input-group" id="stepper" style="width: 400px">
+        <button data-slot="number-input-decrement">-</button>
+        <input data-slot="number-input-control" aria-label="Quantity">
+        <button data-slot="number-input-increment">+</button>
+      </div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const width = (id: string) =>
+      page
+        .locator(`#${id} input`)
+        .evaluate((el) => el.getBoundingClientRect().width)
+    expect(await width("bare")).toBeCloseTo(400, 0)
+    expect(await width("stepper")).toBeLessThan(100)
+    await expect(page.locator("#bare input")).toHaveCSS("text-align", "start")
+    await expect(page.locator("#stepper input")).toHaveCSS(
+      "text-align",
+      "center"
+    )
   })
 })

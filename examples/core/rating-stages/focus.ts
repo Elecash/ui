@@ -47,13 +47,15 @@ const rating = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({
-      attrs: () => ({ role: "radiogroup" }),
+      role: "radiogroup",
+      keys: { none: "The group itself never handles keys." },
     }),
     star: slot<{ value: string }>({
+      role: "radio",
+      focus: "roving",
       props: { value: "string" },
       attrs: (state, part) => ({
         type: "button",
-        role: "radio",
         "aria-checked": String(Number(part.key) === state.value),
         tabindex: part.api.roving.tabIndex(state, part),
         "data-filled": Number(part.key) <= state.value ? "" : undefined,

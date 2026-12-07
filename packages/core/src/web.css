@@ -593,6 +593,21 @@
     }
   }
 
+  /* Without step buttons, the field is the whole control, like a year or an amount. */
+  [data-slot="number-input-group"]:not(
+      :has(
+        [data-slot="number-input-decrement"],
+        [data-slot="number-input-increment"]
+      )
+    )
+    [data-slot="number-input-control"] {
+    flex: 1;
+    min-width: 0;
+    margin-inline: 0;
+    border-radius: var(--ui-radius);
+    text-align: start;
+  }
+
   :is(
       [data-slot="input"],
       [data-slot="textarea"],
