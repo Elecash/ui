@@ -1,6 +1,10 @@
 import { Component } from "@angular/core"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/angular/menu"
 import { NumberInput, NumberInputControl } from "@ui-sdk/angular/number-input"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/angular/segmented-control"
 import { Toggle, ToggleGroup } from "@ui-sdk/angular/toggle"
 import {
   createToolbarController,
@@ -16,6 +20,7 @@ import {
   toolbarLocked,
   toolbarOptions,
   toolbarRenderedToggle,
+  toolbarSegmented,
 } from "../../../../../tests/fixtures/toolbar"
 import { mountAngular, state } from "../../angular-mount"
 
@@ -27,6 +32,8 @@ import { mountAngular, state } from "../../angular-mount"
     MenuTrigger,
     NumberInput,
     NumberInputControl,
+    SegmentedControl,
+    SegmentedControlItem,
     Toggle,
     ToggleGroup,
     Toolbar,
@@ -171,6 +178,21 @@ import { mountAngular, state } from "../../angular-mount"
               </button>
             }
           </div>
+          @if (segmented) {
+            <div uiToolbarGroup aria-label="Locked tool" [disabled]="locked()">
+              <div
+                uiSegmentedControl
+                [attr.aria-label]="f.tool.label"
+                [defaultValue]="f.tool.defaultValue"
+              >
+                @for (item of f.tool.items; track item.value) {
+                  <button uiSegmentedControlItem [value]="item.value">
+                    {{ item.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
           <div uiToolbarGroup aria-label="Locked help" [disabled]="locked()">
             <a uiToolbarLink [href]="f.help.href">{{ f.help.label }}</a>
           </div>
@@ -193,6 +215,19 @@ import { mountAngular, state } from "../../angular-mount"
               {{ f.spellcheck.label }}
             </button>
           }
+          @if (segmented) {
+            <div
+              uiSegmentedControl
+              [attr.aria-label]="f.tool.label"
+              [defaultValue]="f.tool.defaultValue"
+            >
+              @for (item of f.tool.items; track item.value) {
+                <button uiSegmentedControlItem [value]="item.value">
+                  {{ item.label }}
+                </button>
+              }
+            </div>
+          }
           <a uiToolbarLink [href]="f.help.href">{{ f.help.label }}</a>
         }
       </div>
@@ -213,6 +248,7 @@ class Fixture {
   } = toolbarOptions()
   readonly lockable = toolbarLocked()
   readonly renderedToggle = toolbarRenderedToggle()
+  readonly segmented = toolbarSegmented()
   readonly locked = state(this.lockable)
   readonly action = state("")
 

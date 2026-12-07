@@ -31,7 +31,7 @@ uiToolbar
 └── uiToolbarInput
 ```
 
-Put buttons, links and fields straight inside the toolbar. `uiToolbarGroup` names a set of related items, and `uiToolbarSeparator` draws a line between sets. Toggles and toggle groups join the toolbar on their own, and menu and select triggers join through `uiToolbarButton`.
+Put buttons, links and fields straight inside the toolbar. `uiToolbarGroup` names a set of related items, and `uiToolbarSeparator` draws a line between sets. Toggles, toggle groups and segmented controls join the toolbar on their own, and menu and select triggers join through `uiToolbarButton`.
 
 ## Usage
 
@@ -66,7 +66,7 @@ Name the toolbar with `aria-label`, and give every icon-only control its own.
 
 ## Toggle Groups
 
-A [Toggle](./toggle) group inside a toolbar joins its navigation instead of adding another tab stop. Arrow keys move focus without pressing anything; Enter or Space presses the focused toggle.
+A [Toggle](./toggle) group inside a toolbar joins its navigation instead of adding another tab stop. Arrow keys move focus without pressing anything; Enter or Space presses the focused toggle. A [Segmented Control](./segmented-control) joins the same way, and Enter or Space checks the focused item.
 
 <ComponentExample
   name="toolbar/toggle-group"
@@ -278,14 +278,14 @@ The toolbar follows the [WAI-ARIA toolbar pattern](https://www.w3.org/WAI/ARIA/a
 
 The toolbar has one tab stop, a roving focus. Tab enters on the first enabled item, then returns to the item focused last. The next Tab leaves the toolbar.
 
-| Key                        | Action                                          |
-| -------------------------- | ----------------------------------------------- |
-| `ArrowRight` / `ArrowLeft` | Move focus in a horizontal toolbar              |
-| `ArrowDown` / `ArrowUp`    | Move focus in a vertical toolbar                |
-| `Home` / `End`             | Focus the first or last item, except in a field |
-| `Enter` / `Space`          | Activate a button or toggle, or open its popup  |
+| Key                        | Action                                                  |
+| -------------------------- | ------------------------------------------------------- |
+| `ArrowRight` / `ArrowLeft` | Move focus in a horizontal toolbar                      |
+| `ArrowDown` / `ArrowUp`    | Move focus in a vertical toolbar                        |
+| `Home` / `End`             | Focus the first or last item, except in a field         |
+| `Enter` / `Space`          | Activate a button, toggle or segment, or open its popup |
 
-Controls keep the keys they use: Down opens a menu, and Up and Down step a number input. Moving focus never presses a toggle. In right-to-left text, Left and Right swap.
+Controls keep the keys they use: Down opens a menu, and Up and Down step a number input. Moving focus never presses a toggle or checks a segmented control item. In right-to-left text, Left and Right swap.
 
 ### Tested Behavior
 

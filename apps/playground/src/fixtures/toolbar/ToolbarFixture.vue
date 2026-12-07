@@ -6,6 +6,8 @@ import {
   MenuTrigger,
   NumberInput,
   NumberInputControl,
+  SegmentedControl,
+  SegmentedControlItem,
   Toggle,
   ToggleGroup,
   Toolbar,
@@ -21,6 +23,7 @@ import {
   toolbarLocked,
   toolbarOptions,
   toolbarRenderedToggle,
+  toolbarSegmented,
 } from "tests/fixtures/toolbar.ts"
 import { ref, type SetupContext } from "vue"
 
@@ -30,6 +33,7 @@ const options = toolbarOptions()
 // For ?locked: disabled groups around Text style, Spellcheck, History and Help until Unlock.
 const lockable = toolbarLocked()
 const renderedToggle = toolbarRenderedToggle()
+const segmented = toolbarSegmented()
 const locked = ref(lockable)
 // Renders its children alone, where a locked fixture has a group.
 const Plain = (_: unknown, { slots }: SetupContext) => slots.default?.()
@@ -154,6 +158,26 @@ const groups = [
         >
           {{ f.spellcheck.label }}
         </Toggle>
+      </component>
+      <component
+        :is="lockable ? ToolbarGroup : Plain"
+        v-if="segmented"
+        v-bind="
+          lockable ? { 'aria-label': 'Locked tool', disabled: locked } : {}
+        "
+      >
+        <SegmentedControl
+          :aria-label="f.tool.label"
+          :default-value="f.tool.defaultValue"
+        >
+          <SegmentedControlItem
+            v-for="item in f.tool.items"
+            :key="item.value"
+            :value="item.value"
+          >
+            {{ item.label }}
+          </SegmentedControlItem>
+        </SegmentedControl>
       </component>
       <component
         :is="lockable ? ToolbarGroup : Plain"

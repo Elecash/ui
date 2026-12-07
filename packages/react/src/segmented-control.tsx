@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/core/segmented-control"
 import * as React from "react"
 import { controlRender, FieldContext, useJoinField } from "./field-context"
+import { useToolbarScope } from "./toolbar-context"
 import {
   createParts,
   usePart,
@@ -44,6 +45,7 @@ function SegmentedControl<T extends string = string>({
     "defaultValue" | "onChange" | "onSelect"
   >) {
   const field = useJoinField(React.useContext(FieldContext))
+  const toolbar = useToolbarScope()
   const control = usePrimitive(segmentedControl, {
     value,
     defaultValue,
@@ -57,6 +59,7 @@ function SegmentedControl<T extends string = string>({
     orientation,
     controller: controller as SegmentedControlController | undefined,
     debug,
+    toolbar,
   })
   return usePart(
     control,

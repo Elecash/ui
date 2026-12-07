@@ -18,6 +18,7 @@ buttons, with an indicator that slides to the checked item.
   import { provideInstance } from "../instance"
   import Part from "../part.svelte"
   import { readOnlyOf } from "../text-control"
+  import { useToolbarScope } from "../toolbar-context"
   import {
     useHandlePart,
     usePrimitive,
@@ -70,8 +71,10 @@ buttons, with an indicator that slides to the checked item.
 
   const id = $props.id()
   const field = useFieldControl()
+  const toolbar = useToolbarScope()
   const control = usePrimitive(segmentedControl, () => ({
     id,
+    toolbar: toolbar(),
     get value() {
       return value
     },

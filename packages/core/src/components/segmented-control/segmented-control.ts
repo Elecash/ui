@@ -24,7 +24,10 @@ import {
   syncRadioGroup,
 } from "../radio/radio-api"
 import { radioSlots } from "../radio/radio-parts"
-import type { SegmentedControlGeneric } from "./segmented-control-generic"
+import type {
+  SegmentedControlGeneric,
+  SegmentedControlInternalOptions,
+} from "./segmented-control-generic"
 
 /**
  * Which way the items run.
@@ -219,21 +222,25 @@ const segmentedControlPrimitive = /* @__PURE__ */ definePrimitive({
     loop: "boolean",
     orientation: "string",
     controller: "value",
+    // Internal: passed by renderers.
+    toolbar: "value",
   },
-  state: (options: SegmentedControlOptions) =>
+  state: (options: SegmentedControlInternalOptions) =>
     radioGroupState(options, {
       orientation: orientation(options),
       direction: "none",
+      scopeDisabled: !!options.toolbar?.()?.disabled(),
     }),
   sync: (options) => ({
     ...syncRadioGroup(options),
     orientation: orientation(options),
+    scopeDisabled: !!options.toolbar?.()?.disabled(),
   }),
   api: (context) => radioGroupApi(context, slotNames),
   slots: (slot) => {
     const { group, item, input } = radioSlots(slot, (state) => ({
       value: state.value,
-      disabled: isDisabled(state),
+      disabled: isDisabled(state) || !!state.scopeDisabled,
       readOnly: state.readOnly,
       required: state.required,
       orientation: state.orientation ?? "horizontal",

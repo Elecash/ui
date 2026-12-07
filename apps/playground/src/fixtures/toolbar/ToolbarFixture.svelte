@@ -6,6 +6,8 @@
     MenuTrigger,
     NumberInput,
     NumberInputControl,
+    SegmentedControl,
+    SegmentedControlItem,
     Toggle,
     ToggleGroup,
     Toolbar,
@@ -21,6 +23,7 @@
     toolbarLocked,
     toolbarOptions,
     toolbarRenderedToggle,
+    toolbarSegmented,
   } from "tests/fixtures/toolbar.ts"
 
   let action = $state("")
@@ -60,6 +63,19 @@
     </Toggle>
   {/if}
 {/snippet}
+{#snippet toolControl()}
+  <SegmentedControl
+    aria-label={f.tool.label}
+    defaultValue={f.tool.defaultValue}
+  >
+    {#each f.tool.items as item (item.value)}
+      <SegmentedControlItem value={item.value}
+        >{item.label}</SegmentedControlItem
+      >
+    {/each}
+  </SegmentedControl>
+{/snippet}
+
 {#snippet helpLink()}
   <ToolbarLink href={f.help.href}>{f.help.label}</ToolbarLink>
 {/snippet}
@@ -142,6 +158,13 @@
       >
     {:else}
       {@render spellcheckToggle()}
+    {/if}
+    {#if toolbarSegmented() && lockable}
+      <ToolbarGroup aria-label="Locked tool" disabled={locked}
+        >{@render toolControl()}</ToolbarGroup
+      >
+    {:else if toolbarSegmented()}
+      {@render toolControl()}
     {/if}
     {#if lockable}
       <ToolbarGroup aria-label="Locked help" disabled={locked}

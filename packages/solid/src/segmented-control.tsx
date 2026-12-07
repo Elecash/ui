@@ -7,6 +7,7 @@ import {
 } from "@ui-sdk/core/segmented-control"
 import { omit } from "solid-js"
 import { joinField, useFieldControl } from "./field-context"
+import { useToolbarScope } from "./toolbar-context"
 import { createParts, usePart, type PartProps } from "./use-primitive"
 
 const parts = createParts(segmentedControl, { indicator: "span" })
@@ -22,6 +23,7 @@ function SegmentedControl<T extends string = string>(
     Omit<PartProps<"div", SegmentedControlState>, "onChange" | "onSelect">
 ) {
   const field = useFieldControl()
+  const toolbar = useToolbarScope()
   const rest = omit(
     props,
     "value",
@@ -42,6 +44,7 @@ function SegmentedControl<T extends string = string>(
       {...props}
       disabled={props.disabled || field?.disabled()}
       name={props.name ?? field?.name()}
+      toolbar={toolbar?.()}
     >
       {usePart(
         segmentedControl,

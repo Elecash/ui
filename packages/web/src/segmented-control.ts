@@ -3,6 +3,7 @@ import {
   type SegmentedControlApi,
 } from "@ui-sdk/core/segmented-control"
 import { createParts } from "./define-element"
+import { toolbarOf } from "./toolbar-context"
 
 // <ui-segmented-control> takes part in forms like native radios that share a
 // name, with no hidden inputs.
@@ -13,6 +14,8 @@ function defineSegmentedControlElements() {
       defaults: { loop: true },
       display: "block",
       formAssociated: true,
+      kinds: { toolbar: null },
+      options: (el) => ({ toolbar: toolbarOf(el) }),
       state: {
         value: {
           get: (api: SegmentedControlApi) => api.getValue(),

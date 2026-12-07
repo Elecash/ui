@@ -3,6 +3,7 @@ import {
   toolbarLocked,
   toolbarOptions,
   toolbarRenderedToggle,
+  toolbarSegmented,
 } from "tests/fixtures/toolbar.ts"
 
 const group = (
@@ -50,6 +51,7 @@ const markup = () => `
           .join("")}
       </ui-toolbar-group>
       ${lock("Locked proofing", toolbarRenderedToggle() ? `<ui-toolbar-button><ui-toggle id="spellcheck"><button class="toggle">${f.spellcheck.label}</button></ui-toggle></ui-toolbar-button>` : `<ui-toggle id="spellcheck"><button class="toggle">${f.spellcheck.label}</button></ui-toggle>`)}
+      ${toolbarSegmented() ? lock("Locked tool", `<ui-segmented-control aria-label="${f.tool.label}" default-value="${f.tool.defaultValue}">${f.tool.items.map((item) => `<ui-segmented-control-item value="${item.value}">${item.label}</ui-segmented-control-item>`).join("")}</ui-segmented-control>`) : ""}
       ${lock("Locked help", `<ui-toolbar-link><a href="${f.help.href}">${f.help.label}</a></ui-toolbar-link>`)}
     </ui-toolbar>
     <button>After</button>
@@ -74,6 +76,7 @@ async function mount(root: HTMLElement) {
   }
   await import("@ui-sdk/web/toolbar")
   await import("@ui-sdk/web/toggle")
+  await import("@ui-sdk/web/segmented-control")
   await import("@ui-sdk/web/menu")
   await import("@ui-sdk/web/number-input")
   const output = root.querySelector("output")!
