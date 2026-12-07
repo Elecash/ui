@@ -16,6 +16,7 @@ import { trackKeyboard } from "../../foundation/platform/keyboard"
 import {
   bindPersistentLayer,
   keepOnTop,
+  raiseWhenBusy,
 } from "../../foundation/platform/layers"
 import { isRTL } from "../../foundation/platform/env"
 import {
@@ -485,10 +486,13 @@ function toastRegionApiBody(
       el.setAttribute("popover", "manual")
       show()
     }
+    const layer = raiseWhenBusy(el, () => !store.get().items.length)
     const cleanups = [
       connect(),
       keepOnTop(el),
       bindPersistentLayer(el),
+      layer.release,
+      store.subscribe(layer.wake),
       trackKeyboard(el),
       // The user's attention: each kind pauses the timers on its own.
       watchAttention(el, {
