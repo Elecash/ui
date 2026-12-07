@@ -21,6 +21,7 @@ export {
   type PopupOpener,
   type PopupOpenOptions,
   type PopupResult,
+  popupShownAttrs,
   popupTriggerAttrs,
   prepareReset,
   resetPopoverStyles,

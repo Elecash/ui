@@ -27,6 +27,7 @@ export {
   animateIn,
   animateOut,
   animateOutTogether,
+  exitAttrs,
   writeOpen,
 } from "./presence"
 export { nearestIndex, projectDistance } from "./projection"

@@ -28,6 +28,7 @@ import {
   createPopupController,
   popupContentAttrs,
   type PopupController,
+  popupShownAttrs,
 } from "../../foundation/popups/popup"
 import { modalAttribute } from "../../foundation/popups/modal-attribute"
 import { registerPopupElement } from "../../foundation/popups/popup-elements"
@@ -434,8 +435,7 @@ const drawerPrimitive = /* @__PURE__ */ definePrimitive({
           ).keepMounted,
         role: "presentation",
         attrs: (state) => ({
-          hidden: state.mounted ? undefined : "",
-          ...openAttrs(state.open),
+          ...popupShownAttrs(state),
           "data-nested": state.nested ? "" : undefined,
           "data-nested-open": state.stack > 0 ? "" : undefined,
           "data-interactive": state.interactive ? "" : undefined,

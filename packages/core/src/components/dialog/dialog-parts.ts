@@ -7,6 +7,7 @@ import { ariaKeyshortcuts } from "../../foundation/platform/platform"
 import {
   disabledTriggerAttrs,
   popupContentAttrs,
+  popupShownAttrs,
   popupTriggerAttrs,
 } from "../../foundation/popups/popup"
 import { styleReset } from "../../foundation/popups/popup-features"
@@ -19,7 +20,6 @@ import {
   popupTrigger,
 } from "../../foundation/popups/popup-slots"
 import { settleFlag } from "../../foundation/kernel/bound-keys"
-import { openAttrs } from "../../foundation/kernel/attrs"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
 import {
   bindPartShortcut,
@@ -145,8 +145,7 @@ function dialogSlots(
         !!around?.(part)?.keepMounted,
       role: "presentation",
       attrs: (state) => ({
-        hidden: state.mounted ? undefined : "",
-        ...openAttrs(state.open),
+        ...popupShownAttrs(state),
         "data-nested": state.nested ? "" : undefined,
         "data-nested-open": state.stack > 0 ? "" : undefined,
       }),

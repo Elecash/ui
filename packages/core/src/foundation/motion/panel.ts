@@ -185,7 +185,9 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
       panel.settled(false)
       return
     }
-    // Exit animations keyed on the state must be running when animateOut looks for them.
+    // Exit animations keyed on the state must be running when animateOut looks
+    // for them. The ending style comes only after the measure below, which it
+    // would turn to the closed size, so a panel's attrs never render it.
     el.removeAttribute("data-open")
     el.setAttribute("data-closed", "")
     let left = false

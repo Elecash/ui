@@ -3,6 +3,7 @@ import {
   ownsEvent,
   registerPopupElement,
 } from "../../foundation/popups/popup-elements"
+import { popupShownAttrs } from "../../foundation/popups/popup"
 import {
   type PortalProps,
   type PositionProps,
@@ -14,6 +15,7 @@ import {
 } from "../../foundation/lists/item-icon"
 import { motionOf, type NavigationMenuMotion } from "./navigation-menu-keyboard"
 import {
+  isExiting,
   isShown,
   navigationMenuApi,
   type NavigationMenuApi,
@@ -22,6 +24,7 @@ import {
 } from "./navigation-menu-api"
 import type { NavigationMenuGeneric } from "./navigation-menu-generic"
 import { idPart, openAttrs } from "../../foundation/kernel/attrs"
+import { exitAttrs } from "../../foundation/motion/presence"
 import { createController } from "../../foundation/kernel/controller"
 import type {
   ChangeDetails,
@@ -497,6 +500,7 @@ const navigationMenuPrimitive = /* @__PURE__ */ definePrimitive({
           "data-motion": motionOf(key, state),
           "data-orientation": state.orientation,
           ...openAttrs(state.value === key),
+          ...exitAttrs(isExiting(state, key)),
         }
       },
       on: {
@@ -559,9 +563,11 @@ const navigationMenuPrimitive = /* @__PURE__ */ definePrimitive({
       attrs: (state, { id }) => ({
         id: `${id}-viewport`,
         tabindex: "-1",
-        hidden: state.mounted ? undefined : "",
+        ...popupShownAttrs({
+          open: state.value !== null,
+          mounted: state.mounted,
+        }),
         "data-orientation": state.orientation,
-        ...openAttrs(state.value !== null),
       }),
       bind: (el, part) => part.api.internal.bindViewport(el, part),
     }),

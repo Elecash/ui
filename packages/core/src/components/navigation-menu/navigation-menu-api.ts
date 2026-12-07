@@ -947,6 +947,14 @@ function isShown(state: NavigationMenuStoreState, key: string) {
   return key === state.value || state.contents.includes(key)
 }
 
+// Whether a content animates out: after a switch in the viewport, or as its
+// own popup once its item closes.
+function isExiting(state: NavigationMenuStoreState, key: string) {
+  return state.viewport
+    ? state.exiting.includes(key)
+    : key !== state.value && state.contents.includes(key)
+}
+
 // Closing unmounts the panel, and a browser flushes microtasks between
 // listeners, so closing from the link's own listener would remove it before a
 // handler delegated higher up, like React's, hears the click.
@@ -971,6 +979,7 @@ function afterDispatch(el: HTMLElement, event: Event, run: () => void) {
 }
 
 export {
+  isExiting,
   isShown,
   type NavigationMenuApi,
   navigationMenuApi,

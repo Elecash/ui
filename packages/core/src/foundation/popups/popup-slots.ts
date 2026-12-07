@@ -10,7 +10,12 @@ import { onProps } from "../kernel/part"
 import type { Part, SlotFactory } from "../kernel/primitive-types"
 import type { Store } from "../kernel/store"
 import type { PortalProps, PositionProps } from "../platform/position"
-import { popupContentAttrs, type Modal, type PopupFocusTarget } from "./popup"
+import {
+  type Modal,
+  popupContentAttrs,
+  type PopupFocusTarget,
+  popupShownAttrs,
+} from "./popup"
 import { ownsEvent, registerPopupElement } from "./popup-elements"
 import type { createPopup, PopupState } from "./create-popup"
 
@@ -443,10 +448,7 @@ function popupBackdrop<State extends PopupState, Api extends PopupApi>(
     present: (state, { api }) =>
       state.mounted || !!api.internal.contentProps().keepMounted,
     role: "presentation",
-    attrs: (state) => ({
-      hidden: state.mounted ? undefined : "",
-      ...openAttrs(state.open),
-    }),
+    attrs: (state) => popupShownAttrs(state),
     bind(el, { api }) {
       api.internal.preset.resetStyles?.bind(el)
       return api.internal.popup.backdrop(el)
