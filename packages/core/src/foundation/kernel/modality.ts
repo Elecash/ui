@@ -154,6 +154,19 @@ function clickSource(event: MouseEvent) {
   return fromKey ? "keyboard" : "virtual"
 }
 
+// Shift+F10 and the context menu key fire `contextmenu` with no button, as a
+// mouse event in Chromium. A Control-click on macOS fires it with the main button.
+function isKeyboardContextMenu(event: Event) {
+  const { pointerType } = event as PointerEvent
+  return (
+    event.type === "contextmenu" &&
+    (event as MouseEvent).button !== 2 &&
+    !(event as MouseEvent).ctrlKey &&
+    pointerType !== "touch" &&
+    pointerType !== "pen"
+  )
+}
+
 // How the user is working now, by their last key or pointer press.
 const currentSource = () => (modality === "keyboard" ? "keyboard" : lastPointer)
 
@@ -173,7 +186,7 @@ function sourceOf(event?: Event) {
   if (!trusted(event)) {
     return "programmatic"
   }
-  if (event.type.startsWith("key")) {
+  if (event.type.startsWith("key") || isKeyboardContextMenu(event)) {
     return "keyboard"
   }
   if (event.type.startsWith("touch")) {
