@@ -52,4 +52,21 @@ for (const [name, view] of Object.entries(views)) {
       "framework-heading"
     )
   })
+
+  test(`a ${name} list follows its field's name when it changes`, async () => {
+    const mounted = view(
+      `<input aria-label="Framework" aria-labelledby="field-label">`
+    )
+    mounts.push(mounted)
+    await Promise.resolve()
+    const input = mounted.part("input")!
+    input.removeAttribute("aria-labelledby")
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const list = mounted.part("list")!
+    expect(list.getAttribute("aria-label")).toBe("Framework")
+    expect(list.hasAttribute("aria-labelledby")).toBe(false)
+    input.setAttribute("aria-label", "Stack")
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(list.getAttribute("aria-label")).toBe("Stack")
+  })
 }

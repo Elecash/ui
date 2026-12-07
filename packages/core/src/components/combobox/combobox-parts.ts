@@ -269,7 +269,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
     },
     bind(el, { api, id, store }) {
       bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
-      bindFieldName(el, store, id)
+      const offFieldName = bindFieldName(el, store, id)
       // A value whose label or icon only its item knows: render the list
       // hidden so the item says it, once the parts that render now have.
       queueMicrotask(() => api.internal.needsList() && api.internal.prepare())
@@ -345,6 +345,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         offInline()
         offSheet()
         offLabel()
+        offFieldName()
       }
     },
   }),
