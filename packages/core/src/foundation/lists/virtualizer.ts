@@ -102,6 +102,10 @@ function createVirtualizer(options: VirtualizerOptions) {
   // Each measured element and the row it shows now, which changes when the list sorts.
   const measured = new Map<Element, number>()
   let resizes: ResizeObserver | undefined
+  // Rows the observer saw resize, recorded in the next frame: recording moves
+  // rows and the scroller, which inside its callback WebKit reports as a loop.
+  const resized = new Set<HTMLElement>()
+  let resizeFrame = 0
 
   const elements = new Map<number, HTMLElement>()
   const slots = new Map<number, (FindableSlot | undefined)[]>()
@@ -437,8 +441,14 @@ function createVirtualizer(options: VirtualizerOptions) {
         if (!resizes && view?.ResizeObserver) {
           resizes = new view.ResizeObserver((entries) => {
             for (const entry of entries) {
-              record(entry.target as HTMLElement)
+              resized.add(entry.target as HTMLElement)
             }
+            resizeFrame ||= view.requestAnimationFrame(() => {
+              resizeFrame = 0
+              const rows = [...resized]
+              resized.clear()
+              rows.forEach(record)
+            })
           })
         }
         resizes?.observe(el)
