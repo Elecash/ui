@@ -261,29 +261,33 @@ function toolbarApiBody(
   }
 
   // An element that is both an item and a toggle, like a ToolbarButton that
-  // renders a Toggle, is one stop: the toggle's, whose tab index it shows.
+  // renders a Toggle, is one stop: the toggle's, whose tab index the item
+  // renders too, since both write it to the same element.
   const items = new Map<
     HTMLElement,
-    { join: () => () => void; leave?: () => void }
+    { key: string; join: () => () => void; leave?: () => void }
   >()
-  const toggles = new Set<HTMLElement>()
+  const toggles = new Map<HTMLElement, string>()
+  const toggleKeys = new Map<string, string>()
 
   // What toggles and toggle groups inside see.
   const scope: RovingScope = {
     bind(el, item) {
       const own = items.get(el)
-      own?.leave?.()
       if (own) {
+        own.leave?.()
         own.leave = undefined
+        toggleKeys.set(own.key, item.key)
       }
-      toggles.add(el)
+      toggles.set(el, item.key)
       const leave = roving.bind(el, item)
       return () => {
         leave()
         toggles.delete(el)
         const own = items.get(el)
-        if (own && !own.leave) {
-          own.leave = own.join()
+        if (own) {
+          toggleKeys.delete(own.key)
+          own.leave ??= own.join()
         }
       }
     },
@@ -314,11 +318,15 @@ function toolbarApiBody(
     const disabled = () => isDisabled(store.get(), itemProps(slot, key))
     const focusable = () => isFocusable(store.get(), itemProps(slot, key))
     const own = {
+      key,
       join: () => roving.bind(el, { key, props: { disabled, focusable } }),
       leave: undefined as (() => void) | undefined,
     }
-    if (!toggles.has(el)) {
+    const toggleKey = toggles.get(el)
+    if (toggleKey === undefined) {
       own.leave = own.join()
+    } else {
+      toggleKeys.set(key, toggleKey)
     }
     items.set(el, own)
     // A prop that disables the item, its own or its group's, can move the stop.
@@ -365,6 +373,7 @@ function toolbarApiBody(
       own.leave?.()
       if (items.get(el) === own) {
         items.delete(el)
+        toggleKeys.delete(key)
       }
       if (fields.get(el) === keeps) {
         fields.delete(el)
@@ -386,7 +395,7 @@ function toolbarApiBody(
       join,
       isStop: (key: string, enabled: boolean) =>
         roving.tabIndex(store.get(), {
-          key,
+          key: toggleKeys.get(key) ?? key,
           props: { disabled: () => !enabled },
         }) === "0",
       // Arrow keys from any item, after the item's own handlers, so a component
