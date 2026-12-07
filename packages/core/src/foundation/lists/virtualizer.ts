@@ -70,6 +70,10 @@ type VirtualizerOptions = {
   findable?: (index: number) => string | readonly string[]
 }
 
+// A smooth `scrollToIndex` stops aiming at its row once someone scrolls or
+// the scroll ends. Capturing lets a row's own key handler start one.
+const aimEnds = ["pointerdown", "keydown", "wheel", "scrollend"] as const
+
 /**
  * Renders a long list by rendering only what's in view. Connect it to the
  * scroller once it mounts, render `items()` absolutely positioned inside a
@@ -115,6 +119,14 @@ function createVirtualizer(options: VirtualizerOptions) {
   // The contiguous rows in view and the overscan, apart from `keep`.
   let windowFrom = -1
   let windowTo = -1
+  // After a jump, like a dragged scrollbar or a restored position, no row in
+  // view was rendered before, so rows measured for the first time leave the
+  // scroller where it was put instead of keeping what's in view still.
+  let scrolled = false
+  let landed = false
+  // Where a smooth `scrollToIndex` is headed. Until it gets there, rows above
+  // its row keep moving the scroller, so the row stays aligned.
+  let aimed: number | undefined
 
   const margin = () => options.scrollMargin ?? 0
   const sizeOf = (index: number) =>
@@ -162,11 +174,23 @@ function createVirtualizer(options: VirtualizerOptions) {
       while (to < count - 1 && starts[to] + sizeOf(to) < end) {
         to++
       }
+      if (scrolled && aimed !== undefined) {
+        landed = false
+        if (Math.abs(offset - aimed) < 1) {
+          aimed = undefined
+        }
+      } else if (scrolled) {
+        landed = true
+        for (let i = from; i <= to && landed; i++) {
+          landed = !sizes.has(keyOf(i))
+        }
+      }
       windowFrom = Math.max(0, from - overscan)
       windowTo = Math.min(count - 1, to + overscan)
       for (let i = windowFrom; i <= windowTo; i++) {
         indexes.add(i)
       }
+      scrolled = false
       for (const index of options.keep?.() ?? []) {
         if (index >= 0 && index < count) {
           indexes.add(index)
@@ -312,7 +336,10 @@ function createVirtualizer(options: VirtualizerOptions) {
     layout()
     // A row above the top that changes size would move what's in view, so
     // the scroller moves with it.
-    const above = !!scroller && (starts[index] ?? 0) + margin() < offset
+    const above =
+      !!scroller &&
+      (starts[index] ?? 0) + margin() < offset &&
+      !(landed && !sizes.has(key))
     const change = size - sizeOf(index)
     sizes.set(key, size)
     // Only the rows after this one move, so a measurement reads no keys.
@@ -329,6 +356,8 @@ function createVirtualizer(options: VirtualizerOptions) {
         scroller.scrollTop += change
       }
       read()
+      // Its own correction isn't a scroll, so a jump stays a jump.
+      scrolled = false
     }
     update()
   }
@@ -337,7 +366,9 @@ function createVirtualizer(options: VirtualizerOptions) {
     if (!scroller) {
       return
     }
-    offset = options.horizontal ? scroller.scrollLeft : scroller.scrollTop
+    const next = options.horizontal ? scroller.scrollLeft : scroller.scrollTop
+    scrolled ||= next !== offset
+    offset = next
     viewport = options.horizontal ? scroller.clientWidth : scroller.clientHeight
   }
 
@@ -392,6 +423,10 @@ function createVirtualizer(options: VirtualizerOptions) {
       }
       el.addEventListener("pointerdown", done)
       el.addEventListener("keydown", done)
+      const endAim = () => (aimed = undefined)
+      for (const type of aimEnds) {
+        el.addEventListener(type, endAim, { capture: true, passive: true })
+      }
       const onScroll = () => {
         read()
         update()
@@ -407,6 +442,9 @@ function createVirtualizer(options: VirtualizerOptions) {
         el.removeEventListener("scroll", onScroll)
         el.removeEventListener("pointerdown", done)
         el.removeEventListener("keydown", done)
+        for (const type of aimEnds) {
+          el.removeEventListener(type, endAim, { capture: true })
+        }
         box?.disconnect()
         connected = false
         find?.detach()
@@ -491,14 +529,27 @@ function createVirtualizer(options: VirtualizerOptions) {
       } else if (start + size > offset + viewport) {
         to = start + size - viewport
       }
-      if (to === offset) {
+      const end = options.horizontal
+        ? scroller.scrollWidth - scroller.clientWidth
+        : scroller.scrollHeight - scroller.clientHeight
+      const target = Math.max(0, Math.min(to, end))
+      if (target === offset) {
         return
       }
+      const smooth =
+        behavior === "smooth" ||
+        (behavior !== "instant" &&
+          scroller.ownerDocument.defaultView?.getComputedStyle(scroller)
+            .scrollBehavior === "smooth")
       scroller.scrollTo({
-        [options.horizontal ? "left" : "top"]: Math.max(0, to),
+        [options.horizontal ? "left" : "top"]: target,
         behavior,
       })
       read()
+      // The row it scrolled to stays where it put it as the rows above measure.
+      scrolled = false
+      landed = false
+      aimed = smooth && Math.abs(offset - target) >= 1 ? target : undefined
       update()
     },
     /** Reads the list again, like after its rows change without a scroll. Find in page sees the new text. */

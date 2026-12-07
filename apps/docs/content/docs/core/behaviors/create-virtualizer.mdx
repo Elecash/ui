@@ -16,7 +16,7 @@ You keep the list's data. `createVirtualizer` tells you which rows to render and
 
 - **Rows in view.** It reads the scroller's position and size on every scroll and resize, and returns the rows in view with a few more past each edge.
 - **A full scrollbar.** It adds up every row's size, so the box the rows sit in is as tall as the whole list and the scrollbar matches it.
-- **Rows of any size.** Each row starts at an estimated size and is measured once it renders. The rows after it move to fit, and the list stays still when a row above the view changes size.
+- **Rows of any size.** Each row starts at an estimated size and is measured once it renders. The rows after it move to fit, and the list stays still when a row above the view changes size. After a jump, like a dragged scrollbar, the scroller stays where the jump put it as the rows there are measured.
 - **Jumping.** It scrolls any row into view, rendered or not.
 - **Loading more.** It asks for the next page as the end of the list comes into view.
 - **Find in page.** The browser's find in page can find every row, including the ones that aren't rendered.
