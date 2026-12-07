@@ -390,6 +390,22 @@ test.describe("mounting", () => {
 })
 
 test.describe("animation", () => {
+  test("with keepMounted, a panel closed as it opens is hidden", async ({
+    page,
+    open,
+  }) => {
+    await open("accordion", { animate: "", "keep-mounted": "" })
+    await triggerNamed(page, "Returns").evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(triggerNamed(page, "Returns")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    )
+    await expect(await panelOf(page, "Returns")).toHaveAttribute("hidden", "")
+  })
+
   test("an opening panel animates its height from zero to its content", async ({
     page,
     open,

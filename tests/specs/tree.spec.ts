@@ -71,6 +71,23 @@ test.describe("expanding and collapsing", () => {
     await expect(page.getByRole("treeitem")).toHaveCount(3)
   })
 
+  test("with keepMounted, groups collapsed as they expand are hidden", async ({
+    page,
+    open,
+  }) => {
+    await open("tree", { animate: "", "keep-mounted": "" })
+    await page.evaluate(() => {
+      const button = (name: string) =>
+        [...document.querySelectorAll("button")].find(
+          (el) => el.textContent === name
+        )
+      button("Expand all")?.click()
+      button("Collapse all")?.click()
+    })
+    await expect(item(page, "src")).toHaveAttribute("aria-expanded", "false")
+    await expect(partOf(page, "src", "group")).toHaveAttribute("hidden", "")
+  })
+
   // Composed items reveal once they're in the page, which collapsed groups kept mounted are.
   test("reveal expands an item's ancestors and focuses it", async ({
     page,

@@ -229,6 +229,19 @@ test.describe("mounting", () => {
 })
 
 test.describe("animation", () => {
+  test("with keepMounted, a panel closed as it opens is hidden", async ({
+    page,
+    open,
+  }) => {
+    await open("collapsible", { animate: "", "keep-mounted": "" })
+    await trigger(page).evaluate((el: HTMLElement) => {
+      el.click()
+      el.click()
+    })
+    await expect(trigger(page)).toHaveAttribute("aria-expanded", "false")
+    await expect(panel(page)).toHaveAttribute("hidden", "")
+  })
+
   test("an opening panel animates its height from zero to its content", async ({
     page,
     open,

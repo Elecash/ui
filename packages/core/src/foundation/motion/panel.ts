@@ -109,6 +109,13 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
   const cleanups: (() => void)[] = []
   const size = (height: string, width = height) => panel.size(el, height, width)
   const shown = () => panel.isOpen() || panel.isExiting()
+  // Opening removes `hidden` before the render. Closed in the same update, the
+  // framework's last render had it too, so it never writes it back.
+  const hide = () => {
+    if (!shown() && !el.hasAttribute("hidden")) {
+      el.setAttribute("hidden", panel.isFindable() ? "until-found" : "")
+    }
+  }
 
   const findable = bindFindable(el, {
     shown,
@@ -170,6 +177,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
     }
     if (!panel.isExiting()) {
       size("0px")
+      hide()
       panel.settled(false)
       return
     }
@@ -189,6 +197,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
         left = true
         size("0px")
         panel.exited()
+        hide()
         panel.settled(false)
       })
       return stop
