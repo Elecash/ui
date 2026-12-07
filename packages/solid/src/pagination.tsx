@@ -11,6 +11,7 @@ import type { JSX } from "@solidjs/web"
 import {
   createContext,
   createProjection,
+  createRoot,
   getOwner,
   merge,
   omit,
@@ -111,7 +112,7 @@ const Pagination = /* @__PURE__ */ rootScope(function Pagination(
  */
 function PaginationList(props: PartProps<"ul", PaginationState>) {
   const pagination = usePagination("PaginationList")
-  const owner = getOwner()
+  const owner = createRoot(() => getOwner())
   let view: PaginationState | undefined
   // The range is a new array on every page, so children that destructure
   // `items` would render again from scratch, and the pressed link's focus

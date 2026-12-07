@@ -340,10 +340,7 @@ function claim(entry: Tracked, props: () => unknown) {
 
 // Subscribes a part once for as long as any scope renders it. Parts hang off
 // an owner made in the component body so lazy scopes never shift hydration ids.
-function createTracker(
-  instance: ReturnType<Primitive>,
-  owner: () => Owner | null
-) {
+function createTracker(instance: ReturnType<Primitive>, owner: Owner | null) {
   const entries = new Map<Part, Tracked>()
   return (name: string, props: () => unknown) => {
     const part = untrack(() => instance.part(name, props()))
@@ -393,7 +390,7 @@ function lazyCounter(name: string) {
 
 function createTracked(
   instance: ReturnType<Primitive>,
-  owner: () => Owner | null,
+  owner: Owner | null,
   part: Part,
   name: string,
   props: () => unknown
@@ -488,7 +485,7 @@ function createTracked(
   let disposeScope: (() => void) | undefined
   const scopeOwner = () => {
     if (!disposeScope) {
-      disposeScope = runWithOwner(owner(), () =>
+      disposeScope = runWithOwner(owner, () =>
         createRoot((dispose) => {
           scope = getOwner()
           return dispose
@@ -891,15 +888,11 @@ function usePrimitive<P extends Primitive>(
   // `open`, from here: a read sees it in the same flush as the app's own
   // signals, before the effect below hands it over.
   const delivered = instance.follow(() => untrack(current))
-  const rootOwner = getOwner()
-  let lazyOwner: Owner | null | undefined =
-    isServer || isHydrating() ? createRoot(() => getOwner()) : undefined
-  const getLazyOwner = () => {
-    if (lazyOwner === undefined) {
-      lazyOwner = runWithOwner(rootOwner, () => createRoot(() => getOwner()))!
-    }
-    return lazyOwner
-  }
+  // Made here, not when first needed: Solid reports a computation made later
+  // on an ancestor of the code running. The marks get a root of their own,
+  // since the state memos under `partsOwner` can be the first to read them.
+  const partsOwner = createRoot(() => getOwner())
+  const marksOwner = createRoot(() => getOwner())
   // Tracks delivered keys finely via a projection, but waits until a part
   // reads a delivered key so uncontrolled components track only key changes.
   const syncedKeys = createMemo(
@@ -923,7 +916,7 @@ function usePrimitive<P extends Primitive>(
       return marks
     }
     const created = untrack(() =>
-      runWithOwner(getLazyOwner(), () => {
+      runWithOwner(marksOwner, () => {
         const keys = new Map<string, ReturnType<typeof createSignal<number>>>()
         let before: ReturnType<typeof current> | undefined
         const sync = createMemo(
@@ -947,7 +940,7 @@ function usePrimitive<P extends Primitive>(
           let entry = keys.get(name)
           if (!entry) {
             entry = untrack(() =>
-              runWithOwner(getLazyOwner(), () =>
+              runWithOwner(marksOwner, () =>
                 createSignal(0, { ownedWrite: true })
               )
             )!
@@ -993,7 +986,7 @@ function usePrimitive<P extends Primitive>(
     },
     { name: "options" }
   )
-  const track = createTracker(instance, getLazyOwner)
+  const track = createTracker(instance, partsOwner)
   trackers.set(instance, track)
 
   const handle: PrimitiveHandle<P> = {
