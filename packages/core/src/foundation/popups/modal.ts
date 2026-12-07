@@ -386,9 +386,8 @@ function applyInert(keep: Element[]) {
       if (count <= 1) {
         const wrote = watches.get(el)?.()
         watches.delete(el)
-        if (!wrote) {
-          el.inert = false
-        }
+        // Written again when the page keeps it, so a tab stop inside hears the modal let go.
+        el.inert = !!wrote
         shared.inert.delete(el)
       } else {
         shared.inert.set(el, count - 1)
@@ -419,6 +418,11 @@ function watchInert(el: HTMLElement) {
     observer.disconnect()
     return wrote && !removed && el.hasAttribute("inert")
   })
+}
+
+// Whether a modal made `el` inert, which it takes back once it closes.
+function inertByModal(el: Element) {
+  return shared.inert.has(el)
 }
 
 // Makes everything inert except the given elements, their ancestors and live
@@ -487,6 +491,7 @@ function inertOutside(keep: HTMLElement[]) {
 }
 
 export {
+  inertByModal,
   inertOutside,
   lockScroll,
   measureScrollerEarly,
