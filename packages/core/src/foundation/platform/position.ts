@@ -77,7 +77,7 @@ type PortalProps = {
   /**
    * Renders the popup into this element instead of in place, like a container
    * inside a shadow root or an iframe. On web components, a CSS selector.
-   * Nested popups stay inside their parent.
+   * Nested popups render into it too, unless they set their own.
    */
   container?: Element | DocumentFragment | null
 }

@@ -15,6 +15,7 @@
     PopoverTrigger,
   } from "@ui-sdk/svelte"
   import {
+    nestedPopoverOptions,
     popoverContentOptions,
     popoverFixture,
     popoverOptions,
@@ -22,6 +23,7 @@
   } from "tests/fixtures/popover.ts"
 
   const controller = createPopoverController()
+  const nestedController = createPopoverController()
   const options = popoverOptions()
   const content = popoverContentOptions()
   const parts = popoverParts()
@@ -80,8 +82,14 @@
         </Menu>
       {/if}
       {#if parts.nested}
-        <Popover>
-          <PopoverTrigger>{popoverFixture.nested.trigger}</PopoverTrigger>
+        <Popover {...nestedPopoverOptions()} controller={nestedController}>
+          {#if parts.nestedTrigger}
+            <PopoverTrigger>{popoverFixture.nested.trigger}</PopoverTrigger>
+          {:else}
+            <button onclick={() => nestedController.open()}
+              >{popoverFixture.nested.trigger}</button
+            >
+          {/if}
           <PopoverContent class="popup">
             <PopoverTitle class="title"
               >{popoverFixture.nested.title}</PopoverTitle

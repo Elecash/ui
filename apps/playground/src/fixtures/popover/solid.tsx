@@ -13,6 +13,7 @@ import {
 import { render } from "@solidjs/web"
 import { createSignal, For, Show } from "solid-js"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -20,6 +21,7 @@ import {
 } from "tests/fixtures/popover.ts"
 
 const controller = createPopoverController()
+const nestedController = createPopoverController()
 
 function Fixture() {
   // Read here, not at module level, so the server reads each request's URL.
@@ -88,8 +90,17 @@ function Fixture() {
             </Menu>
           </Show>
           <Show when={parts.nested}>
-            <Popover>
-              <PopoverTrigger>{popoverFixture.nested.trigger}</PopoverTrigger>
+            <Popover controller={nestedController} {...nestedPopoverOptions()}>
+              <Show
+                when={parts.nestedTrigger}
+                fallback={
+                  <button onClick={() => nestedController.open()}>
+                    {popoverFixture.nested.trigger}
+                  </button>
+                }
+              >
+                <PopoverTrigger>{popoverFixture.nested.trigger}</PopoverTrigger>
+              </Show>
               <PopoverContent class="popup">
                 <PopoverTitle class="title">
                   {popoverFixture.nested.title}

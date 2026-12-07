@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/angular/popover"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -101,8 +102,18 @@ import { mountAngular, state } from "../../angular-mount"
             </ng-container>
           }
           @if (parts.nested) {
-            <ng-container uiPopover>
-              <button uiPopoverTrigger>{{ f.nested.trigger }}</button>
+            <ng-container
+              uiPopover
+              [controller]="nestedController"
+              [container]="nested.container"
+            >
+              @if (parts.nestedTrigger) {
+                <button uiPopoverTrigger>{{ f.nested.trigger }}</button>
+              } @else {
+                <button (click)="nestedController.open()">
+                  {{ f.nested.trigger }}
+                </button>
+              }
               <div *uiPopoverContent class="popup">
                 <h2 uiPopoverTitle class="title">{{ f.nested.title }}</h2>
                 <button (click)="action.set('archive')">
@@ -132,6 +143,7 @@ import { mountAngular, state } from "../../angular-mount"
 class Fixture {
   readonly f = popoverFixture
   readonly controller = createPopoverController()
+  readonly nestedController = createPopoverController()
   readonly parts = popoverParts()
   readonly options: {
     defaultOpen?: boolean
@@ -143,6 +155,7 @@ class Fixture {
     dismissible?: boolean
     presentation?: "auto" | "sheet"
   } = popoverOptions()
+  readonly nested: { container?: HTMLElement } = nestedPopoverOptions()
   readonly content = { sideOffset: 8, ...popoverContentOptions() }
   readonly record = recordPopover
   readonly action = state("")

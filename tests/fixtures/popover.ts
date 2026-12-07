@@ -46,6 +46,10 @@ function popoverParts() {
   return {
     title: !params.has("untitled"),
     nested: params.has("nested"),
+    // ?nested-untriggered opens the nested popover from a plain button, through a controller.
+    nestedTrigger: !params.has("nested-untriggered"),
+    // ?nested-panel renders the nested content through a component of the app's own, in Vue.
+    nestedPanel: params.has("nested-panel"),
     menu: params.has("menu"),
     removable: params.has("removable"),
     shortcut: params.has("shortcut"),
@@ -80,6 +84,15 @@ function popoverOptions() {
   }
 }
 
+// ?nested-container renders the nested popover into the body. The server has
+// no document, and renders the closed popover without its content anyway.
+function nestedPopoverOptions() {
+  return typeof document !== "undefined" &&
+    new URLSearchParams(location.search).has("nested-container")
+    ? { container: document.body }
+    : {}
+}
+
 // What the popover reported, read by specs through `window.__popoverLog`.
 function recordPopover(entry: string) {
   ;((window as unknown as { __popoverLog?: string[] }).__popoverLog ??=
@@ -101,6 +114,7 @@ function popoverContentOptions() {
 }
 
 export {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,

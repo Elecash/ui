@@ -15,14 +15,17 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/vue"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
   popoverParts,
 } from "tests/fixtures/popover.ts"
 import { ref } from "vue"
+import NestedPanel from "./NestedPanel.vue"
 
 const controller = createPopoverController()
+const nestedController = createPopoverController()
 const options = popoverOptions()
 const content = popoverContentOptions()
 const parts = popoverParts()
@@ -83,9 +86,30 @@ const triggerShown = ref(true)
             </MenuItem>
           </MenuContent>
         </Menu>
-        <Popover v-if="parts.nested">
-          <PopoverTrigger>{{ popoverFixture.nested.trigger }}</PopoverTrigger>
-          <PopoverContent class="popup">
+        <Popover
+          v-if="parts.nested"
+          v-bind="nestedPopoverOptions()"
+          :controller="nestedController"
+        >
+          <PopoverTrigger v-if="parts.nestedTrigger">{{
+            popoverFixture.nested.trigger
+          }}</PopoverTrigger>
+          <button v-else @click="nestedController.open()">
+            {{ popoverFixture.nested.trigger }}
+          </button>
+          <PopoverContent v-if="parts.nestedPanel" class="popup">
+            <template #render="{ props }">
+              <NestedPanel v-bind="props">
+                <PopoverTitle class="title">{{
+                  popoverFixture.nested.title
+                }}</PopoverTitle>
+                <button @click="action = 'archive'">
+                  {{ popoverFixture.nested.action }}
+                </button>
+              </NestedPanel>
+            </template>
+          </PopoverContent>
+          <PopoverContent v-else class="popup">
             <PopoverTitle class="title">{{
               popoverFixture.nested.title
             }}</PopoverTitle>
