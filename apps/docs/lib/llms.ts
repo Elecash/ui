@@ -96,7 +96,7 @@ Put these two tags in the page's \`<head>\`:
 <link rel="stylesheet" href="${site}/web.css" />
 \`\`\`
 
-\`web.js\` defines each component the first time its tags appear, so write the tags and leave out the imports that only define them, like \`import "@ui-sdk/web/popover"\`. \`web.css\` gives every component its default look.
+\`web.js\` defines each component the first time its tags appear, so write the tags and leave out the imports that only define them, like \`import "@ui-sdk/web/popover"\`. \`web.css\` gives every component its default look. It draws the icon in parts that show one, like a checkbox indicator or a Previous button, unless they hold an \`<svg>\`, so leave those parts empty or put your own SVG in them.
 
 When an example imports a function, load it from the same release as \`web.js\`. What an entry exports comes from that entry's file, and \`createParts\`, \`wrappedButton\` and every behavior in \`@ui-sdk/core\` come from \`core.js\`:
 

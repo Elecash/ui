@@ -62,7 +62,9 @@ Import the parts and put them together:
 <ui-pagination aria-label="Pagination" page-count="10">
   <ui-pagination-list>
     <ui-pagination-item>
-      <ui-pagination-previous><button>Previous</button></ui-pagination-previous>
+      <ui-pagination-previous
+        ><button aria-label="Previous page"></button
+      ></ui-pagination-previous>
     </ui-pagination-item>
     <template>
       <ui-pagination-item>
@@ -70,7 +72,9 @@ Import the parts and put them together:
       </ui-pagination-item>
     </template>
     <ui-pagination-item>
-      <ui-pagination-next><button>Next</button></ui-pagination-next>
+      <ui-pagination-next
+        ><button aria-label="Next page"></button
+      ></ui-pagination-next>
     </ui-pagination-item>
   </ui-pagination-list>
 </ui-pagination>
@@ -131,7 +135,9 @@ Set the `getHref` property to map each page to a URL, and wrap `<a>` elements in
 <ui-pagination aria-label="Pagination" page-count="10">
   <ui-pagination-list>
     <ui-pagination-item>
-      <ui-pagination-previous><a>Previous</a></ui-pagination-previous>
+      <ui-pagination-previous
+        ><a aria-label="Previous page"></a
+      ></ui-pagination-previous>
     </ui-pagination-item>
     <template>
       <ui-pagination-item>
@@ -139,7 +145,7 @@ Set the `getHref` property to map each page to a URL, and wrap `<a>` elements in
       </ui-pagination-item>
     </template>
     <ui-pagination-item>
-      <ui-pagination-next><a>Next</a></ui-pagination-next>
+      <ui-pagination-next><a aria-label="Next page"></a></ui-pagination-next>
     </ui-pagination-item>
   </ui-pagination-list>
 </ui-pagination>
