@@ -26,6 +26,18 @@ function inDeactivatedPage(instance: ComponentInternalInstance | null) {
   return false
 }
 
+// Only a <KeepAlive> above calls activated and deactivated hooks, and each
+// one registered looks through every component above, so a tree without one
+// registers none.
+function underKeepAlive(instance: ComponentInternalInstance | null) {
+  for (let current = instance?.parent; current; current = current.parent) {
+    if ((current.type as { __isKeepAlive?: boolean }).__isKeepAlive) {
+      return true
+    }
+  }
+  return false
+}
+
 /** Whether a `<KeepAlive>` keeps the component's page away, as a ref. Call in `setup`. */
 function useKeptAway() {
   const isAway = shallowRef(inDeactivatedPage(getCurrentInstance()))
@@ -100,10 +112,11 @@ function elementOf(value: unknown) {
 function useBindings() {
   const bound = new Map<PartRef, HTMLElement>()
   const scope = getCurrentScope()
+  const kept = underKeepAlive(getCurrentInstance())
   // A browser takes a popover out of the top layer when it moves, so a popup
   // binds only once Vue has moved it back, after the page updates. The watcher
   // is made on the first KeepAlive transition, so other trees pay for none.
-  let isReleased = inDeactivatedPage(getCurrentInstance())
+  let isReleased = kept && inDeactivatedPage(getCurrentInstance())
   let isAway: ShallowRef<boolean> | undefined
   const setAway = (next: boolean) => {
     if (!isAway) {
@@ -126,8 +139,10 @@ function useBindings() {
     }
     isAway.value = next
   }
-  onDeactivated(() => setAway(true))
-  onActivated(() => setAway(false))
+  if (kept) {
+    onDeactivated(() => setAway(true))
+    onActivated(() => setAway(false))
+  }
   // Cached, so a part's ref stays the same across renders and Vue never
   // detaches it. One per component rendering the part, since a part can move
   // to another component in one update, like a command whose group is keyed

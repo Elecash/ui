@@ -149,28 +149,6 @@ const neverHas = () => false
 const refOptions = { by: "framework", attaches: "all" } as const
 const emptyObject: Record<string, unknown> = Object.freeze({})
 
-type CachedVueHandlers = {
-  source: ReturnType<typeof partHandlers>
-  entries: { prop: string; handler: (event: Event) => void }[] | null
-}
-const cachedVueHandlers = new WeakMap<Part, CachedVueHandlers>()
-
-function vueHandlersOf(part: Part) {
-  const handlers = partHandlers(part)
-  const cached = cachedVueHandlers.get(part)
-  if (cached && cached.source === handlers) {
-    return cached.entries
-  }
-  let entries: { prop: string; handler: (event: Event) => void }[] | null = null
-  for (const type in handlers) {
-    const handler = handlers[type as keyof typeof handlers]!
-    partListeners.add(handler)
-    ;(entries ??= []).push({ prop: listenerProp(type), handler })
-  }
-  cachedVueHandlers.set(part, { source: handlers, entries })
-  return entries
-}
-
 // A part's attributes merged into the user's in one pass, as `mergeProps(user, part)` would,
 // but for an `id` and what `yieldToAuthor` leaves to the user. Undefined attributes are
 // absent, so they never replace a value merged in, like a field's on its control.
@@ -379,29 +357,29 @@ function usePrimitive<P extends Primitive>(
       }
     }
     mergeAttrs(result, attrs, hasUser)
-    const entries = vueHandlersOf(part)
-    if (entries) {
-      for (let index = 0; index < entries.length; index++) {
-        const { prop, handler } = entries[index]
-        const userHandler = hasUser ? result[prop] : undefined
-        // Core's listeners skip events already canceled, so user listeners
-        // run first and can cancel.
-        if (userHandler) {
-          const wrapped = (event: Event) => {
-            if (Array.isArray(userHandler)) {
-              for (let i = 0; i < userHandler.length; i++) {
-                userHandler[i]?.(event)
-              }
-            } else {
-              userHandler(event)
+    const handlers = partHandlers(part)
+    for (const type in handlers) {
+      const handler = handlers[type as keyof typeof handlers]!
+      const prop = listenerProp(type)
+      partListeners.add(handler)
+      const userHandler = hasUser ? result[prop] : undefined
+      // Core's listeners skip events already canceled, so user listeners
+      // run first and can cancel.
+      if (userHandler) {
+        const wrapped = (event: Event) => {
+          if (Array.isArray(userHandler)) {
+            for (let i = 0; i < userHandler.length; i++) {
+              userHandler[i]?.(event)
             }
-            handler(event)
+          } else {
+            userHandler(event)
           }
-          partListeners.add(wrapped)
-          result[prop] = wrapped
-        } else {
-          result[prop] = handler
+          handler(event)
         }
+        partListeners.add(wrapped)
+        result[prop] = wrapped
+      } else {
+        result[prop] = handler
       }
     }
     result.ref = bothRefs(user.ref, partRef(ref(part, refOptions), name))

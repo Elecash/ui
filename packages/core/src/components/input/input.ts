@@ -472,7 +472,11 @@ const inputGroupPrimitive = /* @__PURE__ */ definePrimitive({
           update()
         }
         find()
-        queueMicrotask(find)
+        // A group that isn't in the page yet finds no field until it is,
+        // which no mutation inside it shows.
+        if (!field) {
+          queueMicrotask(find)
+        }
         const children = new MutationObserver(find)
         children.observe(el, { childList: true, subtree: true })
         return () => {
