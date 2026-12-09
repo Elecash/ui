@@ -34,6 +34,7 @@ import {
 } from "../../foundation/popups/popup-features"
 import { openAttrs } from "../../foundation/kernel/attrs"
 import { flagWhileBound } from "../../foundation/kernel/bound-keys"
+import { onDocument } from "../../foundation/kernel/events"
 import { onProps } from "../../foundation/kernel/part"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
 import type {
@@ -219,20 +220,24 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
       // A form reset puts back the default text, which React leaves at its
       // first render. Writing it even when it matches keeps React's own record
       // of the text in step. It waits a task more, for the state's own reset.
-      const onReset = (event: Event) => {
-        if (event.target === input.form) {
-          afterReset(event, () =>
-            setTimeout(() => {
-              input.value = textOf(store.get(), indexOf(props))
-            })
-          )
-        }
-      }
-      input.ownerDocument.addEventListener("reset", onReset, true)
+      const unlisten = onDocument(
+        input.ownerDocument,
+        "reset",
+        (event) => {
+          if (event.target === input.form) {
+            afterReset(event, () =>
+              setTimeout(() => {
+                input.value = textOf(store.get(), indexOf(props))
+              })
+            )
+          }
+        },
+        true
+      )
       write()
       const unsubscribe = store.subscribe(write)
       return () => {
-        input.ownerDocument.removeEventListener("reset", onReset, true)
+        unlisten()
         unsubscribe()
         // React's hidden <Activity> keeps the input and its text in the page,
         // so the text still blocks its form.

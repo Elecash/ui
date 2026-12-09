@@ -34,7 +34,7 @@ import { isDisabled } from "../../foundation/lists/listbox-parts"
 import { listKeyDown } from "../../foundation/lists/listbox-keyboard"
 import { opensIntoList } from "../../foundation/lists/listbox-search"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
-import { on } from "../../foundation/kernel/events"
+import { onDocument } from "../../foundation/kernel/events"
 import { createTouchPress } from "../../foundation/focus/press-keeps-focus"
 import {
   composingInput,
@@ -472,7 +472,7 @@ function autocompleteApiBody(
 
   // A form reset puts the default text back.
   function bindReset(el: HTMLInputElement) {
-    return on(
+    return onDocument(
       el.ownerDocument,
       "reset",
       (event) => {
@@ -490,7 +490,7 @@ function autocompleteApiBody(
           }
         })
       },
-      { capture: true }
+      true
     )
   }
 

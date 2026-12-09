@@ -44,7 +44,7 @@ import { isRTL } from "../../foundation/platform/env"
 import { prefersReducedMotion } from "../../foundation/platform/platform"
 import { bindTabStop, releaseTabStop } from "../../foundation/focus/tabbable"
 import { sheetPhysics } from "../../foundation/motion/physics"
-import { on } from "../../foundation/kernel/events"
+import { on, onDocument } from "../../foundation/kernel/events"
 import type { PrimitiveContext } from "../../foundation/kernel/primitive-types"
 import { createChange } from "../../foundation/kernel/input-source"
 import { elements } from "../../foundation/kernel/elements"
@@ -110,10 +110,8 @@ const physics = {
   rubberBandDimension: null,
 }
 
-function onVisibilityChange(doc: Document, listener: () => void) {
-  doc.addEventListener("visibilitychange", listener)
-  return () => doc.removeEventListener("visibilitychange", listener)
-}
+const onVisibilityChange = (doc: Document, listener: () => void) =>
+  onDocument(doc, "visibilitychange", listener)
 
 function snapType(
   state: Pick<State, "orientation" | "dragFree">,

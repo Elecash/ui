@@ -624,6 +624,30 @@ cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test spe
 cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test specs/rows.counts --project react -g 'closed rows read no control.s labels as they mount'
 ```
 
+<a id="forms-mount"></a>
+
+### forms.mount
+
+**Measures:** Listeners added to and removed from the document while more text inputs, textareas, password inputs, fields and radio groups bind and unbind, after the first of each.
+
+**Why:** Adding a listener to a target, or removing one, looks through the listeners it already has. Each input added two `reset` listeners to the document as it bound, and each field three more, so a long form mounted and unmounted in quadratic time. Controls now share one document listener per event type.
+
+**Budget:**
+
+- No `documentListeners` calls.
+
+**Notes:** The first control of each kind adds the listeners the rest share.
+
+**Tests:**
+
+- `document-listeners.test.ts` › binding <n> more of each form control adds no document listener
+
+**Run:**
+
+```bash
+cd packages/core && ../../scripts/test-slot.sh npx vitest run test/document-listeners.test.ts -t 'binding <n> more of each form control adds no document listener'
+```
+
 <a id="select-arrow-key"></a>
 
 ### select.arrow-key

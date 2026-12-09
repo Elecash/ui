@@ -37,7 +37,7 @@ export {
 export { createSettle, settleDraft } from "./draft"
 export { takeEarlyText } from "./early-text"
 export { elements } from "./elements"
-export { isComposing, isEditing, on, selectEvent } from "./events"
+export { isComposing, isEditing, on, onDocument, selectEvent } from "./events"
 export { itemKey } from "./item-key"
 export { createUndoStack, type UndoStackOptions } from "./undo-stack"
 export { css } from "./inline-style"

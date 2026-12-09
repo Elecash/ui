@@ -9,6 +9,7 @@ import {
 } from "../../foundation/forms/form"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
 import type { Store } from "../../foundation/kernel/store"
+import { onDocument } from "../../foundation/kernel/events"
 import { selects } from "../../foundation/kernel/selects"
 import type { RadioProps, RadioState } from "./radio"
 import {
@@ -75,17 +76,21 @@ function bindRadioGroup(
       target.blur()
     }
   }
-  const doc = el.ownerDocument
   el.addEventListener("click", onClick)
   el.addEventListener("focusin", onFocusIn)
-  doc.addEventListener("pointerdown", onPointerDown, true)
+  const unlisten = onDocument(
+    el.ownerDocument,
+    "pointerdown",
+    onPointerDown,
+    true
+  )
   const unname = nameFromLegend(el)
   return () => {
     unname()
     unbind()
     el.removeEventListener("click", onClick)
     el.removeEventListener("focusin", onFocusIn)
-    doc.removeEventListener("pointerdown", onPointerDown, true)
+    unlisten()
   }
 }
 

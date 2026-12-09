@@ -3,7 +3,12 @@
 // form reset puts every default back. Parts that show whether a field is
 // filled, or size a textarea to its text, hear all of them through here.
 
+import { onDocument } from "../kernel/events"
+
 type TextControl = HTMLInputElement | HTMLTextAreaElement
+
+// An element a form resets.
+type FormControl = Element & { readonly form: HTMLFormElement | null }
 
 /** What changed the value: typing, a write from code, or a form reset. */
 type ValueSource = "input" | "write" | "reset"
@@ -33,6 +38,21 @@ function afterReset(event: Event, run: () => void) {
       run()
     }
   })
+}
+
+// Runs `run` after each reset of the control's form, once the form put its
+// controls back.
+function watchDocumentReset(input: FormControl, run: () => void) {
+  return onDocument(
+    pageDocument(input),
+    "reset",
+    (event) => {
+      if (event.target === input.form) {
+        afterReset(event, run)
+      }
+    },
+    true
+  )
 }
 
 // State set from script, like a custom element's `value` property, fires no
@@ -149,17 +169,11 @@ function intercept(el: TextControl) {
   }
   const { wrapper, unwrap } = layer
   const onInput = () => notify(el, "input")
-  const onReset = (event: Event) => {
-    if (event.target === el.form) {
-      afterReset(event, () => notify(el, "reset"))
-    }
-  }
-  const doc = pageDocument(el)
   el.addEventListener("input", onInput)
-  doc.addEventListener("reset", onReset, true)
+  const unwatchReset = watchDocumentReset(el, () => notify(el, "reset"))
   restores.set(el, () => {
     el.removeEventListener("input", onInput)
-    doc.removeEventListener("reset", onReset, true)
+    unwatchReset()
     if (Object.getOwnPropertyDescriptor(el, "value")?.set === wrapper.set) {
       unwrap()
       wrapped.delete(el)
@@ -185,6 +199,7 @@ export {
   pageDocument,
   type TextControl,
   type ValueSource,
+  watchDocumentReset,
   watchValue,
   writeFromScript,
   writeValue,

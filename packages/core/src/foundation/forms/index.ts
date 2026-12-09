@@ -79,6 +79,7 @@ export {
   afterReset,
   keepsValueOnReset,
   type TextControl,
+  watchDocumentReset,
   watchValue,
   writeValue,
   writingFromScript,

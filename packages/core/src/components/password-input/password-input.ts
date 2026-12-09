@@ -5,13 +5,13 @@ import {
   type ButtonElement,
 } from "../../foundation/platform/button"
 import { watchFieldsets } from "../../foundation/forms/form"
-import { afterReset } from "../../foundation/forms/value"
+import { watchDocumentReset } from "../../foundation/forms/value"
 import { createController } from "../../foundation/kernel/controller"
 import type {
   ChangeDetails,
   ChangeOptions,
 } from "../../foundation/kernel/details"
-import { on } from "../../foundation/kernel/events"
+import { onDocument } from "../../foundation/kernel/events"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
@@ -402,7 +402,7 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
             ),
             // Captured, so the field is a password field before the page's own
             // submit handlers run, and before the browser decides whether to offer to save it.
-            on(
+            onDocument(
               el.ownerDocument,
               "submit",
               (event) => {
@@ -410,18 +410,9 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
                   hide("form-submit", event)
                 }
               },
-              { capture: true }
+              true
             ),
-            on(
-              el.ownerDocument,
-              "reset",
-              (event) => {
-                if (event.target === el.form) {
-                  afterReset(event, () => hide("reset"))
-                }
-              },
-              { capture: true }
-            ),
+            watchDocumentReset(el, () => hide("reset")),
             () => view?.removeEventListener("pagehide", onPageHide),
           ]
           return () => cleanups.forEach((cleanup) => cleanup())

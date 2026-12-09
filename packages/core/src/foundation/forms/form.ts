@@ -13,8 +13,8 @@ import { documentOrder } from "../kernel/order"
 import { trusted } from "../kernel/trusted"
 import { visuallyHiddenStyle } from "../platform/style"
 import {
-  afterReset,
   pageDocument,
+  watchDocumentReset,
   writeValue,
   writingFromScript,
 } from "./value"
@@ -332,45 +332,6 @@ type Association = {
   reset: () => void
   // An ancestor fieldset or the form disabled the control, or enabled it again.
   disabled: (disabled: boolean) => void
-}
-
-type ResetEntry = {
-  input: HTMLInputElement
-  run: () => void
-}
-
-type DocumentReset = {
-  entries: Set<ResetEntry>
-  listen: (event: Event) => void
-}
-
-const documentResets = new WeakMap<Document, DocumentReset>()
-
-function watchDocumentReset(input: HTMLInputElement, run: () => void) {
-  const doc = pageDocument(input)
-  let watcher = documentResets.get(doc)
-  if (!watcher) {
-    const entries = new Set<ResetEntry>()
-    const listen = (event: Event) => {
-      for (const entry of entries) {
-        if (event.target === entry.input.form) {
-          afterReset(event, entry.run)
-        }
-      }
-    }
-    doc.addEventListener("reset", listen, true)
-    watcher = { entries, listen }
-    documentResets.set(doc, watcher)
-  }
-  const entry: ResetEntry = { input, run }
-  watcher.entries.add(entry)
-  return () => {
-    watcher.entries.delete(entry)
-    if (!watcher.entries.size) {
-      doc.removeEventListener("reset", watcher.listen, true)
-      documentResets.delete(doc)
-    }
-  }
 }
 
 // The form side of a hidden native input: a form reset, the browser focusing

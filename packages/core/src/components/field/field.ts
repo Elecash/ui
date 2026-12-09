@@ -38,7 +38,7 @@ import {
 } from "./field-attrs"
 import { registerById, type FieldSetState } from "./field-set"
 import { held } from "../../foundation/kernel/part"
-import { on } from "../../foundation/kernel/events"
+import { on, onDocument } from "../../foundation/kernel/events"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
@@ -414,9 +414,8 @@ function fieldApiBody(
         check()
       }
     }
-    for (const type of ["input", "change"]) {
-      el.ownerDocument.addEventListener(type, onChange)
-      cleanups.push(() => el.ownerDocument.removeEventListener(type, onChange))
+    for (const type of ["input", "change"] as const) {
+      cleanups.push(onDocument(el.ownerDocument, type, onChange))
     }
 
     // A submit, or reportValidity(), found the field invalid. It doesn't bubble.
@@ -441,18 +440,21 @@ function fieldApiBody(
     cleanups.push(() => el.removeEventListener("invalid", onInvalid, true))
 
     // A form reset hides the browser's validation again.
-    const onReset = (event: Event) => {
-      if (event.target !== form()) {
-        return
-      }
-      afterReset(event, () => {
-        store.set({ revealed: false })
-        readValidity(controlsIn(el))
-      })
-    }
-    el.ownerDocument.addEventListener("reset", onReset, true)
-    cleanups.push(() =>
-      el.ownerDocument.removeEventListener("reset", onReset, true)
+    cleanups.push(
+      onDocument(
+        el.ownerDocument,
+        "reset",
+        (event) => {
+          if (event.target !== form()) {
+            return
+          }
+          afterReset(event, () => {
+            store.set({ revealed: false })
+            readValidity(controlsIn(el))
+          })
+        },
+        true
+      )
     )
 
     // Passing `invalid`, or no longer passing it, starts the browser's validation over.

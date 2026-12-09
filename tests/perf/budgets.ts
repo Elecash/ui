@@ -219,6 +219,13 @@ const budgets = {
     // the element and to name its trigger.
     counts: { labels: 0 },
   },
+  "forms.mount": {
+    measures:
+      "Listeners added to and removed from the document while more text inputs, textareas, password inputs, fields and radio groups bind and unbind, after the first of each.",
+    why: "Adding a listener to a target, or removing one, looks through the listeners it already has. Each input added two `reset` listeners to the document as it bound, and each field three more, so a long form mounted and unmounted in quadratic time. Controls now share one document listener per event type.",
+    // The first control of each kind adds the listeners the rest share.
+    counts: { documentListeners: 0 },
+  },
   "select.arrow-key": {
     measures:
       "Work done by 10 ArrowDown presses 50 ms apart in an open select.",
