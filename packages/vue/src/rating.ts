@@ -70,6 +70,7 @@ const Rating = withElement(
       name: String,
       form: String,
       loop: optionalBoolean,
+      previewOnHover: optionalBoolean,
       getValueLabel: Function as PropType<
         (value: number, max: number) => string
       >,
@@ -99,6 +100,7 @@ const Rating = withElement(
         name: props.name ?? field?.name(),
         form: props.form,
         loop: props.loop,
+        previewOnHover: props.previewOnHover,
         getValueLabel: props.getValueLabel,
         controller: props.controller,
         debug: props.debug,

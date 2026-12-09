@@ -40,6 +40,7 @@ preview while a pointer moves over them. Its content renders once per star.
     name,
     form,
     loop,
+    previewOnHover,
     getValueLabel,
     controller,
     debug,
@@ -69,6 +70,8 @@ preview while a pointer moves over them. Its content renders once per star.
     form?: string
     /** Whether arrow keys wrap from the last star to the first. */
     loop?: boolean
+    /** Whether a pointer over the stars previews the score it would pick. Defaults to `true`. */
+    previewOnHover?: boolean
     /** Names a score, for each star's radio and for a read-only rating. */
     getValueLabel?: (value: number, max: number) => string
     /** Sets the score from anywhere. Create one with `createRatingController()`. */
@@ -96,6 +99,7 @@ preview while a pointer moves over them. Its content renders once per star.
     name: name ?? field?.name(),
     form,
     loop,
+    previewOnHover,
     getValueLabel,
     controller,
     debug,

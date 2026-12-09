@@ -72,6 +72,8 @@ class Rating {
   readonly form: InputSignal<RatingOptions["form"]> = input()
   /** Whether arrow keys wrap from the last star to the first. */
   readonly loop = input(undefined, { transform: optionalBoolean })
+  /** Whether a pointer over the stars previews the score it would pick. Defaults to `true`. */
+  readonly previewOnHover = input(undefined, { transform: optionalBoolean })
   /** Names a score, for each star's radio and for a read-only rating. */
   readonly getValueLabel: InputSignal<RatingOptions["getValueLabel"]> = input()
   /** Sets the score from anywhere. Create one with `createRatingController()`. */
@@ -91,6 +93,7 @@ class Rating {
     name: this.name() ?? this.#field?.name(),
     form: this.form(),
     loop: this.loop(),
+    previewOnHover: this.previewOnHover(),
     getValueLabel: this.getValueLabel(),
     controller: this.controller(),
   }))

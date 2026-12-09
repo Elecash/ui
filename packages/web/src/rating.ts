@@ -12,6 +12,7 @@ function defineRatingElements() {
     root: {
       tag: owner,
       formAssociated: true,
+      defaults: { previewOnHover: true },
       state: {
         value: {
           get: (api: RatingApi) => api.getValue(),

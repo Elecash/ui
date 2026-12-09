@@ -43,6 +43,7 @@ function Rating(
     "name",
     "form",
     "loop",
+    "previewOnHover",
     "getValueLabel",
     "controller",
     "debug",
