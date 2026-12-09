@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest"
 import { createApp, h, nextTick } from "vue"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselViewport,
+} from "../src/carousel"
 import { Combobox, ComboboxInput, ComboboxLabel } from "../src/combobox"
 import { Field, FieldLabel } from "../src/field"
 
@@ -45,6 +51,41 @@ test("a combobox input inside a labelled field keeps the label reference passed 
   expect(root.querySelector("input")!.getAttribute("aria-labelledby")).toBe(
     "mine"
   )
+  app.unmount()
+  root.remove()
+})
+
+test("a carousel and its slides keep the role description passed to them, like a translated one", async () => {
+  const root = document.createElement("div")
+  document.body.append(root)
+  const app = createApp(() =>
+    h(
+      Carousel,
+      { "aria-label": "Photos", "aria-roledescription": "carrousel" },
+      () =>
+        h(CarouselViewport, null, () =>
+          h(CarouselContent, null, () => [
+            h(
+              CarouselItem,
+              { "aria-roledescription": "diapositive" },
+              () => "A"
+            ),
+            h(CarouselItem, null, () => "B"),
+          ])
+        )
+    )
+  )
+  app.mount(root)
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const [own, made] = root.querySelectorAll('[data-slot="carousel-item"]')
+  expect(
+    root
+      .querySelector('[data-slot="carousel"]')!
+      .getAttribute("aria-roledescription")
+  ).toBe("carrousel")
+  expect(own!.getAttribute("aria-roledescription")).toBe("diapositive")
+  expect(made!.getAttribute("aria-roledescription")).toBe("slide")
   app.unmount()
   root.remove()
 })

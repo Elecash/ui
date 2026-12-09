@@ -58,4 +58,19 @@ describe("server rendering a carousel", () => {
     expect(html).toContain(">Stop<")
     expect(html).toContain('aria-live="off"')
   })
+  test("an author's role descriptions replace the carousel's, for another language", () => {
+    const html = renderToString(
+      <Carousel aria-label="Photos" aria-roledescription="carrousel">
+        <CarouselViewport>
+          <CarouselContent>
+            <CarouselItem aria-roledescription="diapositive">Un</CarouselItem>
+          </CarouselContent>
+        </CarouselViewport>
+      </Carousel>
+    )
+    expect(html).toContain('aria-roledescription="carrousel"')
+    expect(html).toContain('aria-roledescription="diapositive"')
+    expect(html).not.toContain('aria-roledescription="carousel"')
+    expect(html).not.toContain('aria-roledescription="slide"')
+  })
 })

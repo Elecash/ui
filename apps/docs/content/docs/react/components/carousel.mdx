@@ -32,7 +32,7 @@ Carousel
 
 Put the slides inside a viewport, then add the controls you need.
 
-The viewport is the scrolling window, and the content is the row of slides inside it, a flex row (a column when vertical). Name the carousel with `aria-label`, like "Featured products", and give Previous, Next, the indicators and the play toggle text, or an `aria-label` when they hold an icon.
+The viewport is the scrolling window, and the content is the row of slides inside it, a flex row (a column when vertical). Name the carousel with `aria-label`, like "Featured products", and give Previous, Next, the indicators and the play toggle text, or an `aria-label` when they hold an icon. Screen readers call it a "carousel" and each item a "slide". In another language, pass `aria-roledescription` on the carousel and its items, and leave it off while the carousel is disabled, since it has no role then.
 
 ## Usage
 
