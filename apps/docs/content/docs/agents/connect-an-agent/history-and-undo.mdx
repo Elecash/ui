@@ -13,12 +13,66 @@ These helpers are experimental. The examples reuse the bridge from the [Guide](.
 
 Start recording before the changes you want to keep:
 
+<FrameworkContent value="react">
+
 ```ts
 import { createHistory } from "@ui-sdk/react/history"
 import { agent } from "./agent"
 
 const history = createHistory(agent)
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { createHistory } from "@ui-sdk/vue/history"
+import { agent } from "./agent"
+
+const history = createHistory(agent)
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { createHistory } from "@ui-sdk/svelte/history"
+import { agent } from "./agent"
+
+const history = createHistory(agent)
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { createHistory } from "@ui-sdk/solid/history"
+import { agent } from "./agent"
+
+const history = createHistory(agent)
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { createHistory } from "@ui-sdk/web/history"
+import { agent } from "./agent"
+
+const history = createHistory(agent)
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { createHistory } from "@ui-sdk/angular/history"
+import { agent } from "./agent"
+
+const history = createHistory(agent)
+```
+
+</FrameworkContent>
 
 By default, the history records `value`, `checked` and `pressed` changes across the page, from people, agents, and your app. Use `within` to limit it to one element, such as the Guide's `<main>`:
 
@@ -39,11 +93,60 @@ Keep password, card and one-time-code fields outside the recorded panel. Their v
 
 Use `describeEntry` when you want a short sentence for each entry:
 
+<FrameworkContent value="react">
+
 ```ts
 import { describeEntry } from "@ui-sdk/react/history"
 
 const labels = history.entries().map(describeEntry)
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { describeEntry } from "@ui-sdk/vue/history"
+
+const labels = history.entries().map(describeEntry)
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { describeEntry } from "@ui-sdk/svelte/history"
+
+const labels = history.entries().map(describeEntry)
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { describeEntry } from "@ui-sdk/solid/history"
+
+const labels = history.entries().map(describeEntry)
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { describeEntry } from "@ui-sdk/web/history"
+
+const labels = history.entries().map(describeEntry)
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { describeEntry } from "@ui-sdk/angular/history"
+
+const labels = history.entries().map(describeEntry)
+```
+
+</FrameworkContent>
 
 For example: "Agent set Project name to Atlas". `history.position()` tells you how far you are through the entries. It starts at `0`; the end is `history.entries().length`.
 
@@ -128,6 +231,8 @@ Call `history.clear()` to forget every entry and keep the controls as they are. 
 
 `stageChanges` puts suggested values on the real controls. Try a different region in the Guide's Select:
 
+<FrameworkContent value="react">
+
 ```ts
 import { stageChanges } from "@ui-sdk/react/history"
 
@@ -135,6 +240,63 @@ const staged = await stageChanges(agent, [
   { ref: "Region", value: "north-america" },
 ])
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { stageChanges } from "@ui-sdk/vue/history"
+
+const staged = await stageChanges(agent, [
+  { ref: "Region", value: "north-america" },
+])
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { stageChanges } from "@ui-sdk/svelte/history"
+
+const staged = await stageChanges(agent, [
+  { ref: "Region", value: "north-america" },
+])
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { stageChanges } from "@ui-sdk/solid/history"
+
+const staged = await stageChanges(agent, [
+  { ref: "Region", value: "north-america" },
+])
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { stageChanges } from "@ui-sdk/web/history"
+
+const staged = await stageChanges(agent, [
+  { ref: "Region", value: "north-america" },
+])
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { stageChanges } from "@ui-sdk/angular/history"
+
+const staged = await stageChanges(agent, [
+  { ref: "Region", value: "north-america" },
+])
+```
+
+</FrameworkContent>
 
 Each change is `{ ref, key?, value }`. `key` defaults to `"value"`; use `"checked"` for a checkbox. The component must be mounted, expose that key in its snapshot, and advertise the matching `set<Key>` action.
 

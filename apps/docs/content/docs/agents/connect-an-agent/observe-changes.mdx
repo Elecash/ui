@@ -11,6 +11,8 @@ Reuse the bridge from the [Guide](./guide). The examples below go in a module th
 
 This subscription collects changes made outside the bridge. That includes a person's interactions and changes made by your application:
 
+<FrameworkContent value="react">
+
 ```ts
 import type { ObservedChange } from "@ui-sdk/react/observe"
 import { agent } from "./agent"
@@ -23,6 +25,88 @@ const stop = agent.subscribe((change) => {
   }
 })
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import type { ObservedChange } from "@ui-sdk/vue/observe"
+import { agent } from "./agent"
+
+const changes: ObservedChange[] = []
+
+const stop = agent.subscribe((change) => {
+  if (change.source !== "agent") {
+    changes.push(change)
+  }
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import type { ObservedChange } from "@ui-sdk/svelte/observe"
+import { agent } from "./agent"
+
+const changes: ObservedChange[] = []
+
+const stop = agent.subscribe((change) => {
+  if (change.source !== "agent") {
+    changes.push(change)
+  }
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import type { ObservedChange } from "@ui-sdk/solid/observe"
+import { agent } from "./agent"
+
+const changes: ObservedChange[] = []
+
+const stop = agent.subscribe((change) => {
+  if (change.source !== "agent") {
+    changes.push(change)
+  }
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import type { ObservedChange } from "@ui-sdk/web/observe"
+import { agent } from "./agent"
+
+const changes: ObservedChange[] = []
+
+const stop = agent.subscribe((change) => {
+  if (change.source !== "agent") {
+    changes.push(change)
+  }
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import type { ObservedChange } from "@ui-sdk/angular/observe"
+import { agent } from "./agent"
+
+const changes: ObservedChange[] = []
+
+const stop = agent.subscribe((change) => {
+  if (change.source !== "agent") {
+    changes.push(change)
+  }
+})
+```
+
+</FrameworkContent>
 
 Before the agent's next turn, take the queued changes:
 

@@ -42,13 +42,62 @@ The [component skill](./skills) gives the agent a workflow to follow. Each packa
 
 Connect an agent to a UI built with ui-sdk and it can read component state and call component actions directly. For example, it can rename a project by calling the input's `setValue` action.
 
-Create the bridge before the page renders. Import it from the same package as your components; this example uses React:
+Create the bridge before the page renders. Import it from the same package as your components:
+
+<FrameworkContent value="react">
 
 ```ts
 import { createAgent } from "@ui-sdk/react/agent"
 
 const agent = createAgent()
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { createAgent } from "@ui-sdk/vue/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { createAgent } from "@ui-sdk/svelte/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { createAgent } from "@ui-sdk/solid/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { createAgent } from "@ui-sdk/web/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { createAgent } from "@ui-sdk/angular/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
 
 Once the page has rendered, `agent.snapshot()` lists its components, their state and their available actions. For a project-name input, it includes:
 

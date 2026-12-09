@@ -11,7 +11,9 @@ For a complete app you can run, follow the [Guide](./guide). It takes you from a
 
 ## Create the Bridge
 
-Create the bridge once. These examples use React:
+Create the bridge once:
+
+<FrameworkContent value="react">
 
 ```ts title="agent.ts"
 import { createAgent } from "@ui-sdk/react/agent"
@@ -20,6 +22,63 @@ const agent = createAgent()
 
 export { agent }
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts title="agent.ts"
+import { createAgent } from "@ui-sdk/vue/agent"
+
+const agent = createAgent()
+
+export { agent }
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts title="agent.ts"
+import { createAgent } from "@ui-sdk/svelte/agent"
+
+const agent = createAgent()
+
+export { agent }
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts title="agent.ts"
+import { createAgent } from "@ui-sdk/solid/agent"
+
+const agent = createAgent()
+
+export { agent }
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts title="agent.ts"
+import { createAgent } from "@ui-sdk/web/agent"
+
+const agent = createAgent()
+
+export { agent }
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts title="agent.ts"
+import { createAgent } from "@ui-sdk/angular/agent"
+
+const agent = createAgent()
+
+export { agent }
+```
+
+</FrameworkContent>
 
 The bridge finds the components already on the page when you create it, and registers new ones as they're created, so you can create it at startup or later, when an assistant opens.
 
@@ -38,6 +97,8 @@ Use the agent entry from the same package as your components:
 
 Render a ui-sdk input with an accessible name:
 
+<FrameworkContent value="react">
+
 ```tsx
 import { Input } from "@ui-sdk/react/input"
 import "./agent"
@@ -48,6 +109,78 @@ function ProjectName() {
 
 export { ProjectName }
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```vue
+<script setup lang="ts">
+import { Input } from "@ui-sdk/vue/input"
+import "./agent"
+</script>
+
+<template>
+  <Input aria-label="Project name" default-value="Apollo" />
+</template>
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```svelte
+<script lang="ts">
+  import { Input } from "@ui-sdk/svelte/input"
+  import "./agent"
+</script>
+
+<Input aria-label="Project name" defaultValue="Apollo" />
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```tsx
+import { Input } from "@ui-sdk/solid/input"
+import "./agent"
+
+function ProjectName() {
+  return <Input aria-label="Project name" defaultValue="Apollo" />
+}
+
+export { ProjectName }
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```html
+<script type="module">
+  import "@ui-sdk/web/input"
+  import "./agent"
+</script>
+
+<ui-input><input aria-label="Project name" value="Apollo" /></ui-input>
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { Component } from "@angular/core"
+import { Input } from "@ui-sdk/angular/input"
+import "./agent"
+
+@Component({
+  selector: "app-project-name",
+  imports: [Input],
+  template: `<input uiInput aria-label="Project name" defaultValue="Apollo" />`,
+})
+class ProjectName {}
+
+export { ProjectName }
+```
+
+</FrameworkContent>
 
 The name helps both people using a screen reader and agents identify the input. A [Field label](/docs/components/field) works too.
 
@@ -89,7 +222,7 @@ const result = await agent.act({
 })
 ```
 
-The input now reads **Atlas**. Its `onValueChange` callback runs with `details.source === "agent"`, so your app can respond to the change or cancel it. [Permissions](./permissions) covers those checks.
+The input now reads **Atlas**. Its change callback receives `source: "agent"`, so your app can respond to the change or cancel it. [Permissions](./permissions) covers those checks.
 
 You can use the label or the `ref` from the snapshot. A label matches whole words regardless of case and accents, so `"project name"` works too. If a label is ambiguous, the bridge returns an error with the matches. Use a specific `ref` to choose one.
 

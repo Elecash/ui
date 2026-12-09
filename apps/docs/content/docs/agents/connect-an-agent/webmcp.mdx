@@ -11,6 +11,8 @@ For a complete example with ChatGPT prompts, follow the [Guide](./guide).
 
 Import `registerTools` from the same package as your bridge:
 
+<FrameworkContent value="react">
+
 ```ts
 import { registerTools } from "@ui-sdk/react/agent"
 import { agent } from "./agent"
@@ -19,6 +21,68 @@ const unregister = registerTools(agent, {
   allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
 })
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { registerTools } from "@ui-sdk/vue/agent"
+import { agent } from "./agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { registerTools } from "@ui-sdk/svelte/agent"
+import { agent } from "./agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { registerTools } from "@ui-sdk/solid/agent"
+import { agent } from "./agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { registerTools } from "@ui-sdk/web/agent"
+import { agent } from "./agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { registerTools } from "@ui-sdk/angular/agent"
+import { agent } from "./agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
 
 The browser's agent can now read components and call their actions. You didn't write that agent, so `registerTools` asks for an `allow` of its own. It runs for every step the browser's agent asks for, after your bridge's [permissions](./permissions), and works the same way: return `false` to refuse a step. Here it asks you before every press. Your change callbacks still apply.
 

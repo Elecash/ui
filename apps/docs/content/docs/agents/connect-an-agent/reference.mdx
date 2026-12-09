@@ -11,11 +11,60 @@ Start with [Get Started](./index) for the basic calls, or follow the [Guide](./g
 
 Creates a bridge with `snapshot`, `act`, `query`, and `subscribe`:
 
+<FrameworkContent value="react">
+
 ```ts
 import { createAgent } from "@ui-sdk/react/agent"
 
 const agent = createAgent()
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { createAgent } from "@ui-sdk/vue/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { createAgent } from "@ui-sdk/svelte/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { createAgent } from "@ui-sdk/solid/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { createAgent } from "@ui-sdk/web/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { createAgent } from "@ui-sdk/angular/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
 
 Create it once, in the browser, at startup or later. It finds the components already on the page and registers new ones as they're created; importing the entry alone doesn't start registration. Use the same package as your components so they share one copy of the core.
 
@@ -286,6 +335,8 @@ Each definition is `{ name, description, inputSchema }`. Adapt it to your model 
 
 Registers the three tools with `document.modelContext.registerTool` when the browser provides it:
 
+<FrameworkContent value="react">
+
 ```ts
 import { registerTools } from "@ui-sdk/react/agent"
 
@@ -293,6 +344,63 @@ const unregister = registerTools(agent, {
   allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
 })
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { registerTools } from "@ui-sdk/vue/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { registerTools } from "@ui-sdk/svelte/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { registerTools } from "@ui-sdk/solid/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { registerTools } from "@ui-sdk/web/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { registerTools } from "@ui-sdk/angular/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
 
 `allow` is required. It decides each step the browser's agent asks for, after the bridge's own `allow`, and works the same way: return `false` to refuse the step, or `true` to let it run. A step with `confirm` is one you marked for a person, and `true` answers for them. A call that fails returns its error as the result, like `{ error: "…" }`, so the browser's agent can read what went wrong. It returns a cleanup function. In a browser without WebMCP, registration does nothing. See [WebMCP](./webmcp) for registration, cleanup, and tool annotations.
 

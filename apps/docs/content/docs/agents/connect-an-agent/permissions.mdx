@@ -11,6 +11,8 @@ The examples below use the **Region** Select from the [Guide](./guide).
 
 Without an `allow` callback, the bridge accepts supported actions. Add one to the `createAgent` call in `src/agent.ts` to let the agent change only Region:
 
+<FrameworkContent value="react">
+
 ```ts
 import { createAgent } from "@ui-sdk/react/agent"
 
@@ -19,6 +21,68 @@ const agent = createAgent({
     component === "select" && label === "Region" && action === "setValue",
 })
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { createAgent } from "@ui-sdk/vue/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action }) =>
+    component === "select" && label === "Region" && action === "setValue",
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { createAgent } from "@ui-sdk/svelte/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action }) =>
+    component === "select" && label === "Region" && action === "setValue",
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { createAgent } from "@ui-sdk/solid/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action }) =>
+    component === "select" && label === "Region" && action === "setValue",
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { createAgent } from "@ui-sdk/web/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action }) =>
+    component === "select" && label === "Region" && action === "setValue",
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { createAgent } from "@ui-sdk/angular/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action }) =>
+    component === "select" && label === "Region" && action === "setValue",
+})
+```
+
+</FrameworkContent>
 
 Return `true` to let an action run or `false` to refuse it. On a refusal, `act` returns `ok: false` and stops. Any earlier steps stay applied.
 
@@ -29,6 +93,8 @@ The callback runs before the step changes anything. A `press` that opens a close
 ## Ask First
 
 To ask the person before changing Region, return their answer from `allow`:
+
+<FrameworkContent value="react">
 
 ```ts
 import { createAgent } from "@ui-sdk/react/agent"
@@ -43,6 +109,93 @@ const agent = createAgent({
   },
 })
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { createAgent } from "@ui-sdk/vue/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action, args }) => {
+    if (component !== "select" || label !== "Region" || action !== "setValue") {
+      return false
+    }
+
+    return window.confirm(`Change Region to ${args[0]}?`)
+  },
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { createAgent } from "@ui-sdk/svelte/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action, args }) => {
+    if (component !== "select" || label !== "Region" || action !== "setValue") {
+      return false
+    }
+
+    return window.confirm(`Change Region to ${args[0]}?`)
+  },
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { createAgent } from "@ui-sdk/solid/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action, args }) => {
+    if (component !== "select" || label !== "Region" || action !== "setValue") {
+      return false
+    }
+
+    return window.confirm(`Change Region to ${args[0]}?`)
+  },
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { createAgent } from "@ui-sdk/web/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action, args }) => {
+    if (component !== "select" || label !== "Region" || action !== "setValue") {
+      return false
+    }
+
+    return window.confirm(`Change Region to ${args[0]}?`)
+  },
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { createAgent } from "@ui-sdk/angular/agent"
+
+const agent = createAgent({
+  allow: ({ component, label, action, args }) => {
+    if (component !== "select" || label !== "Region" || action !== "setValue") {
+      return false
+    }
+
+    return window.confirm(`Change Region to ${args[0]}?`)
+  },
+})
+```
+
+</FrameworkContent>
 
 Try changing Region through the console or ChatGPT again. **OK** allows the change; **Cancel** refuses it.
 
