@@ -283,6 +283,33 @@ test.describe("changes @enhancement", () => {
     await expect.poll(progress).toBe("1.0000")
   })
 
+  test("--carousel-page-height on the root follows the current page's tallest slide @enhancement", async ({
+    page,
+    open,
+  }) => {
+    await open("carousel")
+    const region = page.getByRole("region", { name: carouselFixture.label })
+    await region.evaluate((el) => {
+      el.querySelector<HTMLElement>(
+        '[data-slot="carousel-content"]'
+      )!.style.alignItems = "flex-start"
+      const slides = el.querySelectorAll<HTMLElement>(
+        '[data-slot="carousel-item"]'
+      )
+      slides.forEach((slide, index) => {
+        slide.style.height = `${100 + index * 50}px`
+      })
+    })
+    const height = () =>
+      region.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--carousel-page-height")
+      )
+    await expect.poll(height).toBe("100px")
+    await nextButton(page).click()
+    await expectShown(page, 1)
+    await expect.poll(height).toBe("150px")
+  })
+
   test("with loop, --carousel-progress goes round, whatever the track's rotation @enhancement", async ({
     page,
     open,

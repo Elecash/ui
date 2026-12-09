@@ -134,7 +134,14 @@ const components: Record<string, Group[]> = {
   ],
   resizable: [{ part: "panel", variables: ["--resizable-panel-size"] }],
   carousel: [
-    { part: "root", variables: ["--carousel-interval", "--carousel-progress"] },
+    {
+      part: "root",
+      variables: [
+        "--carousel-interval",
+        "--carousel-progress",
+        "--carousel-page-height",
+      ],
+    },
     { part: "content", variables: ["--carousel-display"] },
     { part: "item", variables: ["--carousel-item-progress"] },
   ],
@@ -326,6 +333,8 @@ const meaning: Record<string, string> = {
     "How long each page shows while rotating, like `500ms`. Time a progress bar's animation with it.",
   "--carousel-progress":
     "How far the slides have scrolled, from 0 at the first page to 1 at the last, or round the loop. It follows every frame of a scroll or spring.",
+  "--carousel-page-height":
+    "The height of the tallest slide on the current page, like `320px`. Give the viewport this height to follow it.",
   "--carousel-display":
     "Set it yourself: how the content lays out its slides, like `grid`. Flex by default.",
   "--carousel-item-progress":

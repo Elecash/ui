@@ -158,6 +158,8 @@ As the carousel pattern asks, rotation stops when keyboard focus moves in and do
 
 Each slide gets its own `--carousel-item-progress`, 0 while its page rests. It rises toward 1 as the slide waits a page ahead and falls toward -1 as it moves a page behind, so slides can fade, scale or tilt as they come and go in CSS. Read it as `var(--carousel-item-progress, 0)` so the first paint has a value too.
 
+`--carousel-page-height` on the root holds the height of the tallest slide on the current page, like `320px`. To let a horizontal carousel grow and shrink with its slides, give the viewport `height: var(--carousel-page-height)` and the content `align-items: start`, so slides keep their own height.
+
 `onPageChangeComplete` runs once the slides come to rest on a page, after a spring, a drag or a scroll.
 Start work there that would stutter the motion, like loading the next slides' images.
 
