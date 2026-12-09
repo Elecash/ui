@@ -875,23 +875,23 @@ describe("createHistory", () => {
 
     const undone = history.undoSource("agent")
     await vi.waitFor(() => expect(asked).toHaveLength(1))
-    // While Name's undo waits: a field the undo leaves alone, and Email, which it hasn't reached.
+    // While Email's undo waits: a field the undo leaves alone, and Name, which it hasn't reached.
     notes.api.setValue("Call back")
-    email.api.setValue("ada@work.example")
+    name.api.setValue("Ada Lovelace")
     asked[0](true)
     expect(await undone).toMatchObject([{ key: "value", value: "" }])
     expect([name.get().value, email.get().value, notes.get().value]).toEqual([
+      "Ada Lovelace",
       "",
-      "ada@work.example",
       "Call back",
     ])
     expect(
       history.entries().map((entry) => [describeEntry(entry), entry.reverted])
     ).toEqual([
-      ["Agent set Name to Ada", true],
-      ["Agent set Email to ada@example.com", undefined],
+      ["Agent set Name to Ada", undefined],
+      ["Agent set Email to ada@example.com", true],
       ["You set Notes to Call back", undefined],
-      ["You set Email to ada@work.example", undefined],
+      ["You set Name to Ada Lovelace", undefined],
     ])
   })
 
