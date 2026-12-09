@@ -142,6 +142,15 @@ test("web.md loads web.js and leaves out the imports that define tags", async ()
   )
   expect(page).toContain("- [Button](/docs/web-components/components/button):")
   expect(page).not.toContain("Defined by")
+  const pinned = await frameworkLlms("web-components", link, {
+    site: "https://ui-sdk.dev",
+    release: "1.2.0",
+  })
+  expect(pinned).toContain(
+    '<script type="module" src="https://ui-sdk.dev/web@1.2.0.js"></script>'
+  )
+  expect(pinned).toContain('from "https://ui-sdk.dev/web@1.2.0/core.js"')
+  expect(pinned).not.toContain("https://ui-sdk.dev/web.js")
   expect(await frameworkLlms("web-components", link)).toContain(
     'Defined by `import "@ui-sdk/web/button"`.'
   )
