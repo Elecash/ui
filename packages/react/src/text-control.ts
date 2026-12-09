@@ -42,7 +42,7 @@ function elementProps<Props extends TextProps>(
     name: field?.name,
     ...props,
     value,
-    defaultValue,
+    defaultValue: value === undefined ? defaultValue : undefined,
     onChange: props.onChange ?? (value === undefined ? undefined : ignore),
   }
 }

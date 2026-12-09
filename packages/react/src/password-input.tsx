@@ -87,7 +87,7 @@ function PasswordInputControl({
   const element = {
     ...props,
     value,
-    defaultValue,
+    defaultValue: value === undefined ? defaultValue : undefined,
     onChange: props.onChange ?? (value === undefined ? undefined : ignore),
     render: controlRender(field, "input", render),
   }

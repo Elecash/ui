@@ -142,7 +142,7 @@ input.value = "Hollis Grant"
 input.addEventListener("valuechange", (event) => setName(event.detail.value))
 ```
 
-See [State and Events](../state-and-events) for the shared controlled-state conventions. Input's [reasons](#reasons) tell typing, clearing, resetting and controller changes apart.
+See [State and Events](../state-and-events) for the shared controlled-state conventions. Input's [reasons](#reasons) tell typing, clearing, resetting and controller changes apart. A form reset leaves an input you control through its `value` property as it is, unless it has a `default-value`: then the reset asks for that value through `valuechange`, with reason `"reset"`.
 
 ## Filtering What's Typed
 

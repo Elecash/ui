@@ -139,7 +139,7 @@ class Example {
 export { Example }
 ```
 
-See [State and Events](../state-and-events) for the shared controlled-state conventions. Input's [reasons](#reasons) tell typing, clearing, resetting and controller changes apart.
+See [State and Events](../state-and-events) for the shared controlled-state conventions. Input's [reasons](#reasons) tell typing, clearing, resetting and controller changes apart. A form reset leaves a controlled input as it is, unless you also pass `defaultValue`: then the reset asks for that value through `valueChange`, with reason `"reset"`.
 
 ## Filtering What's Typed
 

@@ -278,6 +278,7 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
     ...settings(options),
   }),
   live: ["value"],
+  formField: true,
   controlled: ["value", "visible"],
   sync: (options) => ({
     ...syncText(options),

@@ -169,6 +169,7 @@ const inputPrimitive = /* @__PURE__ */ definePrimitive({
   },
   state: (options: InputOptions) => initialText(options),
   live: ["value"],
+  formField: true,
   sync: syncText,
   api: (context) => textFieldApi(context, createChange(context), "root"),
   slots: (slot) => ({
@@ -249,6 +250,7 @@ const textareaPrimitive = /* @__PURE__ */ definePrimitive({
     autoResize: !!options.autoResize,
   }),
   live: ["value"],
+  formField: true,
   sync: (options) => ({
     ...syncText(options),
     autoResize: !!options.autoResize,
