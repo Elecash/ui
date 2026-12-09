@@ -24,6 +24,7 @@ import {
   type PropType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import { hasChild, slotContent } from "./children"
 import { createParts, withElement } from "./create-parts"
 import {
@@ -128,9 +129,11 @@ const Tree = withElement(
     },
     slots: Object as PartSlots<typeof treePrimitive, "root">,
     setup(props, { slots, emit }) {
+      const reported = useReported()
       const tree = usePrimitive(treePrimitive, () => ({
         ...copyProps(props),
         value: orModel(props.value, props.modelValue),
+        onAction: reported(props.onAction),
         onValueChange: (
           value: Value,
           details: ChangeDetails<TreeValueChangeReason>

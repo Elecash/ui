@@ -46,6 +46,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   hasChild,
   learnLabels,
@@ -621,8 +622,9 @@ const ComboboxCreate = /* @__PURE__ */ (() =>
       setup(props, { slots }) {
         const combobox = useCombobox()
         combobox.instance.use(comboboxCreate)
+        const reported = useReported()
         const part = () => ({
-          onCreate: props.onCreate,
+          onCreate: reported(props.onCreate),
           minLength: props.minLength,
         })
         return usePart(combobox, "create", part, undefined, {

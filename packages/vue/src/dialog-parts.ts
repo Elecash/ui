@@ -22,6 +22,7 @@ import {
   type PropType,
   type SetupContext,
 } from "vue"
+import { useReported } from "./action-errors"
 import { slotContent } from "./children"
 import {
   containerProp,
@@ -338,10 +339,11 @@ function defineDialogParts(
       setup(props) {
         // Keyed by its own id, so several Close parts stay apart.
         const id = useId()
+        const reported = useReported(true)
         const part = () => ({
           id,
           value: props.value,
-          action: props.action ?? props.onAction,
+          action: reported(props.action ?? props.onAction),
         })
         return usePart(useHandle(primitive), "close", part, undefined, "button")
       },

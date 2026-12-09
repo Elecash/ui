@@ -21,6 +21,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   optionalBoolean,
   type StateSlots,
@@ -49,6 +50,9 @@ const fromOf = (spec: PropSpec, key: string) => {
   return { slot, prop }
 }
 
+type Action = () => unknown
+const unreported = (action: Action | undefined) => action
+
 // A list's api, whose items' values key their parts.
 type ListApi = { internal: { keyOf: (value: unknown) => string } }
 
@@ -58,6 +62,7 @@ type SlotField = {
   from: { slot: string; prop: string } | undefined
   required: boolean
   key: boolean
+  action: boolean
 }
 
 const emptyRecord: Record<string, unknown> = Object.freeze({})
@@ -80,6 +85,7 @@ function compileSlotFields(slotSchema: Record<string, PropSpec>) {
       required:
         typeof spec === "object" && !!(spec as { required?: boolean }).required,
       key: kind === "key",
+      action: kind === "action",
     })
   }
   return fields
@@ -470,6 +476,9 @@ function createParts<
   const options = Object.keys(schema.options).filter(
     (option) => kindOf(schema.options[option]) !== "callback"
   )
+  const actions = options.filter(
+    (option) => kindOf(schema.options[option]) === "action"
+  )
   const rootSchema = tagOf.root ? (schema.slots.root ?? {}) : {}
   const rootFields = tagOf.root ? compileSlotFields(rootSchema) : []
   const rootEvents = eventsOf({ ...schema.options, ...rootSchema })
@@ -501,11 +510,16 @@ function createParts<
         )
       }
     }
+    const reported = compiled.some((field) => field.action)
+      ? useReported()
+      : unreported
     return () => {
       const result: Record<string, unknown> = callbacks ? { ...callbacks } : {}
       for (let index = 0; index < compiled.length; index++) {
-        const { prop, from, key } = compiled[index]
-        let value = props[prop]
+        const { prop, from, key, action } = compiled[index]
+        let value = action
+          ? reported(props[prop] as Action | undefined)
+          : props[prop]
         if (value === undefined && prop === model) {
           value = props.modelValue
         }
@@ -540,6 +554,7 @@ function createParts<
             }
           })
         : undefined
+      const reported = actions.length ? useReported() : unreported
       const handle = usePrimitive(primitive, () => {
         const current: Record<string, unknown> = callbacks
           ? { ...callbacks }
@@ -547,6 +562,10 @@ function createParts<
         for (let index = 0; index < options.length; index++) {
           const option = options[index]
           current[option] = props[option]
+        }
+        for (let index = 0; index < actions.length; index++) {
+          const action = actions[index]
+          current[action] = reported(current[action] as Action | undefined)
         }
         if (model && current[model] === undefined) {
           current[model] = props.modelValue

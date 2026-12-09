@@ -94,6 +94,8 @@ Keep the label and change only the visual, as above. If the text has to change t
 
 If the handler throws or its Promise rejects, `state.error` holds the error. Use it to show a message or a retry label. The next press clears the error and runs the handler again.
 
+The error also reaches `onErrorCaptured` and `app.config.errorHandler`, like an error from any other listener, so the reporting your app already has still sees it.
+
 The demo uses a [`#render` slot](/docs/vue/parts-and-composition#read-the-state) to show the error beside the button. The default slot receives the state too.
 
 <ComponentExample

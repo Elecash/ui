@@ -83,5 +83,10 @@ test("every kitchen sink variant renders and responds", async ({
   await expect(
     page.locator('[data-variant="separator-decorative"] [role="separator"]')
   ).toHaveCount(0)
-  expect(errors).toEqual([])
+  // Vue reports what an action rejects with, like a plain listener's error.
+  expect(
+    errors.filter(
+      (error) => framework !== "vue" || !error.includes("Couldn't save")
+    )
+  ).toEqual([])
 })

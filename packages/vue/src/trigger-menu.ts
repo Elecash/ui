@@ -26,6 +26,7 @@ import {
   type InjectionKey,
   type PropType,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   hasChild,
   NotPlaced,
@@ -122,10 +123,12 @@ const TriggerMenu = /* @__PURE__ */ renderless(
     setup(props, { slots, emit }) {
       const inherited = inject(EditorKey, () => undefined)
       provide(ContainerKey, () => props.container)
+      const reported = useReported()
       const menu = usePrimitive(triggerMenuPrimitive, () => ({
         ...copyProps(props),
         open: orModel(props.open, props.modelValue),
         container: undefined,
+        onSelect: reported(props.onSelect),
         editor: props.editor ?? inherited(),
         onOpenChange: (open: boolean, details: OpenDetails) => {
           // The change event runs first, so canceling it also keeps v-model as it was.

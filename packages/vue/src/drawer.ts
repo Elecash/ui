@@ -28,6 +28,7 @@ import {
   type InjectionKey,
   type PropType,
 } from "vue"
+import { useReported } from "./action-errors"
 import { slotContent } from "./children"
 import {
   containerProp,
@@ -340,10 +341,11 @@ const DrawerClose = withElement(
     setup(props) {
       // Keyed by its own id, so several Close parts stay apart.
       const id = useId()
+      const reported = useReported(true)
       const part = () => ({
         id,
         value: props.value,
-        action: props.action ?? props.onAction,
+        action: reported(props.action ?? props.onAction),
       })
       return usePart(useDrawer(), "close", part, undefined, "button")
     },

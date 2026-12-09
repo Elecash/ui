@@ -38,6 +38,7 @@ import {
   type PropType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   hasChild,
   NotPlaced,
@@ -171,10 +172,12 @@ const Menu = /* @__PURE__ */ renderless(
         onValueChange: (value: string, details: MenuValueChangeDetails) =>
           emit("valueChange", value, details),
       }
+      const reported = useReported()
       const menu = usePrimitive(menuPrimitive, () => ({
         ...copyProps(props, "container"),
         open: orModel(props.open, props.modelValue),
         menubar: menubar ? () => menubar.api : undefined,
+        onAction: reported(props.onAction),
         ...callbacks,
       }))
       useControllerEntry(() => props.controller, menu)
@@ -358,7 +361,12 @@ const MenuItem = withElement(
     setup(props, { slots }) {
       const menu = useMenu()
       const id = useId()
-      const item = () => ({ ...copyProps(props), id })
+      const reported = useReported()
+      const item = () => ({
+        ...copyProps(props),
+        id,
+        onSelect: reported(props.onSelect),
+      })
       return usePart(menu, "item", item, undefined, {
         tag: "div",
         children: (state) => [

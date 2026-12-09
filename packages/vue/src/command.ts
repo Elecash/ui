@@ -26,6 +26,7 @@ import {
   type PropType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   hasChild,
   NotPlaced,
@@ -135,9 +136,11 @@ const Command = withElement(
     },
     slots: Object as PartSlots<typeof commandPrimitive, "root">,
     setup(props, { slots, emit }) {
+      const reported = useReported()
       const command = usePrimitive(commandPrimitive, () => ({
         ...copyProps(props),
         value: orModel(props.value, props.modelValue),
+        onAction: reported(props.onAction),
         onValueChange: (
           value: string | null,
           details: CommandValueChangeDetails
@@ -251,6 +254,7 @@ const CommandItem = withElement(
         label: props.label ?? props.value,
         shortcut: props.shortcut,
       }))
+      const reported = useReported()
       const item = () => {
         const key = props.value ?? generated
         return {
@@ -262,7 +266,7 @@ const CommandItem = withElement(
           shortcut: props.shortcut,
           page: props.page,
           index: props.index,
-          onSelect: props.onSelect,
+          onSelect: reported(props.onSelect),
           group,
           inPage,
           data,
