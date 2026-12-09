@@ -55,6 +55,23 @@ function trackHover(options: {
   }
 }
 
+const measuring = new Set<() => (() => void) | undefined>()
+
+// Indicators that remeasure in the same task, like every tab list of a page
+// as it mounts, read all their boxes before any writes, so layout runs once.
+function measureTogether(measure: () => (() => void) | undefined) {
+  if (!measuring.size) {
+    queueMicrotask(flushMeasures)
+  }
+  measuring.add(measure)
+}
+
+function flushMeasures() {
+  const batch = [...measuring]
+  measuring.clear()
+  batch.map((measure) => measure()).forEach((write) => write?.())
+}
+
 /**
  * Keeps an indicator over a list's active item, like the selected tab, without
  * a render: measures the item against the list once they bind, whenever
@@ -71,7 +88,7 @@ function bindIndicator(options: {
   // active one when the pointer leaves the list.
   followHover: () => boolean
 }) {
-  const update = () => {
+  const measure = () => {
     const list = options.list()
     // A list an ancestor hides measures as an empty box. The last one stays,
     // so showing it again doesn't animate from nothing.
@@ -79,8 +96,10 @@ function bindIndicator(options: {
       return
     }
     const item = hover.hovered() ?? options.active()
-    options.write(item && list ? layoutBox(item, list) : undefined)
+    const box = item && list ? layoutBox(item, list) : undefined
+    return () => options.write(box)
   }
+  const update = () => measure()?.()
   const hover = trackHover({
     list: options.list,
     itemOf: (target) => {
@@ -96,7 +115,11 @@ function bindIndicator(options: {
       : new ResizeObserver(update)
   // The watched set holds what it watches, so items that left leave it, or they stay alive.
   const observed = new Set<Element>()
+  let active = true
   const remeasure = () => {
+    if (!active) {
+      return
+    }
     const list = options.list()
     const targets = new Set(
       list ? [list, ...list.querySelectorAll(options.itemSelector)] : []
@@ -115,7 +138,7 @@ function bindIndicator(options: {
       observer?.observe(target)
     }
     hover.listen()
-    update()
+    measureTogether(measure)
   }
   const unsubscribe = options.subscribe(remeasure)
   // A new `dir` moves every item to the other side without resizing one.
@@ -135,6 +158,8 @@ function bindIndicator(options: {
   // Items bind in the same commit. Measure once they have.
   queueMicrotask(remeasure)
   return () => {
+    active = false
+    measuring.delete(measure)
     unsubscribe()
     observer?.disconnect()
     flips?.disconnect()

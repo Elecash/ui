@@ -260,6 +260,30 @@ cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test spe
 cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test specs/tabs.counts --project react -g 'arrow keys do no work that grows with the tab count'
 ```
 
+<a id="tabs-mount"></a>
+
+### tabs.mount
+
+**Measures:** Layouts while many tab lists with an indicator mount together.
+
+**Why:** Each indicator read its tab's box right after the one before it wrote its own, so the page was laid out once per list and mounting grew with the square of the page.
+
+**Budget:**
+
+- `layouts`: 2.
+
+**Notes:** One layout as the lists mount and the indicators read their boxes, one for the frame once they wrote them. 101 for 100 lists before.
+
+**Tests:**
+
+- `tabs.counts.spec.ts` › their indicators lay the page out a fixed number of times
+
+**Run:**
+
+```bash
+cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test specs/tabs.counts --project react -g 'their indicators lay the page out a fixed number of times'
+```
+
 <a id="grid-arrow-key"></a>
 
 ### grid.arrow-key

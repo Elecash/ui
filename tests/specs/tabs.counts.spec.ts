@@ -2,10 +2,12 @@ import { expect, test } from "../fixtures"
 import { budgets } from "../perf/budgets"
 import {
   countCalls,
+  countRestyles,
   readCounts,
   report,
   resetCounts,
   sizes,
+  waitFrames,
 } from "../perf/init"
 
 // Count gates for roving focus. See tests/perf/budgets.ts.
@@ -47,6 +49,39 @@ test.describe("work per interaction in a long tab list", () => {
         result.counts.requestAnimationFrame ?? 0,
         "A switch asked for more than its panel's first frame. See tests/perf/README.md#tabs-arrow-key."
       ).toBeLessThanOrEqual(budget.counts.requestAnimationFrame)
+    })
+  }
+})
+
+test.describe("tab lists that mount together", () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(
+      browserName !== "chromium",
+      "Counts layouts from a Chromium trace."
+    )
+  })
+
+  for (const n of sizes) {
+    test(`their indicators lay the page out a fixed number of times (n=${n})`, async ({
+      page,
+      open,
+    }) => {
+      const budget = budgets["tabs.mount"]
+      await open("tab-lists-perf", { n: String(n) })
+      const result = await countRestyles(page, async () => {
+        await page.getByRole("button", { name: "Mount" }).click()
+        await expect(page.locator(".indicator[data-visible]")).toHaveCount(n)
+        await waitFrames(page, 2)
+      })
+      report("tabs.mount", n, {
+        counts: { layouts: result.layouts.length },
+        renders: {},
+        subscriptions: 0,
+      })
+      expect(
+        result.layouts.length,
+        "Each indicator laid the page out on its own. See tests/perf/README.md#tabs-mount."
+      ).toBeLessThanOrEqual(budget.layouts)
     })
   }
 })

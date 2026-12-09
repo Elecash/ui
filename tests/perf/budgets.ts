@@ -75,6 +75,13 @@ const budgets = {
       requestAnimationFrame: 12,
     },
   },
+  "tabs.mount": {
+    measures: "Layouts while many tab lists with an indicator mount together.",
+    why: "Each indicator read its tab's box right after the one before it wrote its own, so the page was laid out once per list and mounting grew with the square of the page.",
+    // One layout as the lists mount and the indicators read their boxes,
+    // one for the frame once they wrote them. 101 for 100 lists before.
+    layouts: 2,
+  },
   "grid.arrow-key": {
     measures:
       "Cells notified when an arrow key moves the active cell of a grid.",
