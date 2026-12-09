@@ -398,7 +398,7 @@ Callbacks get the new value first, then the details. A bound `value` only update
 
 No WAI-ARIA pattern covers a color picker, so it's built from ones that do. The picker is a group. The area's thumb and each slider's thumb follow the [WAI-ARIA slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), and the area's thumb names both of its channels, like "Saturation 76%, Brightness 96%". The presets follow the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), and each one is named by its color, like "vivid red", as is `ColorPickerSwatch`.
 
-The thumbs, inputs and presets are named in English by default. Pass `aria-label` to name them in another language.
+The thumbs, inputs and presets are named in English by default. Pass `aria-label` to name them in another language. The area's thumb also reads its two values in English, like "Saturation 50%, Brightness 30%": pass `aria-valuetext` to say them in another language, built from the value so it follows each move.
 
 ### Keyboard
 

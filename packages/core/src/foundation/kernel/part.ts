@@ -399,6 +399,7 @@ const authorOwned = new Set([
   "aria-labelledby",
   "aria-description",
   "aria-roledescription",
+  "aria-valuetext",
   "title",
   "autocomplete",
   "autocapitalize",
