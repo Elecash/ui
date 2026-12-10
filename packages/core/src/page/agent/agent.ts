@@ -3173,10 +3173,13 @@ function createAgent(
     // Replacing or clearing a value also asks the items it takes out, so
     // dropping a marked selection needs a person just as adding it does.
     const changed = () => {
-      if (action !== "setValue" && !/^clear/.test(action)) {
+      const state = instance.get() as { value?: unknown; multiple?: boolean }
+      // A group that holds one, like a toggle group, lets go of it as it takes another.
+      const lets = action === "toggle" && state.multiple === false
+      if (action !== "setValue" && !/^clear/.test(action) && !lets) {
         return args[0]
       }
-      const current = (instance.get() as { value?: unknown }).value
+      const current = state.value
       return [args[0], current]
         .flat()
         .filter((value) => value !== undefined && value !== null)
