@@ -684,7 +684,9 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
       bind: dev ? checkPartName("StepperNext") : undefined,
     }),
   }),
-  agent: { actions: ["setValue", "next", "previous"] },
+  // Next and Back name no step, so the agent bridge couldn't ask a marked step
+  // before entering it. `setValue` names the step and asks it.
+  agent: { actions: ["setValue"] },
 })
 
 /**
