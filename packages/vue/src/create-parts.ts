@@ -104,6 +104,10 @@ const propTypes = {
   action: Function,
 }
 
+// A popup content's `anchor`, `initialFocus` and `finalFocus` take a
+// selector, an element or a function, so Vue checks no type.
+const popupTargets = new Set(["anchor", "initialFocus", "finalFocus"])
+
 // The runtime props of a part: those the schemas name.
 function runtimeProps(...schemas: Record<string, PropSpec>[]) {
   const props: Record<string, unknown> = {}
@@ -111,7 +115,7 @@ function runtimeProps(...schemas: Record<string, PropSpec>[]) {
     for (const key in schema) {
       const kind = kindOf(schema[key])
       if (kind !== "callback") {
-        props[key] = propTypes[kind]
+        props[key] = popupTargets.has(key) ? null : propTypes[kind]
       }
     }
   }
