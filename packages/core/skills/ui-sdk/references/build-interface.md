@@ -46,6 +46,7 @@ Read `node_modules/@ui-sdk/<framework>/docs/llms.txt` for the list, or https://u
 | Pick from a grid, like seats                         | Your own component on `createGridFocus`                                  |
 | Drag to reorder a list, or cards between columns     | Your own component on `createReorder` or `createTransfer`                |
 | Show a trace or request timings on a time axis       | Waterfall                                                                |
+| Show a sequence of events or steps on a timeline     | Timeline                                                                 |
 | Page through results                                 | Pagination                                                               |
 | Page through slides                                  | Carousel                                                                 |
 | Resizable panels                                     | Resizable                                                                |

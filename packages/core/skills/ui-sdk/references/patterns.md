@@ -145,9 +145,11 @@ const listbox = createListbox(context, {
 ```
 
 ```ts
-input: slot({
+input: slot<object>({
+  role: "combobox",
+  focus: "tab-stop",
+  keys: ["ArrowDown", "ArrowUp", "Enter", "Escape"],
   attrs: (state, { id, api }) => ({
-    role: "combobox",
     "aria-expanded": "true",
     "aria-controls": `${id}-list`,
     "aria-activedescendant": api.listbox.activeId(state),
