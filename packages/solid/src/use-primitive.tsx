@@ -787,7 +787,13 @@ function slotParts(
     const own = readPart(instance, part, "attrs", () =>
       partAttrs(part, part.props)
     )
-    return toSolidProps(yieldToAuthor(own, (name) => user[name] != null))
+    return toSolidProps(
+      yieldToAuthor(
+        own,
+        (name) => user[name] != null,
+        (name) => user[name]
+      )
+    )
   }
   // Computed when the element renders, not when the part's body runs: the
   // server computes memos as they're made, and a part behind a context

@@ -794,7 +794,11 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
       // in, like a field's on its control. An `id` the user gives, and what
       // `yieldToAuthor` leaves to the user, stay the user's.
       const resolved = current.attrs ?? currentAttrs()
-      const own = yieldToAuthor(resolved, (key) => attributes[key] != null)
+      const own = yieldToAuthor(
+        resolved,
+        (key) => attributes[key] != null,
+        (key) => attributes[key]
+      )
       for (const key in own) {
         const value = own[key]
         if (value !== undefined && !(key === "id" && attributes.id != null)) {

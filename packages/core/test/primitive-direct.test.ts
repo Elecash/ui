@@ -22,6 +22,23 @@ const filtered = definePrimitive({
   }),
 })
 
+// A trigger named by a label it points at, like a select's, with the reference written by core.
+const labelled = definePrimitive({
+  name: "labelled",
+  options: { label: "boolean" },
+  state: (options: { label?: boolean }) => ({ label: options.label ?? true }),
+  sync: (options) => ({ label: options.label ?? true }),
+  api: () => ({}),
+  slots: (slot) => ({
+    trigger: slot({
+      attrs: (state) => ({
+        "aria-labelledby": state.label ? "ui-sdk-labelled-label" : undefined,
+      }),
+      direct: direct(["aria-labelledby"]),
+    }),
+  }),
+})
+
 // The attribute methods core calls on an element. Adapters that render through
 // a framework bind it as `{ by: "framework" }`, since they attach handlers themselves.
 // Its document has no head, so the rule that keeps hidden parts hidden isn't written.
@@ -99,6 +116,18 @@ describe("direct attributes", () => {
       el as unknown as HTMLElement
     )
     expect(el.getAttribute("hidden")).toBeNull()
+  })
+
+  test("leave a made label reference off an element the author named with aria-label", () => {
+    const instance = labelled({ id: "l", label: false })
+    attrs(instance.part("trigger"))
+    const el = element({ "aria-label": "Fruit" })
+    ref(instance.part("trigger"), { by: "framework", attaches: "all" })(
+      el as unknown as HTMLElement
+    )
+    instance.setOptions({ id: "l", label: true })
+    expect(el.getAttribute("aria-labelledby")).toBeNull()
+    expect(el.getAttribute("aria-label")).toBe("Fruit")
   })
 
   test("are left to elements core renders, like web components, which write every attribute", () => {
