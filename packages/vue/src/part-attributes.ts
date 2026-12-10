@@ -31,8 +31,15 @@ function providePartAttributes<P extends Primitive>(
   primitive: P,
   attributes: PartAttributes<P>
 ) {
+  const give = attributes as PartAttributes
   startGiving(keyOf)
-  provide(keyOf(primitive), attributes as PartAttributes)
+  // A part's `ref` wires it up, so a function that leaves it out keeps it.
+  provide(keyOf(primitive), (slot, user) => {
+    const given = give(slot, user)
+    return user.ref === undefined || "ref" in given
+      ? given
+      : { ...given, ref: user.ref }
+  })
 }
 
 export { providePartAttributes }
