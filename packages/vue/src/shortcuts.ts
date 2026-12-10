@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/core/shortcuts"
 import {
   computed,
+  getCurrentInstance,
   onMounted,
   onScopeDispose,
   shallowRef,
@@ -38,11 +39,17 @@ function useShortcut(
   options: MaybeRefOrGetter<UseShortcutOptions> = {}
 ) {
   let off: (() => void) | undefined
+  // A server render never mounts, even beside a DOM, like in a test suite.
+  const instance = getCurrentInstance()
+  const mounted = shallowRef(!instance || instance.isMounted)
+  if (!mounted.value) {
+    onMounted(() => (mounted.value = true))
+  }
   watchEffect(() => {
     off?.()
     off = undefined
     const current = toValue(keys)
-    if (!current || typeof document === "undefined") {
+    if (!current || !mounted.value || typeof document === "undefined") {
       return
     }
     const { layer, ...rest } = toValue(options)
