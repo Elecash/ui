@@ -15,7 +15,7 @@ import {
 import { Button } from "../src/button"
 import { Calendar, CalendarGrid } from "../src/calendar"
 import { providePartAttributes } from "../src/primitive"
-import { useHandle } from "../src/use-primitive"
+import { useHandle, usePart } from "../src/use-primitive"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 
 const theme: Record<string, string> = {
@@ -173,6 +173,23 @@ test("a function that returns only a class keeps the ref the package gives a par
       const handle = useHandle(tabs)
       const ref = (el: unknown) => seen.push(el)
       return () => h("div", handle.slot("list", {}, { ref }))
+    },
+  })
+  mount(
+    () => h(Tabs, { defaultValue: "one" }, () => [h(List)]),
+    () => providePartAttributes(tabs, (slot) => ({ class: theme[slot] }))
+  )
+  await nextTick()
+  expect(classOf("tabs-list")).toBe("tabs-list")
+  expect(seen).toContain(root!.querySelector('[data-slot="tabs-list"]'))
+})
+
+test("a part rendered through usePart keeps the ref it's given too", async () => {
+  const seen: unknown[] = []
+  const List = defineComponent({
+    setup() {
+      const ref = (el: unknown) => seen.push(el)
+      return usePart(tabs, "list", undefined, () => ({ ref }), "div")
     },
   })
   mount(
