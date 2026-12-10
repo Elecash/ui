@@ -140,17 +140,21 @@ The list has one Tab stop. Arrow keys, Home, and End move between files; Delete 
 For an image preview, create an object URL for the file and revoke it when the item goes away:
 
 ```tsx
-;<FileInputItem>
-  {({ file }) => (
-    <>
-      <Preview file={file} />
-      <span>{file.name}</span>
-      <FileInputItemRemove>
-        <svg aria-hidden="true">…</svg>
-      </FileInputItemRemove>
-    </>
-  )}
-</FileInputItem>
+function Item() {
+  return (
+    <FileInputItem>
+      {({ file }) => (
+        <>
+          <Preview file={file} />
+          <span>{file.name}</span>
+          <FileInputItemRemove>
+            <svg aria-hidden="true">…</svg>
+          </FileInputItemRemove>
+        </>
+      )}
+    </FileInputItem>
+  )
+}
 
 function Preview(props: { file: File }) {
   const url = createMemo(() => {
@@ -167,19 +171,23 @@ function Preview(props: { file: File }) {
 Put a textarea inside a drop zone to attach files to a message. `pasteTarget` takes file pastes from the textarea too; text pastes keep their normal behavior, even with a picture of the text beside it, like cells copied from a spreadsheet. It can also be another element, a CSS selector, or `"document"`.
 
 ```tsx
-let message: HTMLTextAreaElement | undefined
+function Composer() {
+  let message: HTMLTextAreaElement | undefined
 
-;<FileInput multiple>
-  <FileInputDropzone pasteTarget={() => message}>
-    <FileInputList aria-label="Attachments">
-      <FileInputItem>{({ file }) => file.name}</FileInputItem>
-    </FileInputList>
-    <textarea ref={message} aria-label="Message" />
-    <FileInputTrigger aria-label="Attach Files">
-      <svg aria-hidden="true">…</svg>
-    </FileInputTrigger>
-  </FileInputDropzone>
-</FileInput>
+  return (
+    <FileInput multiple>
+      <FileInputDropzone pasteTarget={() => message}>
+        <FileInputList aria-label="Attachments">
+          <FileInputItem>{({ file }) => file.name}</FileInputItem>
+        </FileInputList>
+        <textarea ref={message} aria-label="Message" />
+        <FileInputTrigger aria-label="Attach Files">
+          <svg aria-hidden="true">…</svg>
+        </FileInputTrigger>
+      </FileInputDropzone>
+    </FileInput>
+  )
+}
 ```
 
 ## Page-Wide Drop

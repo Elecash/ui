@@ -107,24 +107,27 @@ A feed or a list can share one card instead of rendering one per link. Connect t
 ```tsx
 const profile = createHoverCardController<Person>()
 
-{
-  people.map((person) => (
-    <HoverCardTrigger
-      key={person.handle}
-      controller={profile}
-      payload={person}
-      href={person.url}
-    >
-      {person.name}
-    </HoverCardTrigger>
-  ))
+function People({ people }: { people: Person[] }) {
+  return (
+    <>
+      {people.map((person) => (
+        <HoverCardTrigger
+          key={person.handle}
+          controller={profile}
+          payload={person}
+          href={person.url}
+        >
+          {person.name}
+        </HoverCardTrigger>
+      ))}
+      <HoverCard controller={profile}>
+        <HoverCardContent<Person>>
+          {(state) => <p>{state.payload?.bio}</p>}
+        </HoverCardContent>
+      </HoverCard>
+    </>
+  )
 }
-
-;<HoverCard controller={profile}>
-  <HoverCardContent<Person>>
-    {(state) => <p>{state.payload?.bio}</p>}
-  </HoverCardContent>
-</HoverCard>
 ```
 
 A card can have links of its own. Tab from a link with an open card moves into the card, and Tab past its end moves on to the page after the link. Focus leaving the card closes it.

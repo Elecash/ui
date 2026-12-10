@@ -141,17 +141,21 @@ The list has one Tab stop. Arrow keys, Home, and End move between files; Delete 
 For an image preview, create an object URL for the file and revoke it when the item goes away:
 
 ```tsx
-;<FileInputItem>
-  {({ file }) => (
-    <>
-      <Preview file={file} />
-      <span>{file.name}</span>
-      <FileInputItemRemove>
-        <XIcon aria-hidden="true" />
-      </FileInputItemRemove>
-    </>
-  )}
-</FileInputItem>
+function Item() {
+  return (
+    <FileInputItem>
+      {({ file }) => (
+        <>
+          <Preview file={file} />
+          <span>{file.name}</span>
+          <FileInputItemRemove>
+            <XIcon aria-hidden="true" />
+          </FileInputItemRemove>
+        </>
+      )}
+    </FileInputItem>
+  )
+}
 
 function Preview({ file }: { file: File }) {
   const [url, setUrl] = React.useState<string>()
