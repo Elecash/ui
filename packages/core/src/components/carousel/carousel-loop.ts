@@ -72,7 +72,12 @@ function createCarouselLoop(options: {
     { lazy = false } = {}
   ) {
     const motion = options.motion()
-    if (!track || !view || !motion || motion.isHeld()) {
+    if (
+      !track ||
+      !view ||
+      !motion ||
+      (motion.isHeld() && !motion.isDragging())
+    ) {
       return true
     }
     const slides = options.slides()
@@ -177,6 +182,18 @@ function createCarouselLoop(options: {
           ? Math.sign(pages[index].position - at)
           : (heading ?? (ahead <= pages.length / 2 ? 1 : -1))
       return rotate({ page: index, heading: way < 0 ? -1 : 1 }, { lazy: true })
+    },
+    /** Rotates under a drag once it comes within a slide of either end. */
+    keepAhead() {
+      const motion = options.motion()
+      if (!track || !view || rotating || !motion?.isDragging()) {
+        return
+      }
+      const at = motion.position()
+      const near = Math.max(...track.sizes) + track.gap
+      if (at < near || at > view.maxScroll - near) {
+        rotate()
+      }
     },
     /** Rotates at rest, so the current page sits mid-track. */
     recenter() {

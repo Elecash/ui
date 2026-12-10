@@ -524,6 +524,8 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     isHeld,
     /** Whether it's held, or a spring is moving it, so new layout shouldn't jump it. */
     isMoving: () => isHeld() || spring !== null,
+    /** Whether a mouse or pen drags it, which the carousel moves itself. */
+    isDragging: () => dragging,
     /** Moves to a page index: springs there from wherever it is, or jumps without `animate`. */
     moveTo(index: number, { animate = true } = {}) {
       const positions = options.positions()
@@ -574,6 +576,23 @@ function createCarouselMotion(options: CarouselMotionOptions) {
           restingIndex: remap(state.restingIndex),
           targetIndex: remap(state.targetIndex),
         }
+      }
+      // The drag carries on 1:1 from where it shows, out of any stretch.
+      if (state.phase === "dragging") {
+        const extent = state.extent + delta
+        state = {
+          ...state,
+          extent,
+          anchorY: state.lastY,
+          anchorExtent: extent,
+          restingIndex: remap(state.restingIndex),
+          resume: state.resume && {
+            ...state.resume,
+            index: remap(state.resume.index),
+          },
+        }
+        pendingPosition = null
+        return write(extent)
       }
       write(from + delta)
       if (state.phase === "idle") {

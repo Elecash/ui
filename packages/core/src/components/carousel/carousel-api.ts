@@ -636,6 +636,7 @@ function carouselApiBody(
         autoplay.setPaused("drag", dragging)
       },
       onScroll: () => {
+        loop.keepAhead()
         updateInView()
         if (held) {
           queueMicrotask(followHeld)

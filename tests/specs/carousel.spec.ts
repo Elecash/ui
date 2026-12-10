@@ -306,6 +306,42 @@ test.describe("loop", () => {
     await expectShown(page, 4)
     expect(await lastAction(page)).toBe("5")
   })
+  test("a long mouse drag keeps slides coming before it lets go", async ({
+    page,
+    open,
+  }) => {
+    await open("carousel", { loop: "", align: "center", "per-view": "2.5" })
+    await settled(page)
+    const box = await slideLink(page, 0).locator("..").boundingBox()
+    if (!box) {
+      throw new Error("The slide isn't laid out.")
+    }
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + box.width / 2, y)
+    await page.mouse.down()
+    const distance = box.width * 2.5
+    for (let step = 1; step <= 20; step++) {
+      await page.mouse.move(box.x + box.width / 2 - (distance * step) / 20, y)
+    }
+    // Slides peeking in at the edges are inert, so this reads their boxes
+    // rather than hit testing them.
+    const filled = () =>
+      page.evaluate(() => {
+        const bounds = document
+          .querySelector("[data-slot=carousel-viewport]")!
+          .getBoundingClientRect()
+        const boxes = [
+          ...document.querySelectorAll("[aria-roledescription='slide']"),
+        ].map((slide) => slide.getBoundingClientRect())
+        return (
+          Math.min(...boxes.map((slide) => slide.left)) <= bounds.left &&
+          Math.max(...boxes.map((slide) => slide.right)) >= bounds.right
+        )
+      })
+    await expect.poll(filled).toBe(true)
+    await page.mouse.up()
+  })
+
   test("with three slides to a view, the last slide shows before the first", async ({
     page,
     open,
