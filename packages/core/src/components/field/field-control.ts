@@ -61,13 +61,23 @@ function isFormAssociated(el: Element) {
   )
 }
 
+// A radio's validity is its whole group's, so it belongs to the field around
+// the group, even when a field around that one radio describes it.
+function validatesFor(el: Element) {
+  const group =
+    (el as HTMLInputElement).type === "radio"
+      ? el.parentElement?.closest('[role="radiogroup"]')
+      : null
+  return (group && fieldOf(group)) ?? fieldOf(el)
+}
+
 // The form controls inside a field, not counting nested fields.
 function controlsIn(root: HTMLElement) {
   return Array.from(root.querySelectorAll("*")).filter(
     (el) =>
       validates(el) &&
       (el as HTMLInputElement).type !== "hidden" &&
-      fieldOf(el) === root
+      validatesFor(el) === root
   ) as HTMLElement[]
 }
 
