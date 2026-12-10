@@ -83,6 +83,7 @@
     "./separator": "./src/separator.ts",
     "./shortcuts": "./src/shortcuts.ts",
     "./slider": "./src/slider.ts",
+    "./stepper": "./src/stepper.ts",
     "./switch": "./src/switch.ts",
     "./tabs": "./src/tabs.ts",
     "./text-match": "./src/text-match.ts",
@@ -362,6 +363,11 @@
         "types": "./dist/slider.d.ts",
         "svelte": "./dist/slider.js",
         "default": "./dist/slider.js"
+      },
+      "./stepper": {
+        "types": "./dist/stepper.d.ts",
+        "svelte": "./dist/stepper.js",
+        "default": "./dist/stepper.js"
       },
       "./switch": {
         "types": "./dist/switch.d.ts",

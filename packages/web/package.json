@@ -54,6 +54,7 @@
     "./image-cropper": "./src/entries/image-cropper.ts",
     "./input": "./src/entries/input.ts",
     "./listbox": "./src/entries/listbox.ts",
+    "./stepper": "./src/entries/stepper.ts",
     "./tree": "./src/entries/tree.ts",
     "./agent": "./src/agent.ts",
     "./observe": "./src/observe.ts",
@@ -206,6 +207,10 @@
       "./listbox": {
         "types": "./dist/entries/listbox.d.ts",
         "default": "./dist/entries/listbox.js"
+      },
+      "./stepper": {
+        "types": "./dist/entries/stepper.d.ts",
+        "default": "./dist/entries/stepper.js"
       },
       "./tree": {
         "types": "./dist/entries/tree.d.ts",

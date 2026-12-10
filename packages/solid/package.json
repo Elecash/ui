@@ -81,6 +81,7 @@
     "./separator": "./src/separator.tsx",
     "./shortcuts": "./src/shortcuts.ts",
     "./slider": "./src/slider.tsx",
+    "./stepper": "./src/stepper.tsx",
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
     "./text-match": "./src/text-match.ts",
@@ -361,6 +362,11 @@
         "types": "./dist/slider.d.ts",
         "solid": "./dist/solid/slider.jsx",
         "default": "./dist/slider.js"
+      },
+      "./stepper": {
+        "types": "./dist/stepper.d.ts",
+        "solid": "./dist/solid/stepper.jsx",
+        "default": "./dist/stepper.js"
       },
       "./switch": {
         "types": "./dist/switch.d.ts",
