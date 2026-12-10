@@ -77,12 +77,27 @@ test("focus leaving a row for the page while a move waits gives the move up", as
   const row = add("4")
   row.focus()
   press(row)
+  await later()
   row.blur()
   await later()
   expect(store.get().focused).toBe("4")
   add("5")
   await later()
   expect(document.activeElement).toBe(document.body)
+})
+
+test("a row the move's own render blurs and keeps still hands focus to the row it waits for", async () => {
+  const { store, add, press } = list()
+  const row = add("4")
+  row.focus()
+  press(row)
+  // The render comes a microtask later. Moving the row blurs it and keeps it in the page.
+  await Promise.resolve()
+  row.blur()
+  const next = add("5")
+  await later()
+  expect(document.activeElement).toBe(next)
+  expect(store.get().focused).toBe("5")
 })
 
 test("a newer key press that stays on the row gives a waiting move up", async () => {

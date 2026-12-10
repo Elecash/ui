@@ -13,8 +13,16 @@ function watchMoveWait(
   }
   const doc = from?.ownerDocument ?? document
   let watching = true
+  // The render a move starts can blur the element focus left and keep it in
+  // the page, like a day shown again outside the next month, so a blur only
+  // counts once that render is done.
+  let rendered = false
+  const timer = setTimeout(() => {
+    rendered = true
+  })
   const stop = () => {
     watching = false
+    clearTimeout(timer)
     doc.removeEventListener("focusin", focusIn, true)
     doc.removeEventListener("focusout", focusOut, true)
     doc.removeEventListener("pointerdown", pressed, true)
@@ -29,7 +37,7 @@ function watchMoveWait(
   const focusIn = (event: FocusEvent) => left(event.target, event)
   const pressed = (event: Event) => left(null, event)
   const focusOut = (event: FocusEvent) => {
-    if (from && event.target === from && !event.relatedTarget) {
+    if (rendered && from && event.target === from && !event.relatedTarget) {
       queueMicrotask(() => {
         if (from.isConnected && doc.activeElement !== from) {
           left(null)
