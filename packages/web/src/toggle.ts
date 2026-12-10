@@ -3,6 +3,7 @@ import {
   toggleGroup,
   type ToggleApi,
   type ToggleGroupApi,
+  type TogglePressedState,
 } from "@ui-sdk/core/toggle"
 import { createParts, instanceOf, wrappedButton } from "./define-element"
 import { toolbarOf } from "./toolbar-context"
@@ -30,9 +31,9 @@ function defineToggleElements() {
       }),
       state: {
         pressed: {
-          get: (api: ToggleApi) => api.isPressed(),
-          set: (api: ToggleApi, pressed: boolean) =>
-            api.internal.write(!!pressed),
+          get: (api: ToggleApi) => api.internal.pressed(),
+          set: (api: ToggleApi, pressed: TogglePressedState) =>
+            api.internal.write(pressed === "mixed" ? pressed : !!pressed),
         },
       },
       api: ["isPressed", "setPressed", "toggle", "focus"],

@@ -231,6 +231,7 @@ import type {
   ToggleGroupController,
   ToggleGroupValueChangeReason,
   TogglePressedChangeReason,
+  TogglePressedState,
 } from "@ui-sdk/core/toggle"
 import type { Toast, Toaster } from "@ui-sdk/core/toast"
 import type { Overlays } from "@ui-sdk/core/overlays"
@@ -1485,7 +1486,7 @@ interface UiToggleElement
   extends
     UiElement<ToggleEvents>,
     AttributeProperties<typeof toggle, "api" | "pressed"> {
-  pressed: boolean
+  pressed: TogglePressedState
   api: ToggleController
 }
 

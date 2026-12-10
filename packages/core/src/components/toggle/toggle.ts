@@ -67,17 +67,28 @@ function createToggleController() {
 type ToggleController = ReturnType<typeof createToggleController>
 
 /**
+ * Whether a toggle is pressed: `true`, `false` or `"mixed"`, for partly
+ * pressed.
+ * @stable
+ */
+type TogglePressedState = boolean | "mixed"
+
+/**
  * The options `toggle` takes. A component takes them as props on its root.
  * @stable
  */
 type ToggleOptions = {
-  /** Whether it's pressed. Pass it to control the toggle. Inside a group, the group's value decides. */
-  pressed?: boolean
+  /**
+   * Whether it's pressed. Pass it to control the toggle. `"mixed"` shows it as
+   * partly pressed, like Bold over text that's only partly bold, and a press
+   * asks for `true`. Inside a group, the group's value decides.
+   */
+  pressed?: TogglePressedState
   /**
    * Whether it's pressed at first, when uncontrolled.
    * @defaultValue false
    */
-  defaultPressed?: boolean
+  defaultPressed?: TogglePressedState
   /**
    * Runs when a press wants to change it. `details.reason` says why, and
    * `details.cancel()` stops it. Inside a group, it runs before the group's
@@ -123,8 +134,10 @@ type ToggleInternalOptions = ToggleOptions & {
  * @stable
  */
 type ToggleState = {
-  /** Whether it's pressed. Inside a group, it follows the group's value. */
+  /** Whether it's pressed. False while mixed. Inside a group, it follows the group's value. */
   pressed: boolean
+  /** Whether it's `"mixed"`, partly pressed. A press makes it pressed. */
+  mixed: boolean
   /** Whether it's disabled, by itself, its group or a fieldset around it. */
   disabled: boolean
 }
@@ -142,7 +155,7 @@ type ToggleIconProps = ItemIconProps
 type ToggleIconState = ItemIconState
 
 type State = {
-  pressed: boolean
+  pressed: TogglePressedState
   disabled: boolean
   // Disabled by a fieldset around it.
   formDisabled: boolean
@@ -222,7 +235,10 @@ function toggleState(options: ToggleInternalOptions & { id: string }): State {
     // Servers render before anything binds, so the first eligible toggle claims the stop.
     tabStop: scope.claim({
       key: options.id,
-      props: { disabled: () => disabled, preferred: () => !!joined.pressed },
+      props: {
+        disabled: () => disabled,
+        preferred: () => joined.pressed === true,
+      },
     }),
   }
 }
@@ -271,16 +287,20 @@ function toggleApiBody(
   }
 
   const api = {
-    isPressed: () => store.get().pressed,
+    isPressed: () => store.get().pressed === true,
     setPressed: (pressed: boolean, details?: ToggleChangeOptions) =>
       !isDisabled(store.get()) && write(pressed, details),
     toggle: (details?: ToggleChangeOptions) =>
-      api.setPressed(!store.get().pressed, details),
+      api.setPressed(store.get().pressed !== true, details),
     focus: () => element("root")?.focus(),
     internal: {
       // A page's own write, like the web element's `pressed` property. It
       // isn't a press, so it applies while disabled, like a native input's `value`.
-      write: (pressed: boolean) => write(pressed),
+      write: (pressed: TogglePressedState) =>
+        pressed === "mixed"
+          ? !group() && (store.set({ pressed }), true)
+          : write(pressed),
+      pressed: () => store.get().pressed,
       // Joins the group or the toolbar, and follows its value, tab stop and
       // settings from then on.
       join(el: HTMLElement) {
@@ -346,11 +366,20 @@ const toggleApi: (...args: Parameters<typeof toggleApiBody>) => ToggleApi =
  */
 interface ToggleApi extends ReturnType<typeof toggleApiBody> {}
 
+// Reads the `pressed` and `default-pressed` attributes: pressed, not
+// pressed or "mixed".
+function pressedAttribute(attribute: string | null) {
+  if (attribute === null) {
+    return undefined
+  }
+  return attribute === "mixed" ? "mixed" : attribute !== "false"
+}
+
 const togglePrimitive = /* @__PURE__ */ definePrimitive({
   name: "toggle",
   options: {
-    pressed: "boolean",
-    defaultPressed: "boolean",
+    pressed: pressedAttribute,
+    defaultPressed: pressedAttribute,
     onPressedChange: "callback",
     value: "string",
     disabled: "boolean",
@@ -396,7 +425,8 @@ const togglePrimitive = /* @__PURE__ */ definePrimitive({
       ...buttonRole((state: State) => state.element),
       focus: "tab-stop",
       state: (state) => ({
-        pressed: state.pressed,
+        pressed: state.pressed === true,
+        mixed: state.pressed === "mixed",
         disabled: isDisabled(state),
       }),
       attrs: (state) => ({
@@ -408,7 +438,8 @@ const togglePrimitive = /* @__PURE__ */ definePrimitive({
           tabindex: state.roving ? (state.tabStop ? "0" : "-1") : undefined,
         }),
         "aria-pressed": String(state.pressed),
-        "data-pressed": state.pressed ? "" : undefined,
+        "data-pressed": state.pressed === true ? "" : undefined,
+        "data-mixed": state.pressed === "mixed" ? "" : undefined,
         "data-disabled": isDisabled(state) ? "" : undefined,
         "data-orientation": state.orientation,
       }),
@@ -468,6 +499,7 @@ export {
   type ToggleIconState,
   type ToggleOptions,
   type TogglePressedChangeReason,
+  type TogglePressedState,
   type TogglePrimitive,
   type ToggleState,
 }

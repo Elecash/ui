@@ -1284,13 +1284,16 @@ const components: Record<
     },
     samples: { root: [{}], icon: [{ id: "i", mirror: true }] },
     interactive: [],
-    extra: { root: ["data-has-icon"] },
+    extra: { root: ["data-has-icon", "data-mixed"] },
     descriptions: {
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },
       "data-has-icon": { text: "Present while the toggle holds an icon part." },
       "data-pressed": { text: "Present while pressed." },
+      "data-mixed": {
+        text: "Present while `pressed` is `mixed`, partly pressed.",
+      },
       "data-disabled": {
         text: "Present when disabled, by its own prop or its group.",
       },

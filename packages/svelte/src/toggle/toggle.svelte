@@ -9,6 +9,7 @@ A button that stays pressed. Inside a ToggleGroup, the group decides whether it'
     toggle as togglePrimitive,
     type ToggleController,
     type TogglePressedChangeReason,
+    type TogglePressedState,
     type ToggleState,
   } from "@ui-sdk/core/toggle"
   import { sameShape } from "../bindable.svelte"
@@ -36,9 +37,9 @@ A button that stays pressed. Inside a ToggleGroup, the group decides whether it'
     ...rest
   }: PartProps<"button", ToggleState> & {
     /** Whether it's pressed. Bind it with `bind:pressed` to control the toggle. Inside a group, the group's value decides. */
-    pressed?: boolean
+    pressed?: TogglePressedState
     /** Whether it's pressed at first, when uncontrolled. */
-    defaultPressed?: boolean
+    defaultPressed?: TogglePressedState
     /** Identifies the toggle inside a group, whose value lists the pressed toggles' values. Defaults to a generated id. */
     value?: string
     /** Stops presses. Alone, the toggle is natively disabled, unless `focusableWhenDisabled` is set. Inside a group or a toolbar, it stays focusable with `aria-disabled`, so arrow keys still reach it. */
