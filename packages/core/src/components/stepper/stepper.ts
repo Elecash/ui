@@ -49,7 +49,7 @@ function createStepperController<T extends string = string>() {
   return createController<{
     /** The current step's value, or null before one is chosen, when the first step is current. */
     getValue: () => T | null
-    /** Makes a step current. Disabled steps, and in a linear stepper steps out of reach, never do. Returns false when it doesn't change. */
+    /** Makes a step current, or the first enabled one for null. Disabled steps, steps out of reach in a linear stepper and values that name no step never do. Returns false when it doesn't change. */
     setValue: (value: T | null, options?: StepperChangeOptions) => boolean
     /** Moves to the next enabled step. Returns false at the last one or when canceled. */
     next: (options?: StepperChangeOptions) => boolean
@@ -253,14 +253,13 @@ type State = {
   orientation: StepperOrientation
   linear: boolean
   stop: string | null
-  // The steps in document order, once their triggers bind.
   order: readonly string[]
   titles: readonly string[]
   descriptions: readonly string[]
   // Until the root binds, like on a server, each step has a title.
   bound: boolean
-  // Counts changes to any step's `completed` or `disabled`, which the other
-  // steps read.
+  // Other steps read each step's `completed` and `disabled`, so a change
+  // to one has to render them all.
   marks: number
 }
 
@@ -307,13 +306,20 @@ function stepperApiBody(
     return keys
   }
 
-  // A value that names no bound step, like one that left the page while
-  // controlled, leaves the first step current.
+  // The step before one that left the page, current until the value moves,
+  // like while it's controlled or the change was canceled.
+  let standIn: string | null = null
+
   function currentOf(state: State) {
     const keys = order(state)
-    return state.value !== null &&
+    if (
+      state.value !== null &&
       (!state.order.length || keys.includes(state.value))
-      ? state.value
+    ) {
+      return state.value
+    }
+    return standIn !== null && keys.includes(standIn)
+      ? standIn
       : (keys[0] ?? null)
   }
 
@@ -353,7 +359,9 @@ function stepperApiBody(
     const at = keys.indexOf(key)
     return (
       at <= now + 1 ||
-      keys.slice(now + 1, at).every((step) => !!itemProps(step)?.completed)
+      keys
+        .slice(now + 1, at)
+        .every((step) => disabled(step) || !!itemProps(step)?.completed)
     )
   }
 
@@ -386,17 +394,19 @@ function stepperApiBody(
     onItemsChange: () => {
       const { value, order: before } = store.get()
       const after = roving.items().map((item) => item.key)
-      store.set({ order: after })
-      // The current step left the page. The one before it takes its place.
       const at = value === null ? -1 : before.indexOf(value)
+      if (at !== -1 && !after.includes(value!)) {
+        standIn =
+          before
+            .slice(0, at)
+            .reverse()
+            .find((key) => after.includes(key) && !disabled(key)) ??
+          after.find((key) => !disabled(key)) ??
+          null
+      }
+      store.set({ order: after })
       if (at !== -1 && !after.includes(value!) && !controlled()) {
-        const kept = before
-          .slice(0, at)
-          .reverse()
-          .find((key) => after.includes(key) && !disabled(key))
-        change("value", kept ?? after.find((key) => !disabled(key)) ?? null, {
-          reason: "item-removed",
-        })
+        change("value", standIn, { reason: "item-removed" })
       }
     },
   })
@@ -406,7 +416,16 @@ function stepperApiBody(
     { reason = "imperative", event }: StepperChangeOptions = {}
   ) {
     const state = store.get()
-    if (value !== null && (value === state.value || !reachable(state, value))) {
+    const keys = order(state)
+    if (value === null) {
+      value = keys.find((key) => !disabled(key)) ?? null
+    }
+    if (
+      value === null ||
+      value === currentOf(state) ||
+      (keys.length && !keys.includes(value)) ||
+      !reachable(state, value)
+    ) {
       return false
     }
     return change("value", value, { reason, event })
@@ -588,10 +607,9 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
             !state.bound || state.titles.includes(key)
               ? partId(id, "title", key)
               : undefined,
-          "aria-describedby":
-            !state.bound || state.descriptions.includes(key)
-              ? partId(id, "description", key)
-              : undefined,
+          "aria-describedby": state.descriptions.includes(key)
+            ? partId(id, "description", key)
+            : undefined,
           ...stepAttrs(state, key, api),
         }
       },
@@ -647,6 +665,7 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
     }),
 
     panel: slot<StepperPanelProps, StepperPanelState>({
+      role: "group",
       props: { value: "string", keepMounted: "boolean" },
       present: (state, { key, props, api }) =>
         !!props.keepMounted || api.internal.status(state, key) === "current",

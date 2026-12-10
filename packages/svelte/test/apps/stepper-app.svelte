@@ -18,7 +18,8 @@
   let {
     api = $bindable(),
     bound = false,
-  }: { api?: StepperApp; bound?: boolean } = $props()
+    keep = false,
+  }: { api?: StepperApp; bound?: boolean; keep?: boolean } = $props()
 
   let steps = $state<Step[]>([
     { value: "a", completed: false, disabled: false },
@@ -52,7 +53,9 @@
     {/each}
   </StepperList>
   {#each steps as step (step.value)}
-    <StepperPanel value={step.value}>{step.value} panel</StepperPanel>
+    <StepperPanel value={step.value} keepMounted={keep}
+      >{step.value} panel</StepperPanel
+    >
   {/each}
   <StepperPrevious>Back</StepperPrevious>
   <StepperNext>Next</StepperNext>

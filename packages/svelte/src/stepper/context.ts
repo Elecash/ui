@@ -1,7 +1,5 @@
 import { getContext } from "svelte"
 
-// The value of the step a trigger, indicator, separator, title or
-// description belongs to.
 const ItemKey = Symbol("stepper-item")
 
 type ItemContext = {

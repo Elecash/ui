@@ -5,12 +5,13 @@ import App, { type StepperApp } from "./apps/stepper-app.svelte"
 let done = () => {}
 afterEach(() => done())
 
-async function setup(bound = false) {
+async function setup(bound = false, keep = false) {
   const target = document.createElement("div")
   document.body.append(target)
-  const props = $state<{ api?: StepperApp; bound: boolean }>({
+  const props = $state<{ api?: StepperApp; bound: boolean; keep: boolean }>({
     api: undefined,
     bound,
+    keep,
   })
   const app = mount(App, { target, props })
   flushSync()
@@ -35,6 +36,7 @@ async function setup(bound = false) {
     panel: () =>
       target.querySelector('[data-slot="stepper-panel"]:not([hidden])')
         ?.textContent,
+    panels: () => target.querySelectorAll('[data-slot="stepper-panel"]').length,
     next: () =>
       target.querySelector<HTMLElement>('[data-slot="stepper-next"]')!,
   }
@@ -73,5 +75,22 @@ test("when the current step leaves, the one before it becomes current", async ()
   await s.settle()
   expect(s.trigger("a").getAttribute("aria-current")).toBe("step")
   expect(s.trigger("a").getAttribute("tabindex")).toBe("0")
+  expect(s.panel()).toBe("a panel")
+})
+
+test("while bound, a step that leaves hands current to the one before it", async () => {
+  const s = await setup(true)
+  s.next().click()
+  await s.settle()
+  s.next().click()
+  await s.settle()
+  s.api.steps = s.api.steps.filter((step) => step.value !== "c")
+  await s.settle()
+  expect(s.trigger("b").getAttribute("aria-current")).toBe("step")
+})
+
+test("keepMounted panels stay in the page while their step isn't current", async () => {
+  const s = await setup(false, true)
+  expect(s.panels()).toBe(3)
   expect(s.panel()).toBe("a panel")
 })

@@ -47,7 +47,7 @@ test("accessibility tree", async ({ page, open }) => {
         - listitem:
           - button "Review" [disabled]
           - text: Review Check and place it
-      - text: Shipping form
+      - group "Shipping": Shipping form
       - button "Back"
       - button "Next"
   `)

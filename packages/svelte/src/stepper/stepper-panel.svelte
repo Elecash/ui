@@ -16,10 +16,11 @@ current.
 
   let {
     value,
+    keepMounted,
     ...rest
   }: PartProps<"div", StepperPanelState> & StepperPanelProps = $props()
 
-  const panel = usePart(stepper, "panel", () => ({ value }))
+  const panel = usePart(stepper, "panel", () => ({ value, keepMounted }))
 </script>
 
 {#if panel.present}

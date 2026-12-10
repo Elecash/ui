@@ -88,6 +88,37 @@ describe("stepper", () => {
     expect(instance.api.setValue("c")).toBe(true)
   })
 
+  test("a linear stepper passes over a disabled step", () => {
+    const instance = stepper({ id: "s" })
+    const [, , c] = steps(instance, [
+      { value: "a" },
+      { value: "b", disabled: true },
+      { value: "c" },
+    ])
+    expect(partAttrs(c!.trigger)["aria-disabled"]).toBeUndefined()
+    expect(instance.api.next()).toBe(true)
+    expect(instance.api.getValue()).toBe("c")
+  })
+
+  test("setValue refuses a value that names no step, and the current one", () => {
+    const onValueChange = vi.fn()
+    const instance = stepper({ id: "s", onValueChange })
+    steps(instance, [{ value: "a", disabled: true }, { value: "b" }])
+    expect(instance.api.setValue("missing")).toBe(false)
+    expect(instance.api.setValue(null)).toBe(true)
+    expect(instance.api.getValue()).toBe("b")
+    expect(instance.api.setValue("b")).toBe(false)
+    expect(onValueChange).toHaveBeenCalledTimes(1)
+  })
+
+  test("pressing the first step while nothing is chosen changes nothing", () => {
+    const onValueChange = vi.fn()
+    const instance = stepper({ id: "s", onValueChange })
+    const [a] = steps(instance, [{ value: "a" }, { value: "b" }])
+    press(a!.trigger)?.()
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
+
   test("a stepper that isn't linear reaches any enabled step", () => {
     const instance = stepper({ id: "s", linear: false })
     steps(instance, [
