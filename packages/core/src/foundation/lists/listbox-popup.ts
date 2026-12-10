@@ -7,11 +7,7 @@ import { type FieldName, listName } from "./field-name"
 import { isDisabled, listStepKeys } from "./listbox-parts"
 import { flagWhileBound } from "../kernel/bound-keys"
 import { pressKeepsFocus, type TouchPress } from "../focus/press-keeps-focus"
-import {
-  type Anchor,
-  type PortalProps,
-  type PositionProps,
-} from "../platform/position"
+import type { Anchor, PortalProps, PositionProps } from "../platform/position"
 import { popupContentAttrs } from "../popups/popup"
 import { registerPopupElement } from "../popups/popup-elements"
 import { contentAnchor, placementOptions } from "../popups/popup-features"

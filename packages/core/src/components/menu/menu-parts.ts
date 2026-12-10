@@ -13,9 +13,13 @@ import { ariaKeyshortcuts } from "../../foundation/platform/platform"
 import {
   popupContentAttrs,
   popupTriggerAttrs,
+  prepareShown,
 } from "../../foundation/popups/popup"
 import { registerPopupElement } from "../../foundation/popups/popup-elements"
-import { placementOptions } from "../../foundation/popups/popup-features"
+import {
+  placementOptions,
+  preparePlacement,
+} from "../../foundation/popups/popup-features"
 import { animateEntering } from "../../foundation/motion/presence"
 import { labelOf } from "../../foundation/text/typeahead"
 import {
@@ -359,6 +363,8 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
       }
       // A key press that wakes the menu opens it as the keyboard does, which this tells from the start.
       trackInput()
+      prepareShown()
+      preparePlacement()
       const state = store.get()
       if (state.nested) {
         return

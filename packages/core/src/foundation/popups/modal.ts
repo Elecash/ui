@@ -2,26 +2,16 @@ import { on } from "../kernel/events"
 import { persistentLayers } from "../platform/layers"
 import { cssSupports, isIOS } from "../platform/env"
 import { setStyle, writeStyle } from "../platform/style"
+import { modalHolds } from "./modal-inert"
+import { measuredScroller } from "./scroll-measure"
 
 // The page-wide side effects of modal layers: the scroll lock and making the
 // rest of the page inert. Several modals, and other libraries, can hold them
 // at once, so each holder is tracked and only what was changed is put back,
 // one style property at a time.
 
-const shared = ((globalThis as Record<symbol, unknown>)[
-  Symbol.for("ui-sdk.modal@2")
-] ??= {
-  holders: new WeakMap(),
-  thaw: new WeakMap(),
-  inert: new WeakMap(),
-}) as {
-  holders: WeakMap<Document, Set<object>>
-  thaw: WeakMap<Document, () => void>
-  inert: WeakMap<Element, number>
-  watches?: WeakMap<Element, () => boolean>
-}
 // A copy of this module from before the watch shares counts without it.
-const watches = (shared.watches ??= new WeakMap())
+const watches = (modalHolds.watches ??= new WeakMap())
 
 /**
  * Stops the page from scrolling while a modal is open. The first lock on a
@@ -31,12 +21,12 @@ const watches = (shared.watches ??= new WeakMap())
  */
 function lockScroll(doc = document, modal?: HTMLElement) {
   const token = {}
-  let tokens = shared.holders.get(doc)
+  let tokens = modalHolds.holders.get(doc)
   if (!tokens) {
-    shared.holders.set(doc, (tokens = new Set()))
+    modalHolds.holders.set(doc, (tokens = new Set()))
   }
   if (!tokens.size) {
-    shared.thaw.set(doc, freezeScroller(doc))
+    modalHolds.thaw.set(doc, freezeScroller(doc))
   }
   tokens.add(token)
   const unguard = modal && isIOS() ? guardTouch(modal) : undefined
@@ -48,8 +38,8 @@ function lockScroll(doc = document, modal?: HTMLElement) {
     if (tokens.size) {
       return
     }
-    shared.thaw.get(doc)?.()
-    shared.thaw.delete(doc)
+    modalHolds.thaw.get(doc)?.()
+    modalHolds.thaw.delete(doc)
   }
 }
 
@@ -81,7 +71,7 @@ function scrollLockStyles({
 }
 
 function freezeScroller(doc: Document) {
-  const { scroller, gutter, padding } = early.get(doc) ?? measureScroller(doc)
+  const { scroller, gutter, padding } = measuredScroller(doc)
   const styles = scrollLockStyles({
     scrollbar: gutter,
     gutter: cssSupports("scrollbar-gutter", "stable"),
@@ -98,61 +88,6 @@ function freezeScroller(doc: Document) {
     )
   }
   return () => restores.forEach((restore) => restore())
-}
-
-const early = new WeakMap<Document, ReturnType<typeof measureScroller>>()
-
-/**
- * Measures the document's scroller for a scroll lock later in the same task.
- * A dialog calls it as it starts to open, before the framework renders it.
- * Layout is still clean then, so the read is free. Read after the dialog was
- * inserted and the page made inert, it makes the browser lay out the whole
- * page in the middle of the task, on top of the layout the next frame does.
- */
-function measureScrollerEarly(doc: Document) {
-  if (early.has(doc)) {
-    return
-  }
-  early.set(doc, measureScroller(doc))
-  setTimeout(() => early.delete(doc))
-}
-
-function measureScroller(doc: Document) {
-  const view = doc.defaultView ?? window
-  const scroller = documentScroller(doc, view)
-  const computed = view.getComputedStyle(scroller)
-  return {
-    scroller,
-    gutter: gutterWidth(scroller, doc, view, computed),
-    padding: parseFloat(computed.paddingRight) || 0,
-  }
-}
-
-// The root scrolls most pages. A body with its own overflow, under a root
-// that clips, scrolls the rest.
-function documentScroller(doc: Document, view: Window) {
-  const { body, documentElement: root } = doc
-  if (!body || view.getComputedStyle(root).overflowY === "visible") {
-    return root
-  }
-  return /auto|scroll/.test(view.getComputedStyle(body).overflowY) ? body : root
-}
-
-// The room a classic scrollbar takes beside the scroller's content. Overlay
-// scrollbars take none.
-function gutterWidth(
-  scroller: HTMLElement,
-  doc: Document,
-  view: Window,
-  computed: CSSStyleDeclaration
-) {
-  if (scroller === doc.documentElement) {
-    return view.innerWidth - scroller.clientWidth
-  }
-  const borders =
-    (parseFloat(computed.borderLeftWidth) || 0) +
-    (parseFloat(computed.borderRightWidth) || 0)
-  return scroller.offsetWidth - scroller.clientWidth - borders
 }
 
 function canScroll(el: Element, view: Window) {
@@ -359,7 +294,7 @@ function applyInert(keep: Element[]) {
           continue
         }
         const count =
-          shared.inert.get(sibling) ?? (sibling.inert ? Infinity : 0)
+          modalHolds.inert.get(sibling) ?? (sibling.inert ? Infinity : 0)
         if (count === Infinity) {
           continue
         }
@@ -371,14 +306,14 @@ function applyInert(keep: Element[]) {
         if (!watches.has(sibling)) {
           watchInert(sibling)
         }
-        shared.inert.set(sibling, count + 1)
+        modalHolds.inert.set(sibling, count + 1)
         changed.push(sibling)
       }
     }
   }
   const release = () => {
     for (const el of changed) {
-      const count = shared.inert.get(el)
+      const count = modalHolds.inert.get(el)
       if (count === undefined) {
         continue
       }
@@ -387,9 +322,9 @@ function applyInert(keep: Element[]) {
         watches.delete(el)
         // Written again when the page keeps it, so a tab stop inside hears the modal let go.
         el.inert = !!wrote
-        shared.inert.delete(el)
+        modalHolds.inert.delete(el)
       } else {
-        shared.inert.set(el, count - 1)
+        modalHolds.inert.set(el, count - 1)
       }
     }
   }
@@ -417,11 +352,6 @@ function watchInert(el: HTMLElement) {
     observer.disconnect()
     return wrote && !removed && el.hasAttribute("inert")
   })
-}
-
-// Whether a modal made `el` inert, which it takes back once it closes.
-function inertByModal(el: Element) {
-  return shared.inert.has(el)
 }
 
 // Makes everything inert except the given elements, their ancestors and live
@@ -489,11 +419,4 @@ function inertOutside(keep: HTMLElement[]) {
   )
 }
 
-export {
-  inertByModal,
-  inertOutside,
-  lockScroll,
-  measureScrollerEarly,
-  scrollLockStyles,
-  touchOwner,
-}
+export { inertOutside, lockScroll, scrollLockStyles, touchOwner }

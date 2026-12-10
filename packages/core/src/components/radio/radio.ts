@@ -2,8 +2,8 @@ import {
   animateEntering,
   animateIn,
   animateOut,
-  exitAttrs,
 } from "../../foundation/motion/presence"
+import { exitAttrs } from "../../foundation/motion/exit-attrs"
 import { isDisabled } from "../../foundation/forms/form"
 import { createController } from "../../foundation/kernel/controller"
 import type {

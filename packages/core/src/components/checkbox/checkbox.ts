@@ -2,8 +2,8 @@ import {
   animateEntering,
   animateIn,
   animateOut,
-  exitAttrs,
 } from "../../foundation/motion/presence"
+import { exitAttrs } from "../../foundation/motion/exit-attrs"
 import type { CheckboxGroupApi, CheckedState } from "./checkbox-group"
 import { createController } from "../../foundation/kernel/controller"
 import { deriveFromOptions } from "../../foundation/kernel/derive"

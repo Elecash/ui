@@ -42,6 +42,7 @@ export { itemKey } from "./item-key"
 export { createUndoStack, type UndoStackOptions } from "./undo-stack"
 export { css } from "./inline-style"
 export { isDestroying, keep, release, unwatched, whenKept } from "./keep"
+export { type Lazy, lazily } from "./lazily"
 export {
   changeSource,
   createChange,

@@ -10,9 +10,9 @@ import {
   type AsyncOptionsStatus,
 } from "../../foundation/lists/async-options"
 import { type PopupResult } from "../../foundation/popups/popup"
-import {
-  type PortalProps,
-  type PositionProps,
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import {
   type ItemIconProps,

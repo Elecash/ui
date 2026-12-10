@@ -23,7 +23,11 @@ import {
   type PopupOpener,
 } from "../../foundation/popups/popup"
 import { createSteppedPopup } from "../../foundation/popups/popup-steps"
-import { position, type Anchor } from "../../foundation/platform/position"
+import type { Anchor } from "../../foundation/platform/position"
+import {
+  placing,
+  preparePlacement,
+} from "../../foundation/popups/popup-features"
 import { type Side } from "../../foundation/platform/sides"
 import {
   animateIn,
@@ -133,7 +137,10 @@ function navigationMenuApiBody(
   const { store, options, element } = context
   const change = createChange(context)
   // Written at the first open, the reset restyles and lays out the whole page.
-  whenKept(() => prepareReset(popupSelectors))
+  whenKept(() => {
+    prepareReset(popupSelectors)
+    preparePlacement()
+  })
   let closedAt = -Infinity
   // The item the last open asked for, which the viewport opens for, and
   // whether the last open or close went through.
@@ -240,7 +247,7 @@ function navigationMenuApiBody(
     const { popup, steps } = createSteppedPopup(
       {
         preset: "navigationMenu",
-        position,
+        position: placing,
         owner: { component: "navigation-menu", id: context.id },
         store: lens,
         trigger: () => triggerOf(key ?? shownItem()),

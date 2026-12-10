@@ -3,9 +3,9 @@ import {
   registerPopupElement,
 } from "../../foundation/popups/popup-elements"
 import { popupShownAttrs } from "../../foundation/popups/popup"
-import {
-  type PortalProps,
-  type PositionProps,
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import {
   itemIconPart,
@@ -23,7 +23,7 @@ import {
 } from "./navigation-menu-api"
 import type { NavigationMenuGeneric } from "./navigation-menu-generic"
 import { idPart, openAttrs } from "../../foundation/kernel/attrs"
-import { exitAttrs } from "../../foundation/motion/presence"
+import { exitAttrs } from "../../foundation/motion/exit-attrs"
 import { createController } from "../../foundation/kernel/controller"
 import type {
   ChangeDetails,

@@ -8,7 +8,8 @@ import { on } from "../kernel/events"
 import { sourceOf } from "../kernel/modality"
 import { isBrowser } from "../platform/env"
 import { activeElement } from "../platform/platform"
-import type { AttachConfig, Popup } from "./popup"
+import { keepHidden } from "../platform/style"
+import { prepareShown, type AttachConfig, type Popup } from "./popup"
 import { registerPopupElement } from "./popup-elements"
 import type { Sheet } from "./sheet"
 import type { createDismissal } from "./dismissal"
@@ -77,12 +78,15 @@ function createPresentation<Default extends string>(
   }
   if (
     isBrowser &&
-    !loading &&
     (value === "sheet" || (value === "auto" && matches("(pointer: coarse)")))
   ) {
-    ;(window.requestIdleCallback ?? setTimeout)(() =>
-      load().then((sheet) => sheet.prepareVariables())
-    )
+    // A sheet is modal unless the app says otherwise, so it freezes the page.
+    prepareShown(true)
+    if (!loading) {
+      ;(window.requestIdleCallback ?? setTimeout)(() =>
+        load().then((sheet) => sheet.prepareVariables())
+      )
+    }
   }
   return {
     open,
@@ -106,10 +110,9 @@ function createPresentation<Default extends string>(
       let cancelled = false
       // Content in the page before it opens loses `hidden` to the render that
       // opens it, and would sit in the page's flow until the sheet code loads.
-      const hide = () => el.hidden || (el.hidden = true)
-      const hidden = new MutationObserver(hide)
+      const release = keepHidden(el)
       const show = (present: () => (() => void) | undefined) => {
-        hidden.disconnect()
+        release()
         if (!cancelled) {
           cleanup = present()
         }
@@ -121,12 +124,10 @@ function createPresentation<Default extends string>(
           ),
         () => show(() => popup.bind(el, config))
       )
-      hide()
-      hidden.observe(el, { attributeFilter: ["hidden"] })
       const unregister = registerPopupElement(el)
       return () => {
         cancelled = true
-        hidden.disconnect()
+        release()
         unregister()
         cleanup?.()
       }

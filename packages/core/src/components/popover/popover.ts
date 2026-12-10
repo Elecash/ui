@@ -12,9 +12,9 @@ import {
   type PopupFocusTarget,
 } from "../../foundation/popups/popup"
 import { modalAttribute } from "../../foundation/popups/modal-attribute"
-import {
-  type PortalProps,
-  type PositionProps,
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import { type PresentationSetting } from "../../foundation/popups/presentation"
 import {
@@ -22,8 +22,10 @@ import {
   popupState,
   type PopupState,
 } from "../../foundation/popups/create-popup"
-import { preparePosition } from "../../foundation/platform/position"
-import { styleReset } from "../../foundation/popups/popup-features"
+import {
+  preparePlacement,
+  styleReset,
+} from "../../foundation/popups/popup-features"
 import { popoverPreset } from "../../foundation/popups/popup-presets"
 import {
   bindTrigger,
@@ -449,7 +451,7 @@ const popoverPrimitive = /* @__PURE__ */ definePrimitive({
             checkName(el, "The trigger", { component: "popover", id })
           }
           styleReset.prepareClient("popover", "content")
-          preparePosition()
+          preparePlacement()
           trackInput()
           bindButtonElement(el)
           const unbind = bindTrigger(store, key, (leaving) =>

@@ -22,10 +22,10 @@ import {
   type PopupResult,
 } from "../../foundation/popups/popup"
 import type { createOpenSteps } from "../../foundation/popups/popup-steps"
-import {
-  type Anchor,
-  type PortalProps,
-  type PositionProps,
+import type {
+  Anchor,
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import { sheetModal } from "../../foundation/popups/presentation"
 import {

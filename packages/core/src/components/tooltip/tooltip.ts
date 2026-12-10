@@ -12,9 +12,10 @@ import {
   openerOf,
   popupContentAttrs,
 } from "../../foundation/popups/popup"
-import {
-  type PortalProps,
-  type PositionProps,
+import { preparePlacement } from "../../foundation/popups/popup-features"
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import { apart } from "../../foundation/text/apart"
 import { textOf } from "../../foundation/text/typeahead"
@@ -533,6 +534,7 @@ const tooltipPrimitive = /* @__PURE__ */ definePrimitive({
           const unbind = bindTrigger(store, key)
           // Focus that wakes it opens it only from the keyboard, which this tells from the start.
           trackInput()
+          preparePlacement()
           let bound = true
           let unwatch: (() => void) | undefined
           // The client knows the trigger's name now. A microtask lets hydration finish first.

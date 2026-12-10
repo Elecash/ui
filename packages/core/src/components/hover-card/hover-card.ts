@@ -4,17 +4,19 @@ import { openAttrs } from "../../foundation/kernel/attrs"
 import { trackInput } from "../../foundation/kernel/modality"
 import { nextAsleep } from "../../foundation/kernel/part"
 import { createPopupController } from "../../foundation/popups/popup"
-import {
-  type PortalProps,
-  type PositionProps,
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import {
   createPopup,
   popupState,
   type PopupState,
 } from "../../foundation/popups/create-popup"
-import { preparePosition } from "../../foundation/platform/position"
-import { styleReset } from "../../foundation/popups/popup-features"
+import {
+  preparePlacement,
+  styleReset,
+} from "../../foundation/popups/popup-features"
 import { hoverCardPreset } from "../../foundation/popups/popup-hover-presets"
 import {
   bindTrigger,
@@ -267,7 +269,7 @@ const hoverCardPrimitive = /* @__PURE__ */ definePrimitive({
             checkName(el, "The trigger", { component: "hover-card", id })
           }
           styleReset.prepareClient("hover-card", "content")
-          preparePosition()
+          preparePlacement()
           // Focus that wakes it opens it only from the keyboard, which this tells from the start.
           trackInput()
           const unbind = bindTrigger(store, key, (leaving) =>

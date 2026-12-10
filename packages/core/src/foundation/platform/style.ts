@@ -183,6 +183,26 @@ function enforceHidden(doc: Document) {
   writeStyle(doc, "ui-sdk-hidden", hiddenRule)
 }
 
+/**
+ * Keeps an element hidden through the renders that would show it, like
+ * content that opened before the code that places it loaded. Returns a
+ * release, which leaves it hidden for that code to show.
+ */
+function keepHidden(el: HTMLElement, wanted: () => boolean = () => true) {
+  const hide = () => {
+    if (!el.hidden && wanted()) {
+      el.hidden = true
+    }
+  }
+  const watcher = new MutationObserver(hide)
+  hide()
+  watcher.observe(el, { attributeFilter: ["hidden"] })
+  return () => watcher.disconnect()
+}
+
+// Whether the page has painted, so what's in it may be on screen already.
+const hasPainted = () => performance.getEntriesByType("paint").length > 0
+
 let queued: (() => void)[] | undefined
 
 /**
@@ -198,7 +218,7 @@ function ahead(work: () => void) {
   if (typeof window === "undefined") {
     return
   }
-  if (!performance.getEntriesByType("paint").length) {
+  if (!hasPainted()) {
     work()
   } else if (queued) {
     queued.push(work)
@@ -242,7 +262,9 @@ export {
   ahead,
   enforceHidden,
   entering,
+  hasPainted,
   hiddenRule,
+  keepHidden,
   registerUninherited,
   setStyle,
   visuallyHiddenStyle,

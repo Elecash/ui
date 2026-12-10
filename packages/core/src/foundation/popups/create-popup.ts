@@ -5,6 +5,7 @@
 // sheet. This file imports none of that, so a popup bundles only what its
 // preset names.
 import { deriveFromOptions } from "../kernel/derive"
+import { whenKept } from "../kernel/keep"
 import { createChange } from "../kernel/input-source"
 import { elements } from "../kernel/elements"
 import type { ChangeDetails } from "../kernel/details"
@@ -20,6 +21,7 @@ import type { PopupBehavior } from "./popup-behavior"
 import {
   createPopupLayer,
   modalTriple,
+  prepareShown,
   type Modal,
   type PopupClose,
   type PopupCloseReason,
@@ -398,6 +400,8 @@ function createPopup<
   const focus = preset.focus?.(core)
   const triggerName = preset.triggerName?.(core)
   const modality = preset.modality?.(core)
+  const modal = () => rules?.modal?.() ?? modalTriple(store.get().modal)
+  whenKept(() => prepareShown(modal().inertAndLock))
   preset.resetStyles?.prepare(context.label, contentSlot)
   preset.placement?.prepare()
 
@@ -447,7 +451,7 @@ function createPopup<
         : !!triggerElement()?.contains(target) ||
           !!press?.contains(target, event),
     close: dismiss,
-    modal: () => rules?.modal?.() ?? modalTriple(store.get().modal),
+    modal,
     parent: () => rules?.parent?.(),
     persistent: () => rules?.persistent?.() ?? [],
     finalFocus: () => contentProps().finalFocus,

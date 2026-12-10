@@ -19,6 +19,16 @@ Object.assign(window, {
 })
 
 const params = applyFixtureOptions()
+// A popup loads the code that shows it once it's on the page, and specs press
+// as soon as the page is up, so every page loads it first, unless ?lazy
+// leaves that to the popups.
+if (!params.has("lazy")) {
+  const [{ pageFreeze, shownCode }, { placing }] = await Promise.all([
+    import("../../../packages/core/src/foundation/popups/popup.ts"),
+    import("../../../packages/core/src/foundation/popups/popup-features.ts"),
+  ])
+  await Promise.all([shownCode.load(), pageFreeze.load(), placing.load()])
+}
 // A popup loads its sheet code in idle time once it's on the page, and specs
 // press as soon as the page is up, so a page that presents popups as sheets
 // loads it first, unless ?lazy leaves that to the popups.

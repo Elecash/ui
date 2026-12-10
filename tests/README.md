@@ -93,7 +93,7 @@ Specs open fixtures with `open("<fixture>", { option: "value" })` from `tests/fi
 | Option                                                                       | Effect                                                                                                                                                                                        |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `?fixture=menu&framework=react`                                              | Loads `apps/playground/src/fixtures/menu/react.tsx`. `framework` can be `react-data`, `vue-ssr` and so on.                                                                                    |
-| `?lazy`                                                                      | With `?presentation`, leaves loading the sheet code to the popups. Otherwise the page loads it first.                                                                                         |
+| `?lazy`                                                                      | Leaves loading the code that shows a popup to the popups, and with `?presentation` the sheet code too. Otherwise the page loads both first.                                                   |
 | `?dir=rtl`                                                                   | Sets `dir="rtl"` on `<html>`.                                                                                                                                                                 |
 | `?layout=<name>`                                                             | Sets `data-layout` on `<body>`: `bottom` and `right` move the fixture, `tall` makes the page scroll, `top` moves the tooltip page, `scroll-padding` gives the listbox 32px of scroll padding. |
 | `?animate`, `?animate=slow`, `?animate=infinite`                             | Turns on the fixtures' enter and exit animations, slower, or with an exit that never ends.                                                                                                    |
@@ -240,6 +240,8 @@ cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test spe
 - `packages/vue/test`: server rendering for each component (`*-ssr.test.ts`), and which state changes render a part again (`slot-state.test.ts`).
 - `packages/web/test`: attributes, properties and lifecycle of the elements, in jsdom. Their behavior in a browser is covered by the `web` projects.
 - `apps/docs`: the docs site's helpers, like search and the setup prompts.
+
+A page loads the code that shows a popup with `import()`. Every package's tests load it first, in `packages/core/test/setup.ts`, so a popup shows as its content binds. `packages/core/test/popup-loading.test.ts` covers a popup that opens before it loaded.
 
 They run in the CI Unit tests job in the `affected`, `affected-engines`, `main` and `full` tiers.
 

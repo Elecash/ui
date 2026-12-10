@@ -11,9 +11,9 @@ import {
   type PopupResult,
 } from "../../foundation/popups/popup"
 import { pointerModalAttribute } from "../../foundation/popups/modal-attribute"
-import {
-  type PortalProps,
-  type PositionProps,
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import type { PresentationSetting } from "../../foundation/popups/presentation"
 import {

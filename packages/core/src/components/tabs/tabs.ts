@@ -24,8 +24,8 @@ import {
   animateEntering,
   animateIn,
   animateOut,
-  exitAttrs,
 } from "../../foundation/motion/presence"
+import { exitAttrs } from "../../foundation/motion/exit-attrs"
 import { createRovingFocus } from "../../foundation/focus/roving-focus"
 import { moveIndex, stepFor } from "../../foundation/focus/collection"
 import { bindTabStop } from "../../foundation/focus/tabbable"

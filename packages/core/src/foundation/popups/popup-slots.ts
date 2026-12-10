@@ -16,6 +16,7 @@ import {
   popupContentAttrs,
   type PopupFocusTarget,
   popupShownAttrs,
+  prepareShown,
 } from "./popup"
 import { ownsEvent, registerPopupElement } from "./popup-elements"
 import type { createPopup, PopupState } from "./create-popup"
@@ -219,6 +220,7 @@ function bindTrigger<State extends PopupState>(
   if (store.get().trigger === null) {
     store.set({ trigger: key } as Partial<State>)
   }
+  prepareShown(store.get().modal === true)
   return () => {
     if (store.get().trigger === key && !store.get().open) {
       store.set({ trigger: next?.(key) ?? null } as Partial<State>)

@@ -5,7 +5,7 @@
 import { announcePending, runAction } from "../../foundation/kernel/action"
 import { measureViewportEarly } from "../../foundation/platform/keyboard"
 import type { Layer } from "../../foundation/platform/layers"
-import { measureScrollerEarly } from "../../foundation/popups/modal"
+import { measureScrollerEarly } from "../../foundation/popups/scroll-measure"
 import { isBrowser } from "../../foundation/platform/env"
 import { activeElement } from "../../foundation/platform/platform"
 import {

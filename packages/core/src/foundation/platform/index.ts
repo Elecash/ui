@@ -65,6 +65,8 @@ export {
   ahead,
   enforceHidden,
   entering,
+  hasPainted,
+  keepHidden,
   registerUninherited,
   setStyle,
   visuallyHiddenStyle,

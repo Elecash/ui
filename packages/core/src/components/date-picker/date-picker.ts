@@ -10,9 +10,9 @@ import type {
   CalendarOptions,
 } from "../calendar/calendar"
 import { type ISODate } from "../../foundation/date/plain-date"
-import {
-  type PortalProps,
-  type PositionProps,
+import type {
+  PortalProps,
+  PositionProps,
 } from "../../foundation/platform/position"
 import {
   type PopupFocusTarget,

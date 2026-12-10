@@ -1,5 +1,5 @@
 import { isAfter } from "../kernel/order"
-import { inertByModal } from "../popups/modal"
+import { inertByModal } from "../popups/modal-inert"
 
 const candidates = [
   "a[href]",
