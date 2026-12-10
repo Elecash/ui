@@ -575,6 +575,71 @@ describe("data-agent-confirm on items", () => {
     expect(group.get().value).toEqual([])
   })
 
+  // A toggle group that holds one, "publish" marked and pressed.
+  function singleGroup() {
+    const group = toggleGroup({ id: "status", defaultValue: ["publish"] })
+    const root = document.body.appendChild(document.createElement("div"))
+    root.setAttribute("aria-label", "Status")
+    cleanups.push(bind(group.part("group"), root), () => group.destroy())
+    const changes: [string, boolean][] = []
+    for (const value of ["publish", "draft"]) {
+      const instance = toggle({
+        id: value,
+        value,
+        group: () => group.api,
+        onPressedChange: (pressed) => changes.push([value, pressed]),
+      })
+      const el = root.appendChild(document.createElement("button"))
+      el.textContent = value
+      if (value === "publish") {
+        el.setAttribute("data-agent-confirm", "Unpublishes the post")
+      }
+      for (const [name, value] of Object.entries(
+        attrs(instance.part("root"))
+      )) {
+        if (value !== undefined) {
+          el.setAttribute(name, String(value))
+        }
+      }
+      cleanups.push(bind(instance.part("root"), el), () => instance.destroy())
+    }
+    return { group, changes }
+  }
+
+  test("pressing another toggle in a group that holds one asks for the marked toggle it releases", async () => {
+    const { group, changes } = singleGroup()
+    const outcome = await createAgent().act({
+      steps: [{ ref: "Status", action: "toggle", args: ["draft"] }],
+    })
+    expect(outcome.error?.message).toMatch(
+      /^Needs a person: "Unpublishes the post"/
+    )
+    expect(changes).toEqual([])
+    expect(group.get().value).toEqual(["publish"])
+  })
+
+  test("a person who refuses releasing the marked toggle leaves the group as it was", async () => {
+    const { group, changes } = singleGroup()
+    const allow = vi.fn(() => false)
+    const outcome = await createAgent({ allow }).act({
+      steps: [{ ref: "Status", action: "toggle", args: ["draft"] }],
+    })
+    expect(allow).toHaveBeenCalled()
+    expect(outcome.ok).toBe(false)
+    expect(changes).toEqual([])
+    expect(group.get().value).toEqual(["publish"])
+  })
+
+  test("a person who allows releasing the marked toggle presses the other", async () => {
+    const { group, changes } = singleGroup()
+    const outcome = await createAgent({ allow: () => true }).act({
+      steps: [{ ref: "Status", action: "toggle", args: ["draft"] }],
+    })
+    expect(outcome.ok).toBe(true)
+    expect(changes).toEqual([["draft", true]])
+    expect(group.get().value).toEqual(["draft"])
+  })
+
   test("a marked option that renders only while its select is open needs a person", async () => {
     const agent = createAgent()
     const content = document.body.appendChild(document.createElement("div"))

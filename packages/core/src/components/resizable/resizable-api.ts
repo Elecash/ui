@@ -336,6 +336,8 @@ function resizableApiBody(
     return true
   }
 
+  // The layout this set of panels started with, which a double-click puts back.
+  let started: readonly number[] | undefined
   // Where a new set of panels starts: the controlled layout, the saved one,
   // the sizes panels that stay had, `defaultLayout`, or each panel's default.
   function startLayout(ids: string[], constraints: PanelConstraints[]) {
@@ -396,6 +398,7 @@ function resizableApiBody(
     const layout = idsChanged
       ? startLayout(ids, constraints)
       : fitLayout(state.layout, constraints)
+    started = layout
     requested = undefined
     store.set({ ids, constraints, layout })
   }
@@ -706,14 +709,39 @@ function resizableApiBody(
         keys = undefined
         complete(start, "step-key", event ?? last)
       },
-      // A double-click.
+      // A double-click collapses or expands a collapsible panel next to the
+      // handle. Without one, it puts the handle back where the layout started.
       toggle(key: string, event?: KeyboardEvent | MouseEvent) {
         const handle = handleIndex(key)
         if (handle === null || handleDisabled(key)) {
           return
         }
         refresh()
-        toggle(handle, event)
+        const { constraints, ids } = store.get()
+        if (toggleTarget(constraints, handle) !== null) {
+          return toggle(handle, event)
+        }
+        const start =
+          started?.length === ids.length
+            ? fitLayout(started, constraints)
+            : initialLayout(constraints)
+        const layout = current()
+        // Where the handle sits is the sum of the panels before it, so moving
+        // an earlier handle doesn't move this one's start.
+        const at = (sizes: readonly number[]) =>
+          sizes.slice(0, handle + 1).reduce((sum, size) => sum + size, 0)
+        commitNow(
+          resizeAt(
+            layout,
+            constraints,
+            handle,
+            at(start) - at(layout),
+            1,
+            locked()
+          ),
+          "handle-reset",
+          event
+        )
       },
       // What a handle's separator says. The same object until it changes.
       handleValue: (key: string) => store.get().handleValues[key] ?? null,

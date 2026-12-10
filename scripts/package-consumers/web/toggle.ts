@@ -4,8 +4,8 @@ import "@ui-sdk/web/toggle"
 // it brings <ui-toggle>'s place in HTMLElementTagNameMap, as a page that
 // imports just that entry needs. Each `@ts-expect-error` proves a type isn't `any`.
 const toggle = document.querySelector("ui-toggle")!
-const pressed: boolean = toggle.pressed
-// @ts-expect-error `pressed` is a boolean.
+const pressed: boolean | "mixed" = toggle.pressed
+// @ts-expect-error `pressed` is a boolean or "mixed".
 const pressedText: string = toggle.pressed
 
 toggle.addEventListener("pressedchange", (event) => {

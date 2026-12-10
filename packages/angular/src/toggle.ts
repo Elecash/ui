@@ -16,6 +16,9 @@ import { emitChange, emitTypedChange } from "./outputs.ts"
 import { useToolbarScope } from "./toolbar-context.ts"
 import { usePart, usePrimitive, useRankedPart } from "./use-primitive.ts"
 
+const pressedState = (value: unknown) =>
+  value === "mixed" ? ("mixed" as const) : optionalBoolean(value)
+
 /**
  * What `(beforePressedChange)` emits: the value about to be set, why, and `cancel()` to keep the current one.
  * @experimental
@@ -47,9 +50,9 @@ class Toggle {
   /** Logs every state change with its reason to the console, in development builds. */
   readonly debug = input(undefined, { transform: optionalBoolean })
   /** Whether it's pressed. Bind it with `[(pressed)]` to control the toggle. Inside a group, the group's value decides. */
-  readonly pressed = input(undefined, { transform: optionalBoolean })
+  readonly pressed = input(undefined, { transform: pressedState })
   /** Whether it's pressed at first, when uncontrolled. */
-  readonly defaultPressed = input(undefined, { transform: optionalBoolean })
+  readonly defaultPressed = input(undefined, { transform: pressedState })
   /** The new value, after a change that wasn't canceled. */
   readonly pressedChange = output<TogglePressedChange["value"]>()
   /** Runs when a press wants to change it. `$event.reason` says why, and `$event.cancel()` stops it. Inside a group, it runs before the group's `(beforeValueChange)`, and canceling it cancels the group's change too. */
@@ -168,6 +171,7 @@ export type {
   ToggleIconState,
   ToggleOptions,
   TogglePressedChangeReason,
+  TogglePressedState,
   TogglePrimitive,
   ToggleState,
 } from "@ui-sdk/core/toggle"

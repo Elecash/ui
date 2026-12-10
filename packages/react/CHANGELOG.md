@@ -1,5 +1,45 @@
 # @ui-sdk/react
 
+## 0.1.0-beta.25
+
+### Minor Changes
+
+- 11ee2cb: Carousel sets `--carousel-page-height` on its root, the height of the tallest slide on the current page, so a viewport can follow its slides' height.
+- 85f8589: Add `DialogViewport` (`uiDialogViewport` in Angular, `<ui-dialog-viewport>` for web components): a full-screen element around the content, which goes into the top layer in its place. Give it `overflow-y: auto` to scroll a dialog taller than the screen over the page. A press on it outside the content is an outside press.
+- ec55c6a: Menu has an Arrow part, `MenuArrow`, like Popover, Select and Tooltip. Put it inside the content and it points at the trigger from the side the menu landed on, with `data-side`, `data-align` and `data-arrow-clamped`. `arrowPadding` on the content, which had no arrow to act on, now keeps it away from the corners. It isn't rendered while the menu shows as a sheet. A menu without the part ships none of its code.
+- 7bbbbf3: Rating takes `previewOnHover`. Set it to `false` to keep showing the score while a pointer moves over the stars.
+- 6295f0c: A double-click on a Resizable handle with no collapsible panel beside it puts the handle back where the layout started, with the reason `"handle-reset"`.
+- c5672f8: Add `initialFocus` and `finalFocus` to Select's content, with the same values as on Popover. `initialFocus` wins over Select's own choice of the selected item or the search field, and over a tap focusing the list, so a searchable select can focus its search field on touch. `finalFocus` chooses where focus goes when the list closes. Left unset, focus works as before.
+- 82f8826: A toast now carries `--toast-duration`, how long its timer runs, and `data-paused` while its timer is paused, with `paused` in its state. A new `ToastProgress` part is the bar that goes with them: time its animation with the variable and pause it under its own `data-paused`. It goes back to its start when the timer restarts, on an update or when `onDismiss` cancels a timeout, and it isn't rendered for a toast that stays until it's dismissed. A bar that mounts late, or comes back after `maxVisible` pushed its toast out, starts from the time already gone. `web.css` gives it a default look. A closing toast's bar stands still, and an exit no longer waits for an animation inside that was paused before it began, like a bar under the pointer.
+- c4d8976: Toggle's `pressed` takes `"mixed"`, which shows it as partly pressed with `aria-pressed="mixed"` and `data-mixed`, like Bold over a selection that's partly bold. A press asks for `true`.
+- e8f7407: Add `onHighlight` to Trigger Menu and `index` to its items, as Select has, so a long list can be virtualized. `onHighlight` (`@highlight` in Vue, `(highlight)` in Angular, the `highlight` event for web components) reports the highlighted item and its index among the matching items, so the app can bring a row that isn't rendered into view. An item's `index` sets `aria-posinset` and `aria-setsize` from the whole list. A `<ui-trigger-menu-list>` drops the items it rendered from data once the page renders rows of its own, as `<ui-select-list>` does.
+- d35771f: A TriggerMenu trigger takes `maxVisible`, which caps how many of its items show once filtered.
+
+### Patch Changes
+
+- 183f43b: A Menu's and a Command's `onAction`, their items' `onSelect` and a Tree's `onAction` now hear `source`, how the item was chosen, like `"agent"`, as a Button's `onClick` does.
+- 372e6a0: `@ui-sdk/react/button` and `@ui-sdk/solid/button` export `ButtonProps`, the props of `Button`, for wrappers to name.
+- 7c8571c: A Combobox with `items` renders no list of its own when you place a `ComboboxList` yourself, inside a `ComboboxContent` or not. Before, a list placed outside a `ComboboxContent` got a second list beside it with the same id, and each item twice.
+- 0129097: A Field no longer takes a control inside a Combobox's or Date Picker's popup as its own, or reads its validity, so a search input in a Combobox's content or a Time Input in a Date Picker keeps its own name, and the Field's label and description stay with the Field's own control. A Combobox's input stays the Field's control while a sheet holds it in its header.
+- e134daa: In React, a controlled value that the page shows without rendering again, like a Command's highlighted `value`, no longer renders every part of the component when it changes. A Command with `value` and `onValueChange` ran every item's render function on each arrow key, where one with `defaultValue` ran none. Parts whose render functions read the value still render with it, as they do when it isn't controlled.
+- 57c49f9: A control inside a `Field` with an `aria-label` of its own is now named by it, from the server's HTML on, instead of by the field's label.
+
+  In React, Vue and Solid, `useFieldControl().props()` gives way to the control's own `aria-label` when it isn't blank, and leaves the field's label off it.
+
+- 8988c2b: A dialog or drawer without a trigger, opened with `open` or a controller from inside another, now joins its stack like one opened from a trigger: it reports `nested` and `data-nested`, the one beneath reports `nestedOpen` and `data-nested-open`, and `--drawer-stack` counts it. In React, that holds for a drawer whose parent renders into a `container` too.
+- 0bb3e62: A nested dialog without a trigger that opens with its parent now lands above it when either one renders into a `container`, with focus inside it, and Escape closes it first.
+- 64223f1: Smaller bundles. Optional parts of tabs, tooltip, select and combobox, like a tab indicator, a tooltip arrow or a select's clear button, ship only when a page renders them. Solid no longer bundles the signals store, and production builds drop development-only diagnostics.
+- 83aa865: A component around a primitive's root can give every part its attributes, like the classes of a theme, without a component around each part. It takes the primitive and a function of a part's slot and the attributes it was given: `providePartAttributes` in Vue and Svelte, `PartAttributesProvider` in React and Solid, `providePartAttributes` in a component's `providers` in Angular, and `providePartAttributes(element, primitive, fn)` for web components. In Angular and for web components a part's own attributes are on its element, so the function gets none and what it returns joins them. It's experimental.
+- 972c2e0: A controlled Input, Textarea or PasswordInput given `defaultValue` no longer makes React warn about both `value` and `defaultValue`.
+- bcbf378: A content part inside a component of your own that mounts in the same update that opens its root, like a `SelectContent` shown once a canceled first open completes, is the only content in the page. Before, the root rendered its own content beside it for one commit, and Escape then threw and left the list open.
+- 56d5e78: A select, combobox, autocomplete, menu or command built from `items`, with its content part inside a component of your own, rendered that content and its own in server HTML and on the first render. The part now tells its root as it renders, so there's one from the start.
+- b4dcb3b: `Preferences` shows a changed value on its attribute as the value changes, as the other adapters do, so a transition the same press starts, like a release, uses the new CSS.
+- 879f30e: `Input`, `Textarea` and `PasswordInputControl` take the native `onSelect` handler, which runs when text in the field is selected.
+- f1f2358: A button-like part bound to an element other than a `<button>`, an `<input>` or a custom element, like a link, no longer keeps `type="button"`, in every framework. In React, an element passed to `render`, like `<Button render={<a href="/docs" />}>`, has none from the server on; a `render` function or a component keeps it until the part binds.
+- 2d80edd: A Segmented Control inside a Toolbar joins the toolbar's single tab stop like a Toggle Group, and a disabled toolbar or toolbar group disables it. Breaking: inside a toolbar, arrow keys now only move focus and no longer check the next item, and Enter checks the focused item instead of submitting the form. Check items there with Space, Enter or a press, or move the control out of the toolbar to keep the radio group keys.
+- 1b874ab: A Token Input's first markup no longer gives each token's hidden label a `style` attribute, so a page rendered in the browser under a strict `style-src` without `style-src-attr 'unsafe-inline'` sees no violation. The label comes with the tokens the editor renders once it binds.
+- Updated @ui-sdk/core to 0.1.0-beta.25
+
 ## 0.1.0-beta.24
 
 ### Minor Changes
