@@ -9,6 +9,8 @@ function lazily<Module>(load: () => Promise<Module>) {
   let loading: Promise<Module> | undefined
   const lazy = {
     loaded: () => loaded,
+    // The load under way, if any.
+    pending: () => (loaded ? undefined : loading),
     load: () =>
       (loading ??= load().then(
         (module) => (loaded = module),

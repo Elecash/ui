@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import * as React from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, expect, test } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -78,7 +78,11 @@ test.each([
       ["width", "height", "top"].map((name) =>
         el.style.getPropertyValue(`--visual-viewport-${name}`)
       )
-    await move({ offsetTop: 120 })
+    // A drawer's sheet loads with `import()`, so its viewport follows once it's in.
+    await vi.waitFor(async () => {
+      await move({ offsetTop: 120 })
+      expect(read()[2]).toBe("120px")
+    })
     const panned = read()
     await move({ width: 195, height: 422, offsetTop: 300, scale: 2 })
     expect([panned, read()]).toEqual([

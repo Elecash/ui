@@ -105,6 +105,8 @@ The core holds every behavior. The adapter only renders. Read `packages/react/sr
 
 Tests that show where the project stands: `packages/react/test/lifecycle.test.tsx`, `concurrent.test.tsx`, `preview.test.tsx`, `ssr.test.tsx`, `tests/specs/react-transitions.spec.ts`. Browser specs run for every framework from `tests/specs/*.spec.ts` (`--project react`, `react-ssr`, `react-portal`).
 
+- **Popup code loads late.** Core loads what shows a popup (`popup-shown.ts`, `position.ts`, `modal.ts`) with `import()` once a trigger binds. Content that binds before it's in stays `hidden`, with its backdrop, until it arrives. The unit tests here start with it loaded (`../core/test/setup.ts` in the vitest config), so that wait shows only in `tests/specs/popup.loading.spec.ts` and on `?lazy` pages.
+
 ## 3. Review checklist
 
 Walk the scope against each line. Prove anything you flag.

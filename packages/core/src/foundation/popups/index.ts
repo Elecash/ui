@@ -40,6 +40,7 @@ export {
   initialFocusTarget,
   placementOptions,
   placing,
+  popupCodeSettled,
   preparePlacement,
   styleReset,
 } from "./popup-features"

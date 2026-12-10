@@ -14,13 +14,7 @@ import type { Store } from "../kernel/store"
 import { findLayer, lastClosed, type Layer } from "../platform/layers"
 import { focusedBefore, sourceOf } from "../kernel/modality"
 import { isBrowser } from "../platform/env"
-import {
-  ahead,
-  enforceHidden,
-  hasPainted,
-  keepHidden,
-  writeStyle,
-} from "../platform/style"
+import { ahead, enforceHidden, keepHidden, writeStyle } from "../platform/style"
 import {
   activeElement,
   composedContains,
@@ -32,7 +26,7 @@ import {
   type PopupBehaviorName,
 } from "./popup-behavior"
 import { registerPopupElement } from "./popup-elements"
-import type { Anchor, PositionOptions } from "../platform/position"
+import type { Anchor, position, PositionOptions } from "../platform/position"
 import { exitAttrs } from "../motion/exit-attrs"
 import type { showPopup } from "./popup-shown"
 
@@ -522,7 +516,7 @@ type PopupLayerOptions<
   // `platform/position.ts`, for popups placed beside an anchor, loaded with the
   // code that shows them. Passed in, so popups that never position, like
   // dialogs, never load it.
-  position?: Lazy<typeof import("../platform/position")>
+  position?: Lazy<{ position: typeof position }>
 }
 
 // What a popup layer's two halves share. `createPopupLayer` decides when it
@@ -561,6 +555,7 @@ type PopupShell<
   focusOutside: (el: HTMLElement | undefined) => HTMLElement | undefined
   openedFrom: (focused: HTMLElement | undefined) => void
   stopWatching: () => void
+  restoreScroll: (el: HTMLElement) => void
 }
 
 function createPopupLayer<
@@ -581,6 +576,12 @@ function createPopupLayer<
       }
     | undefined
   let observer: ((open: boolean) => PopupClose<Reason> | undefined) | undefined
+  // What stays hidden while the code that shows it loads.
+  let held: (() => void)[] | undefined
+  const release = () => {
+    held?.forEach((show) => show())
+    held = undefined
+  }
   const self: PopupShell<State, Reason> = {
     options,
     behavior,
@@ -598,6 +599,7 @@ function createPopupLayer<
     focusOutside,
     openedFrom,
     stopWatching,
+    restoreScroll,
   }
 
   // Whether it stays in the page as `open` changes to this: an open mounts it,
@@ -682,6 +684,15 @@ function createPopupLayer<
     watching = undefined
   }
 
+  function restoreScroll(el: HTMLElement) {
+    const active = self.scrolled && activeElement()
+    if (active && composedContains(el, active)) {
+      for (const [box, [top, left]] of self.scrolled!) {
+        box.scrollTo({ top, left, behavior: "instant" })
+      }
+    }
+  }
+
   let wasOpen = store.get().open
   store.subscribe(() => {
     const { open } = store.get()
@@ -751,7 +762,6 @@ function createPopupLayer<
     // Vue's client-only mount binds it before, and for the code that shows it.
     bind(el: HTMLElement, config: AttachConfig = {}) {
       let cancelled = false
-      let release: (() => void) | undefined
       const unregister = registerPopupElement(el)
       const start = () => {
         self.bound = { el, config }
@@ -763,17 +773,40 @@ function createPopupLayer<
           start()
           return
         }
-        // Opened before its code loaded, it would sit unplaced in the page.
-        // Open from the start, it stays as the server rendered it, unless
-        // the page hasn't painted, when hiding it shows nothing going away.
-        const unseen = !hasPainted()
-        release = keepHidden(el, () => unseen || self.opener !== "initial")
-        void load().then(() => {
-          release?.()
-          if (!cancelled && el.isConnected) {
+        // A field that focused as the content mounted scrolled the page to
+        // it, and loses focus as the content hides.
+        const focused = activeElement()
+        const field =
+          focused instanceof HTMLElement && composedContains(el, focused)
+            ? focused
+            : undefined
+        restoreScroll(el)
+        self.scrolled = undefined
+        // Until its code loads, it would sit in the page unplaced, under its backdrop.
+        held = [keepHidden(el)]
+        const backdrop = config.backdrop?.()
+        if (backdrop) {
+          held.push(keepHidden(backdrop))
+        }
+        void load().then(
+          () => {
+            release()
+            if (cancelled || !el.isConnected) {
+              return
+            }
             start()
+            if (self.shown?.el === el) {
+              field?.focus({ preventScroll: true })
+            }
+          },
+          () => {
+            release()
+            // It can't show, so it closes, and the next open loads the code again.
+            if (!cancelled && store.get().open) {
+              options.close("imperative", { focus: false })
+            }
           }
-        })
+        )
       }
       if (el.isConnected) {
         begin()
@@ -786,7 +819,7 @@ function createPopupLayer<
       }
       return () => {
         cancelled = true
-        release?.()
+        release()
         // Read while the content's props are still there, for a return after it's gone.
         const setting = options.finalFocus?.() ?? "trigger"
         unregister()
@@ -845,8 +878,13 @@ function createPopupLayer<
     // Call from a backdrop's `bind`. A backdrop that binds after its popup
     // has shown goes into the top layer, and the popup goes back above it.
     // Returns a cleanup.
-    backdrop: (backdrop: HTMLElement) =>
-      surface?.backdrop(backdrop) ?? (() => {}),
+    backdrop(backdrop: HTMLElement) {
+      if (surface) {
+        return surface.backdrop(backdrop)
+      }
+      held?.push(keepHidden(backdrop))
+      return () => {}
+    },
   }
 }
 

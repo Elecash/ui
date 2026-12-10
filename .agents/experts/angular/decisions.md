@@ -2,7 +2,7 @@
 
 What's already decided about `@ui-sdk/angular`, and what's known and open. The expert never re-raises a **Settled** item as a finding.
 
-Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for, and the nested popup places branch (2026-12-02, a nested popup without a trigger stacks above its parent when either renders into a container).
+Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for, and the nested popup places branch (2026-12-02, a nested popup without a trigger stacks above its parent when either renders into a container), and the lazy popup code branch (2026-12-10, the code that shows a popup loads once one is on the page).
 
 ## Settled
 
@@ -64,6 +64,9 @@ Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plu
 - **A submit shortcut also submits a read-only Textarea.**
 - **Holding Enter submits on every key repeat** with a submit shortcut: it doesn't skip `event.repeat`.
 - **`submitShortcut="enter"` leaves phones no way to add a line**: a soft keyboard has no Shift+Enter, and the textarea sets no `enterkeyhint`.
+- **A popup shows once core's popup code has loaded.** It loads with `import()` from a trigger's bind, and content that binds first stays hidden until it's in. An app's own test that asserts right after a press sees the content hidden, unless it awaits `settle()` from `@ui-sdk/core/testing` or a `findBy` query. A public preload for a test setup is asked on the pull request.
+- **Content open from the start hides between hydration and the popup code arriving.** Core can't tell hydrated content from a client mount, so both wait hidden. An adapter that told core which is which could keep the server's content in view.
+- **`whenStable()` doesn't wait for the popup code.** `ApplicationRef.whenStable` and a fixture's don't track core's `import()`. Once core exposes the wait, the content part can run it through `PendingTasks`.
 
 ## Revisit
 

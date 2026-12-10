@@ -98,6 +98,8 @@ Core holds every behavior; the adapter renders. Read `packages/solid/src/use-pri
 
 Tests that show where the project stands: `packages/solid/test/diagnostics.test.tsx` (fails on any diagnostic code but the allowed ones), `expert-review.test.tsx`, `collapsible.test.tsx`; the playground runs Solid's checker on every Solid spec (`tests/fixtures.ts`, `allowSolidDiagnostic`). Browser specs: `--project solid` and `solid-ssr`.
 
+- **Popup code loads late.** Core loads what shows a popup (`popup-shown.ts`, `position.ts`, `modal.ts`) with `import()` once a trigger binds. Content that binds before it's in stays `hidden`, with its backdrop, until it arrives. The unit tests here start with it loaded (`../core/test/setup.ts` in the vitest config), so that wait shows only in `tests/specs/popup.loading.spec.ts` and on `?lazy` pages.
+
 ## 3. Review checklist
 
 1. Fine-grained reactivity: props read lazily and never destructured, `merge`/`omit` where they belong, no body work a signal should own. Count how often a part's body and effects run on a state change.

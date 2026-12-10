@@ -188,20 +188,13 @@ function enforceHidden(doc: Document) {
  * content that opened before the code that places it loaded. Returns a
  * release, which leaves it hidden for that code to show.
  */
-function keepHidden(el: HTMLElement, wanted: () => boolean = () => true) {
-  const hide = () => {
-    if (!el.hidden && wanted()) {
-      el.hidden = true
-    }
-  }
+function keepHidden(el: HTMLElement) {
+  const hide = () => el.hidden || (el.hidden = true)
   const watcher = new MutationObserver(hide)
   hide()
   watcher.observe(el, { attributeFilter: ["hidden"] })
   return () => watcher.disconnect()
 }
-
-// Whether the page has painted, so what's in it may be on screen already.
-const hasPainted = () => performance.getEntriesByType("paint").length > 0
 
 let queued: (() => void)[] | undefined
 
@@ -218,7 +211,7 @@ function ahead(work: () => void) {
   if (typeof window === "undefined") {
     return
   }
-  if (!hasPainted()) {
+  if (!performance.getEntriesByType("paint").length) {
     work()
   } else if (queued) {
     queued.push(work)
@@ -262,7 +255,6 @@ export {
   ahead,
   enforceHidden,
   entering,
-  hasPainted,
   hiddenRule,
   keepHidden,
   registerUninherited,

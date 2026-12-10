@@ -85,6 +85,8 @@ Core holds every behavior; the adapter defines elements. Read `packages/web/src/
 
 Tests that show where the project stands: `packages/web/test/reconnect.test.ts`, `tests/specs/web-lifecycle.spec.ts`, the manifest test. Browser specs: `--project web` (plus `web-webkit` and `web-firefox` when engines run).
 
+- **Popup code loads late.** Core loads what shows a popup (`popup-shown.ts`, `position.ts`, `modal.ts`) with `import()` once a trigger binds. Content that binds before it's in stays `hidden`, with its backdrop, until it arrives. The unit tests here start with it loaded (`../core/test/setup.ts` in the vitest config), so that wait shows only in `tests/specs/popup.loading.spec.ts` and on `?lazy` pages.
+
 ## 3. Review checklist
 
 1. Lifecycle: removed and put back, moved, moved with `moveBefore`, connected before its children upgrade, upgraded after properties were set, defined late.

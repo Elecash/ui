@@ -491,12 +491,7 @@ function showPopup<
       try {
         host.showPopover()
       } catch {}
-      const active = self.scrolled && activeElement()
-      if (active && composedContains(el, active)) {
-        for (const [box, [top, left]] of self.scrolled!) {
-          box.scrollTo({ top, left, behavior: "instant" })
-        }
-      }
+      self.restoreScroll(el)
     }
     self.scrolled = undefined
     // Content that binds open, or that waited hidden, like a list a closed

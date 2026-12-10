@@ -90,6 +90,8 @@ Core holds every behavior; the adapter renders. Read `packages/svelte/src/use-pr
 
 Tests that show where the project stands: `packages/svelte/test/late-value.svelte.test.ts`, `same-update.svelte.test.ts`, `expert-review.svelte.test.ts`, `create-parts.test.ts`, the `*-ssr.test.ts` files, `tests/specs/svelte-outro.spec.ts`. Browser specs: `--project svelte` and `svelte-ssr`.
 
+- **Popup code loads late.** Core loads what shows a popup (`popup-shown.ts`, `position.ts`, `modal.ts`) with `import()` once a trigger binds. Content that binds before it's in stays `hidden`, with its backdrop, until it arrives. The unit tests here start with it loaded (`../core/test/setup.ts` in the vitest config), so that wait shows only in `tests/specs/popup.loading.spec.ts` and on `?lazy` pages.
+
 ## 3. Review checklist
 
 1. `$props`, `$bindable`, `bind:`: `bind:value` to an empty variable, `bind:value={undefined}` meant as uncontrolled, function bindings, a parent that refuses.

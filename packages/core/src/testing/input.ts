@@ -4,6 +4,7 @@
 // layout, so Tab follows tab order here and parts have boxes (`mount.ts`).
 import { dragThreshold } from "../foundation/drag-and-drop/pointer"
 import { trustSent } from "../foundation/kernel/trusted"
+import { popupCodeSettled } from "../foundation/popups/popup-features"
 import { isRtl } from "./aria"
 
 // The events this file sends, which core treats as a person's.
@@ -18,9 +19,10 @@ const focusable =
   "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable=false])"
 
 /**
- * Waits for what a component schedules after rendering or an event: microtasks,
- * a timer and two frames. A tooltip's name and focus moving into a menu that
- * opened on a press both arrive this way. `mount`'s `view.settle()` is the same.
+ * Waits for what a component schedules after rendering or an event: the code
+ * a popup loads to show itself, microtasks, a timer and two frames. A tooltip's
+ * name and focus moving into a menu that opened on a press both arrive this
+ * way. `mount`'s `view.settle()` is the same.
  *
  * @example
  * await user.click(screen.getByRole("button", { name: "Options" }))
@@ -30,6 +32,7 @@ const focusable =
  * @experimental
  */
 async function settle() {
+  await popupCodeSettled()
   for (let i = 0; i < 3; i++) {
     await Promise.resolve()
   }

@@ -10,6 +10,9 @@ async function page() {
   return { createStore, createPopupLayer, modalTriple, pageFreeze, shownCode }
 }
 
+// jsdom has no layout, so nothing scrolls.
+Element.prototype.scrollTo ??= () => {}
+
 const unbinds: (() => void)[] = []
 const settle = () => new Promise((done) => setTimeout(done))
 
@@ -18,7 +21,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  vi.restoreAllMocks()
   unbinds.splice(0).forEach((unbind) => unbind())
   document.body.replaceChildren()
 })
@@ -83,14 +85,10 @@ test("focus moves in once the content shows", async () => {
   expect(document.activeElement).toBe(field)
 })
 
-test("content open from the start, in a page that painted, stays as it rendered while the code loads", async () => {
-  vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-    {} as PerformanceEntry,
-  ])
+test("content open from the start stays hidden until the code loads", async () => {
   const { el, popup, shownCode, bind } = await popover(true)
   bind()
-  expect(el.hidden).toBe(false)
-  expect(el.hasAttribute("popover")).toBe(false)
+  expect(el.hidden).toBe(true)
 
   await shownCode.load()
   await settle()
@@ -99,15 +97,51 @@ test("content open from the start, in a page that painted, stays as it rendered 
   expect(popup.element()).toBe(el)
 })
 
-test("content open from the start, before the page painted, stays hidden until the code loads", async () => {
-  const { el, shownCode, bind } = await popover(true)
-  bind()
-  expect(el.hidden).toBe(true)
+test("a backdrop stays hidden with the content, whichever binds first", async () => {
+  const { el, store, popup, shownCode } = await popover()
+  const early = document.body.appendChild(document.createElement("div"))
+  const late = document.body.appendChild(document.createElement("div"))
+  popup.opening("pointer")
+  store.set({ open: true })
+  unbinds.push(popup.bind(el, { backdrop: () => early }))
+  unbinds.push(popup.backdrop(late))
+  expect([early.hidden, late.hidden]).toEqual([true, true])
 
   await shownCode.load()
   await settle()
-  expect(el.hidden).toBe(false)
-  expect(el.getAttribute("popover")).toBe("manual")
+  expect(early.hidden).toBe(false)
+})
+
+test("a field that took focus as the content mounted has it again once the content shows", async () => {
+  const { el, field, store, popup, shownCode } = await popover()
+  const other = el.appendChild(document.createElement("input"))
+  popup.opening("pointer")
+  store.set({ open: true })
+  other.focus()
+  unbinds.push(popup.bind(el, { inline: true, initialFocus: () => field }))
+
+  await shownCode.load()
+  await Promise.resolve()
+  expect(document.activeElement).toBe(other)
+})
+
+test("a popup whose code fails to load closes, and the next open loads it again", async () => {
+  vi.doMock("../src/foundation/popups/popup-shown", () => {
+    throw new Error("offline")
+  })
+  const { el, store, popup, shownCode, bind } = await popover()
+  popup.opening("pointer")
+  store.set({ open: true })
+  bind()
+  await vi.waitFor(() => expect(store.get().open).toBe(false))
+  expect(shownCode.loaded()).toBeUndefined()
+
+  vi.doUnmock("../src/foundation/popups/popup-shown")
+  unbinds.splice(0).forEach((unbind) => unbind())
+  popup.opening("pointer")
+  store.set({ open: true })
+  bind()
+  await vi.waitFor(() => expect(el.getAttribute("popover")).toBe("manual"))
 })
 
 test("a popup that closed while its code loaded never shows", async () => {

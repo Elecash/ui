@@ -103,6 +103,55 @@ test.describe("a popup opened before its code arrived", () => {
     await expect(field(page)).toBeFocused()
   })
 
+  test("a dialog's backdrop stays hidden with it", async ({ page, open }) => {
+    const release = await holdShownCode(page)
+    await open("dialog", { lazy: "" })
+    const dialogTrigger = page.getByRole("button", { name: "Edit profile" })
+    const backdrop = page.locator("[data-slot=dialog-backdrop]")
+    await dialogTrigger.click()
+    await expect(dialogTrigger).toHaveAttribute("data-open")
+    await expect(backdrop).toBeHidden()
+
+    release()
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await expect(backdrop).toBeVisible()
+  })
+
+  test("a field that focuses as the content mounts doesn't scroll the page, and has focus once it shows", async ({
+    page,
+    open,
+  }) => {
+    const release = await holdShownCode(page)
+    await open("popover", { lazy: "", autofocus: "" })
+    await page.evaluate(() => {
+      const fixture = document.querySelector(".fixture")!
+      const spacer = () => {
+        const div = document.createElement("div")
+        div.style.height = "3000px"
+        return div
+      }
+      fixture.before(spacer())
+      fixture.after(spacer())
+    })
+    await trigger(page).evaluate((el) => el.scrollIntoView({ block: "end" }))
+    const before = await page.evaluate(() => window.scrollY)
+    await trigger(page).click()
+    await expect(trigger(page)).toHaveAttribute("aria-expanded", "true")
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+
+    release()
+    await expect(field(page)).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  })
+
+  test("closes when its code fails to load", async ({ page, open }) => {
+    await page.route(code.shown, (route) => route.abort())
+    await open("popover", { lazy: "" })
+    await trigger(page).click()
+    await expect(trigger(page)).toHaveAttribute("aria-expanded", "false")
+    await expect(popover(page)).toBeHidden()
+  })
+
   test("open from the start, is placed once its code arrives", async ({
     page,
     open,

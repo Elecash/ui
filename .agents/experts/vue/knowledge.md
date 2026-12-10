@@ -94,6 +94,8 @@ Core holds every behavior; the adapter renders. Read `packages/vue/src/use-primi
 
 Tests that show where the project stands: `packages/vue/test/v-model.test.ts`, `lifecycle.test.ts`, `slot-state.test.ts`, the `*-ssr.test.ts` files, and `test/types/`. Browser specs: `tests/specs/*.spec.ts` with `--project vue` and `vue-ssr`.
 
+- **Popup code loads late.** Core loads what shows a popup (`popup-shown.ts`, `position.ts`, `modal.ts`) with `import()` once a trigger binds. Content that binds before it's in stays `hidden`, with its backdrop, until it arrives. The unit tests here start with it loaded (`../core/test/setup.ts` in the vitest config), so that wait shows only in `tests/specs/popup.loading.spec.ts` and on `?lazy` pages.
+
 ## 3. Review checklist
 
 1. `v-model`: plain and named both behave like a native input and like `defineModel`, including a canceled change, a parent that ignores the update, and modifiers.

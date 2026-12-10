@@ -85,6 +85,8 @@ Core holds every behavior; the adapter puts it on the author's elements. Read `p
 
 Tests that show where the project stands: `packages/angular/test/*.test.ts` (jsdom, mounted without Zone.js by `test/mount.ts`), the `*-ssr.test.ts` files (`test/render.ts`), `custom-primitive.test.ts`, `dialog-outside.test.ts`. Browser specs: `--project angular`, `angular-data`, `angular-sheet` and `angular-ssr`, on the fixtures in `apps/playground/src/fixtures/<name>/angular.ts`. The playground compiles them with `ngc` first; restart its dev server after a change.
 
+- **Popup code loads late.** Core loads what shows a popup (`popup-shown.ts`, `position.ts`, `modal.ts`) with `import()` once a trigger binds. Content that binds before it's in stays `hidden`, with its backdrop, until it arrives. The unit tests here start with it loaded (`../core/test/setup.ts` in the vitest config), so that wait shows only in `tests/specs/popup.loading.spec.ts` and on `?lazy` pages.
+
 ## 3. Review checklist
 
 1. Inputs: a bare boolean attribute, a number written as an attribute, an input left out, a required input read before it's set.
