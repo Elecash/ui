@@ -147,6 +147,9 @@ const openAfter: Record<string, boolean> = {
   close: false,
   hide: false,
 }
+// What a range of dates, like a range date picker's, takes as its value.
+const rangeValue = 'takes [start, end], like ["2030-03-12", "2030-03-14"]'
+
 // State worth showing beside the controlled keys.
 const shown = [
   "min",
@@ -2761,6 +2764,16 @@ function createAgent(
           )
         }
       }
+      if (
+        action === "setValue" &&
+        state.mode === "range" &&
+        args[0] !== null &&
+        !(Array.isArray(args[0]) && args[0].length === 2)
+      ) {
+        throw new Error(
+          `setValue on ${entry.label ?? entry.component} (${entry.ref}) ${rangeValue}.`
+        )
+      }
       // One number, like a single slider's, takes no object, flag or list.
       if (
         action === "setValue" &&
@@ -3765,8 +3778,12 @@ function createAgent(
         const api = instance.api as { setOpen?: unknown; setValue?: unknown }
         const closed =
           !items.length && !(instance.get() as { open?: boolean }).open
-        if (
+        // A date picker's value is a date, not one of its items.
+        if ((instance.get() as { mode?: unknown }).mode === "range") {
+          component.note = `act's setValue ${rangeValue}.`
+        } else if (
           closed &&
+          !entry.agent?.items &&
           typeof api.setOpen === "function" &&
           typeof api.setValue === "function"
         ) {

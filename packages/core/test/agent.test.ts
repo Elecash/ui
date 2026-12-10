@@ -2248,6 +2248,53 @@ describe("agent", () => {
     expect(opened).not.toHaveBeenCalled()
   })
 
+  test("a range date picker tells an agent its value is [start, end], and refuses one date", async () => {
+    const agent = createAgent()
+    const instance = datePicker({ id: "stay", mode: "range" })
+    const label = document.body.appendChild(document.createElement("label"))
+    label.textContent = "Stay"
+    const input = label.appendChild(document.createElement("input"))
+    cleanups.push(bind(instance.part("input", { end: false }), input), () =>
+      instance.destroy()
+    )
+    const range = 'takes [start, end], like ["2030-03-12", "2030-03-14"].'
+    const [picker] = (await agent.query({ within: "Stay" })) as {
+      note?: string
+    }[]
+    expect(picker.note).toBe(`act's setValue ${range}`)
+    const single = await agent.act({
+      steps: [{ ref: "Stay", action: "setValue", args: ["2030-03-12"] }],
+    })
+    expect(single.error?.message).toMatch(
+      /^setValue on Stay \(c\d+\) takes \[start, end\]/
+    )
+    expect(instance.get().value).toBeNull()
+    const both = await agent.act({
+      steps: [
+        {
+          ref: "Stay",
+          action: "setValue",
+          args: [["2030-03-12", "2030-03-14"]],
+        },
+      ],
+    })
+    expect(both.ok, both.error?.message).toBe(true)
+    expect(instance.get().value).toEqual(["2030-03-12", "2030-03-14"])
+  })
+
+  test("a single date picker's query doesn't send an agent looking for items", async () => {
+    const agent = createAgent()
+    const instance = datePicker({ id: "due" })
+    const label = document.body.appendChild(document.createElement("label"))
+    label.textContent = "Due"
+    const input = label.appendChild(document.createElement("input"))
+    cleanups.push(bind(instance.part("input"), input), () => instance.destroy())
+    const [picker] = (await agent.query({ within: "Due" })) as {
+      note?: string
+    }[]
+    expect(picker.note).toBeUndefined()
+  })
+
   test("a date picker is named by its input's label, not by the month its calendar shows", () => {
     const agent = createAgent()
     const instance = datePicker({ id: "due", defaultMonth: "2026-11" })
