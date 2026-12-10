@@ -31,6 +31,38 @@ import {
 } from "./popup"
 import type { PopupContentProps, PopupTriggerProps } from "./popup-slots"
 
+// Where focus goes on open: the content's `initialFocus`. `"auto"` picks
+// what the popup prefers, like a dialog's autofocused element, else the
+// first focusable element, else the content itself.
+function initialFocusTarget(
+  content: HTMLElement,
+  setting: PopupContentProps["initialFocus"] = "auto",
+  preferred?: () => HTMLElement | undefined
+) {
+  if (setting === "none") {
+    return
+  }
+  if (setting === "content") {
+    return content
+  }
+  if (setting === "auto") {
+    const first = composedTabbables(content)[0]
+    const stop = first && rovingStopOf(first)
+    return (
+      preferred?.() ??
+      (stop && composedContains(content, stop) ? stop : first) ??
+      content
+    )
+  }
+  if (typeof setting === "function") {
+    return setting() ?? content
+  }
+  if (typeof setting === "string") {
+    return content.querySelector<HTMLElement>(setting) ?? content
+  }
+  return isBrowser && setting instanceof HTMLElement ? setting : content
+}
+
 // What a popup is placed against: its content's `anchor` setting, else
 // `fallback`. A selector is looked up in the content's own root first, like
 // the shadow root it renders in, then in the document.
@@ -125,37 +157,7 @@ function pressOpening(core: PopupCore) {
       elements<PopupTriggerProps>(core, core.triggerSlot).some(
         ({ el, props }) => el.contains(target) && !props.disabled
       ),
-    // Where focus goes on open: the content's `initialFocus`. `"auto"` picks
-    // what the popup prefers, like a dialog's autofocused element, else the
-    // first focusable element, else the content itself.
-    initialFocus(
-      content: HTMLElement,
-      setting: PopupContentProps["initialFocus"] = "auto",
-      preferred?: () => HTMLElement | undefined
-    ) {
-      if (setting === "none") {
-        return
-      }
-      if (setting === "content") {
-        return content
-      }
-      if (setting === "auto") {
-        const first = composedTabbables(content)[0]
-        const stop = first && rovingStopOf(first)
-        return (
-          preferred?.() ??
-          (stop && composedContains(content, stop) ? stop : first) ??
-          content
-        )
-      }
-      if (typeof setting === "function") {
-        return setting() ?? content
-      }
-      if (typeof setting === "string") {
-        return content.querySelector<HTMLElement>(setting) ?? content
-      }
-      return isBrowser && setting instanceof HTMLElement ? setting : content
-    },
+    initialFocus: initialFocusTarget,
     // Named by its title, else its own `aria-label`, else its trigger. Until
     // the content binds, as on the server, the trigger names it: a title may
     // not render, and a missing one would leave it with no name at all.
@@ -690,6 +692,7 @@ export {
   contentAnchor,
   focusOpening,
   hoverOpening,
+  initialFocusTarget,
   placement,
   placementOptions,
   pressOpening,

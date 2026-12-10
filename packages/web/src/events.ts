@@ -2698,7 +2698,8 @@ declare global {
       | "container"
       | "anchor"
       | "alignItemWithTrigger"
-      | "keepMounted"
+      | "keepMounted",
+      "initialFocus" | "finalFocus"
     >
     "ui-select-list": UiPartElement<typeof select, "list">
     "ui-select-input": UiPartElement<typeof select, "input">

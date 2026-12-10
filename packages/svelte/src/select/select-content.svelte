@@ -32,6 +32,8 @@ The popup that holds the items, positioned against the trigger.
     arrowPadding,
     anchor,
     alignItemWithTrigger,
+    initialFocus,
+    finalFocus,
     keepMounted,
     container,
     fromRoot,
@@ -74,6 +76,8 @@ The popup that holds the items, positioned against the trigger.
       arrowPadding,
       anchor,
       alignItemWithTrigger,
+      initialFocus,
+      finalFocus,
       keepMounted,
     }),
     portalTo(() => (viewport.present ? false : target()))

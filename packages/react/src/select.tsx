@@ -292,6 +292,8 @@ function SelectContent({
   arrowPadding,
   anchor,
   alignItemWithTrigger,
+  initialFocus,
+  finalFocus,
   keepMounted,
   container,
   render,
@@ -310,6 +312,8 @@ function SelectContent({
     arrowPadding,
     anchor,
     alignItemWithTrigger,
+    initialFocus,
+    finalFocus,
     keepMounted,
   }
   // Reading the part's state subscribes, so items that arrive after the
@@ -600,6 +604,8 @@ export type {
   SelectController,
   SelectDismissReason,
   SelectEmptyState,
+  SelectFinalFocus,
+  SelectInitialFocus,
   SelectInputState,
   SelectItemIconProps,
   SelectItemIconState,

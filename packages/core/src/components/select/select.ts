@@ -5,7 +5,11 @@
 // on the listbox engine and the selection model Combobox shares.
 import type { ItemsOf } from "../../foundation/lists/listbox-value"
 import { type AsyncOptionsStatus } from "../../foundation/lists/async-options"
-import { type Modal, type PopupResult } from "../../foundation/popups/popup"
+import {
+  type Modal,
+  type PopupFocusTarget,
+  type PopupResult,
+} from "../../foundation/popups/popup"
 import { pointerModalAttribute } from "../../foundation/popups/modal-attribute"
 import {
   type PortalProps,
@@ -396,6 +400,29 @@ type SelectValueProps = {
 }
 
 /**
+ * Where focus goes when the list opens. `"auto"` picks the selected item, or
+ * the search field when there is one. `"content"` focuses the list itself and
+ * `"none"` leaves focus where it is. A CSS selector, an element or a function
+ * picks a specific element.
+ * @experimental
+ */
+type SelectInitialFocus =
+  | "auto"
+  | "content"
+  | "none"
+  | (string & {})
+  | HTMLElement
+  | (() => HTMLElement | null | undefined)
+
+/**
+ * Where focus goes when the list closes while focus was inside it.
+ * `"trigger"` returns it to the trigger and `"none"` leaves it. A CSS
+ * selector, an element or a function picks a specific element.
+ * @experimental
+ */
+type SelectFinalFocus = PopupFocusTarget
+
+/**
  * Props of the content, in every framework.
  * @stable
  */
@@ -426,6 +453,16 @@ type SelectContentProps = PositionProps &
      * @defaultValue false
      */
     alignItemWithTrigger?: boolean
+    /**
+     * Where focus goes when the list opens. Opening with touch focuses the list itself so no on-screen keyboard appears, unless this is set to something other than `"auto"`.
+     * @defaultValue "auto"
+     */
+    initialFocus?: SelectInitialFocus
+    /**
+     * Where focus goes when the list closes while focus is inside it.
+     * @defaultValue "trigger"
+     */
+    finalFocus?: SelectFinalFocus
     /**
      * Whether the list stays in the page, hidden, while closed. Its content keeps its state between opens.
      * @defaultValue false
@@ -707,6 +744,8 @@ export {
   type SelectController,
   type SelectDismissReason,
   type SelectEmptyState,
+  type SelectFinalFocus,
+  type SelectInitialFocus,
   type SelectInputState,
   type SelectItemIconProps,
   type SelectItemIconState,

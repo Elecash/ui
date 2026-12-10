@@ -346,6 +346,8 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
       container: "value",
       anchor: "string",
       alignItemWithTrigger: "boolean",
+      initialFocus: "string",
+      finalFocus: "string",
       keepMounted: "boolean",
     },
     connect: registerPopupElement,
