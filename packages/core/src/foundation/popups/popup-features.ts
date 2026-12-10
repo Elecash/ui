@@ -14,7 +14,7 @@ import {
   type Anchor,
   type PositionProps,
 } from "../platform/position"
-import { composedContains } from "../platform/platform"
+import { activeElement, composedContains } from "../platform/platform"
 import { type Side } from "../platform/sides"
 import { rovingStopOf } from "../focus/roving-focus"
 import { composedTabbables } from "../focus/tabbable"
@@ -287,13 +287,20 @@ function takeOver(
   }
 }
 
+// The document sees only the host of a shadow root that holds focus.
+function holdsFocus(el: Element | null | undefined) {
+  if (!el) {
+    return false
+  }
+  const active = activeElement(el.ownerDocument)
+  return !!active && composedContains(el, active)
+}
+
 // Opened by focus, it shows again while its trigger has focus, else while
 // the pointer is on its trigger.
 function reopen(entry: Covered, event: PointerEvent) {
   const { core, trigger, key, payload, listed } = entry
-  const focused =
-    entry.opener === "keyboard" &&
-    trigger.contains(trigger.ownerDocument.activeElement)
+  const focused = entry.opener === "keyboard" && holdsFocus(trigger)
   if (
     core.store.get().open ||
     core.options().disabled ||
@@ -350,7 +357,7 @@ function closeOtherHovered(
     } else if (
       other !== core &&
       !popup?.contains(trigger ?? null) &&
-      !popup?.contains(document.activeElement)
+      !holdsFocus(popup)
     ) {
       takeOver(other, core, trigger, {
         reason: "trigger-hover",
@@ -379,7 +386,7 @@ function hoverOpening(core: PopupCore, group?: ReturnType<typeof warmGroup>) {
     closeDelay: () => options().closeDelay ?? preset.closeDelay ?? 0,
     close(event) {
       // Someone working inside the popup keeps it open.
-      if (core.popup.element()?.contains(document.activeElement)) {
+      if (holdsFocus(core.popup.element())) {
         return
       }
       if (
@@ -482,7 +489,7 @@ function focusOpening(core: PopupCore) {
         if (
           !options().disabled &&
           !core.triggerDisabled(key) &&
-          core.element(core.triggerSlot, key)?.contains(document.activeElement)
+          holdsFocus(core.element(core.triggerSlot, key))
         ) {
           core.control.show({
             by: "keyboard",
