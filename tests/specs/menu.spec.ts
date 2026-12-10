@@ -6,6 +6,7 @@ import {
   lastAction,
   menuNamed,
   opacityOf,
+  pageNow,
   slowTransitions,
   test,
   transitionedIn,
@@ -597,12 +598,13 @@ test.describe("submenu with a pointer", () => {
     )
   })
 
-  test("resting on a sibling item on the way to the submenu moves to it once the safe area expires", async ({
+  test("resting on a sibling item on the way to the submenu moves to it after 100ms", async ({
     page,
     open,
   }) => {
     await page.clock.install()
     await open("menu")
+    await page.clock.pauseAt((await pageNow(page)) + 1000)
     await page.getByRole("button", { name: "File" }).click()
     const share = (await page
       .getByRole("menuitem", { name: "Share" })
@@ -619,10 +621,12 @@ test.describe("submenu with a pointer", () => {
     await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2, {
       steps: 4,
     })
-    await expect(menuNamed(page, "Share")).toBeVisible()
+    await page.clock.runFor(90)
+    await expect(remove).not.toBeFocused()
+    await page.clock.runFor(60)
+    await expect(remove).toBeFocused()
     await page.clock.runFor(300)
     await expect(menuNamed(page, "Share")).toBeHidden()
-    await expect(remove).toBeFocused()
   })
 
   test("moving to a sibling item closes the submenu", async ({ page }) => {

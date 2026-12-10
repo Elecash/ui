@@ -109,12 +109,13 @@ test.describe("pointer", () => {
     await expect(link(page, "Blog")).toBeHidden()
   })
 
-  test("resting on another trigger on the way to the open panel switches to it", async ({
+  test("resting on another trigger on the way to the open panel switches to it after 100ms", async ({
     page,
     open,
   }) => {
     await page.clock.install()
     await open("navigation-menu")
+    await page.clock.pauseAt((await pageNow(page)) + 1000)
     const products = (await trigger(page, "Products").boundingBox())!
     await page.mouse.move(products.x + products.width - 6, products.y + 6)
     await page.clock.runFor(100)
@@ -125,8 +126,9 @@ test.describe("pointer", () => {
       resources.y + resources.height - 4,
       { steps: 4 }
     )
-    await expect(link(page, "Analytics")).toBeVisible()
-    await page.clock.runFor(300)
+    await page.clock.runFor(90)
+    await expect(link(page, "Blog")).toBeHidden()
+    await page.clock.runFor(60)
     await expect(link(page, "Blog")).toBeVisible()
   })
 

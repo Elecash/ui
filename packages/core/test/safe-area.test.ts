@@ -38,13 +38,15 @@ describe("safe area", () => {
     expect(area.contains({ x: 195, y: 130 }, () => {})).toBe(false)
   })
 
-  test("resting inside the triangle expires the protection", () => {
+  test("resting inside the triangle for 100ms expires the protection", () => {
     vi.useFakeTimers()
-    const area = createSafeArea({ restTimeout: 300 })
+    const area = createSafeArea()
     area.start({ x: 190, y: 120 }, submenu)
     let rested = false
     expect(area.contains({ x: 195, y: 140 }, () => (rested = true))).toBe(true)
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(99)
+    expect(rested).toBe(false)
+    vi.advanceTimersByTime(1)
     expect(rested).toBe(true)
     expect(area.contains({ x: 196, y: 141 }, () => {})).toBe(false)
   })

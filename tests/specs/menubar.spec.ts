@@ -1,4 +1,11 @@
-import { expect, expectFocus, lastAction, menuNamed, test } from "../fixtures"
+import {
+  expect,
+  expectFocus,
+  lastAction,
+  menuNamed,
+  pageNow,
+  test,
+} from "../fixtures"
 import { closed, enter, menubar, trigger } from "./menubar.helpers"
 
 // A row of menus with one tab stop, like the WAI-ARIA menubar pattern:
@@ -154,19 +161,21 @@ test("crossing another trigger on the way to the open menu keeps the menu", asyn
   await expect(menuNamed(page, "Edit")).toHaveCount(0)
 })
 
-test("resting on another trigger on the way to the open menu switches to it", async ({
+test("resting on another trigger on the way to the open menu switches to it after 100ms", async ({
   page,
   open,
 }) => {
   await page.clock.install()
   await open("menubar")
+  await page.clock.pauseAt((await pageNow(page)) + 1000)
   await trigger(page, "File").click()
   const file = (await trigger(page, "File").boundingBox())!
   await page.mouse.move(file.x + file.width - 6, file.y + 6)
   const edit = (await trigger(page, "Edit").boundingBox())!
   await page.mouse.move(edit.x + 8, edit.y + edit.height - 4, { steps: 4 })
-  await expect(menuNamed(page, "File")).toBeVisible()
-  await page.clock.runFor(300)
+  await page.clock.runFor(90)
+  await expect(menuNamed(page, "Edit")).toHaveCount(0)
+  await page.clock.runFor(60)
   await expect(menuNamed(page, "Edit")).toBeVisible()
 })
 
