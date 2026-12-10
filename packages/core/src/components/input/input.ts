@@ -23,6 +23,7 @@ import {
   type TextState,
 } from "../../foundation/forms/text-field"
 import { createChange, inputSource } from "../../foundation/kernel/input-source"
+import { cssSupports } from "../../foundation/platform/env"
 import { isApple } from "../../foundation/platform/platform"
 
 /**
@@ -203,7 +204,7 @@ const input: InputPrimitive = inputPrimitive
  * changes. CSS `min-height` and `max-height` bound it either way. Returns a cleanup.
  */
 function fitContent(el: HTMLTextAreaElement) {
-  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) {
+  if (cssSupports("field-sizing", "content")) {
     el.style.setProperty("field-sizing", "content")
     return () => el.style.removeProperty("field-sizing")
   }

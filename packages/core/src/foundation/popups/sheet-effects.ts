@@ -12,6 +12,7 @@
 //   the scroller's ScrollTimeline, so effects track native scrolling.
 // At rest every value is written inline, and no animation is left holding it.
 import { dimAmount, expandAmount, progressAmount } from "../motion/curves"
+import { cssSupports } from "../platform/env"
 import { ahead } from "../platform/style"
 import { startAt } from "./sheet-driver"
 
@@ -83,8 +84,7 @@ function prepareVariables() {
 
 // Safari before 17.2 has no `linear()` easing, and animating with one throws.
 const supportsLinear = () =>
-  typeof CSS !== "undefined" &&
-  CSS.supports("animation-timing-function", "linear(0, 1)")
+  cssSupports("animation-timing-function", "linear(0, 1)")
 
 const round = (value: number) => Math.round(value * 10_000) / 10_000
 

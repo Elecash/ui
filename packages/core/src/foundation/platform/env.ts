@@ -22,4 +22,13 @@ function isRTL(el: Element | null | undefined) {
   return !!el && isBrowser && getComputedStyle(el).direction === "rtl"
 }
 
-export { isAndroid, isBrowser, isIOS, isRTL }
+// Some test setups define `CSS` with only `escape`, so `supports` is checked too.
+function cssSupports(property: string, value: string) {
+  return (
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports(property, value)
+  )
+}
+
+export { cssSupports, isAndroid, isBrowser, isIOS, isRTL }
