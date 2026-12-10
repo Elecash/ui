@@ -49,8 +49,8 @@ function createStepperController<T extends string = string>() {
   return createController<{
     /** The current step's value, or null before one is chosen, when the first step is current. */
     getValue: () => T | null
-    /** Makes a step current, or the first enabled one for null. Disabled steps, steps out of reach in a linear stepper and values that name no step never do. Returns false when it doesn't change. */
-    setValue: (value: T | null, options?: StepperChangeOptions) => boolean
+    /** Makes a step current. Disabled steps, steps out of reach in a linear stepper and values that name no step never do. Returns false when it doesn't change. */
+    setValue: (value: T, options?: StepperChangeOptions) => boolean
     /** Moves to the next enabled step. Returns false at the last one or when canceled. */
     next: (options?: StepperChangeOptions) => boolean
     /** Moves to the previous enabled step. Returns false at the first one or when canceled. */
@@ -412,17 +412,16 @@ function stepperApiBody(
   })
 
   function select(
-    value: string | null,
+    value: string,
     { reason = "imperative", event }: StepperChangeOptions = {}
   ) {
     const state = store.get()
     const keys = order(state)
-    if (value === null) {
-      value = keys.find((key) => !disabled(key)) ?? null
-    }
+    // Null would land on a step the agent bridge can't name, so it never
+    // asks that step's approval.
     if (
-      value === null ||
-      value === currentOf(state) ||
+      typeof value !== "string" ||
+      value === state.value ||
       (keys.length && !keys.includes(value)) ||
       !reachable(state, value)
     ) {
