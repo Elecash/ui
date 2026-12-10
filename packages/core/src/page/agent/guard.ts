@@ -11,4 +11,18 @@ const guardedActions = new WeakMap<
   ) => ReturnType<ReturnType<typeof createAgent>["act"]>
 >()
 
-export { guardedActions }
+// The tab or section the bridge opens to look behind and closes again after.
+// A change a callback makes meanwhile to anything else stays.
+let looking: string | undefined
+const withLook = <T>(ref: string, run: () => T) => {
+  const outer = looking
+  looking = ref
+  try {
+    return run()
+  } finally {
+    looking = outer
+  }
+}
+const isLooking = (ref: string) => looking === ref
+
+export { guardedActions, isLooking, withLook }

@@ -24,8 +24,8 @@ import {
   renderPopup,
   SheetHeaderContext,
   inSheetHeader,
-  sheetHeader,
-  sheetViewport,
+  useSheetHeader,
+  useSheetViewport,
   useControllerEntry,
   useOwnContainer,
   usePopupContainer,
@@ -174,12 +174,13 @@ function AutocompleteContent({
     anchor,
     keepMounted,
   }
-  const [, setHeader] = React.useContext(SheetHeaderContext)
+  const header = useSheetHeader(autocomplete)
+  const viewport = useSheetViewport(autocomplete, render)
   // Reading the part's state subscribes, so items that arrive after the
   // autocomplete rendered still render the list. `autocomplete.state` doesn't subscribe.
   const body = (state: AutocompleteContentState) => (
     <>
-      {sheetHeader(autocomplete, setHeader)}
+      {header()}
       {typeof children === "function"
         ? children(state)
         : (children ??
@@ -189,7 +190,7 @@ function AutocompleteContent({
   const element = usePart(autocomplete, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(autocomplete, render),
+    render: viewport,
   })
   return element && renderPopup(element, target)
 }

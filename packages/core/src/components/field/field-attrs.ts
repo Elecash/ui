@@ -104,9 +104,12 @@ function controlAttrs(
 ) {
   const { invalid } = fieldState(state, api)
   const { labels, descriptions, errors } = references(state, api)
-  const described = [props.describedBy, ...descriptions, ...errors].filter(
-    Boolean
-  )
+  const fieldIds = [...descriptions, ...errors]
+  // A control rendered as another control, like an Input, gets this twice.
+  const own = (props.describedBy ?? "")
+    .split(/\s+/)
+    .filter((id) => id && !fieldIds.includes(id))
+  const described = [...own, ...fieldIds]
   const id = props.id ?? fallback
   // A label reference wins over a label, so the control's own `aria-label`
   // keeps the field's label off it. A button's own text says what it does,

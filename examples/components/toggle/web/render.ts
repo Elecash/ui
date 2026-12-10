@@ -13,7 +13,7 @@ function mount(root: HTMLElement) {
   const heart = root.querySelector("svg")!
   const render = (pressed: boolean) =>
     heart.setAttribute("fill", pressed ? "currentColor" : "none")
-  render(favorite.pressed)
+  render(favorite.pressed === true)
   favorite.addEventListener("pressedchange", (event) =>
     render(event.detail.value)
   )

@@ -6,6 +6,7 @@
 // `reveal` scrolls them in and focus lands once their cell binds.
 import type { PrimitiveContext } from "../kernel/primitive-types"
 import { isRTL } from "../platform/env"
+import { activeElement } from "../platform/platform"
 import { watchMoveWait } from "./move-wait"
 
 /**
@@ -237,7 +238,7 @@ function createGridFocus<State extends object>(
     const el = elementAt(cell)
     if (el?.isConnected) {
       pending = null
-      if (el.ownerDocument.activeElement !== el) {
+      if (activeElement(el.ownerDocument) !== el) {
         el.focus({ preventScroll: false })
       }
       return

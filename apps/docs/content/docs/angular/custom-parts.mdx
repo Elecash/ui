@@ -77,6 +77,50 @@ Without the `*`, the element stays in the page and gets `hidden` while the slot 
 
 `usePart` writes the slot's attributes onto your element and leaves your own alone. Where both set one, the slot's wins, except an `id`, or a name or typing hint you write, like `aria-label` or `autocomplete`, which replaces the slot's. Your event listeners on the element run first, and calling `$event.preventDefault()` in one skips the built-in behavior.
 
+## Give Parts Their Attributes
+
+A design system puts a component of its own around a ui-sdk component and gives each part its classes. You can wrap every part in a component of yours to do that, at the cost of one more component for each part on the page. `providePartAttributes` gives the parts their attributes without one.
+
+Add it to your component's `providers`, with the primitive and a function:
+
+```ts title="app-tabs.ts"
+import { Component } from "@angular/core"
+import { tabs } from "@ui-sdk/core/tabs"
+import { providePartAttributes } from "@ui-sdk/angular/primitive"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/angular/tabs"
+
+const classes: Record<string, string> = {
+  list: "flex gap-1 border-b border-neutral-200",
+  tab: "px-3 py-1.5 text-sm data-selected:font-medium",
+  panel: "pt-4",
+}
+
+@Component({
+  selector: "app-tabs",
+  imports: [Tabs, TabsList, TabsPanel, TabsTab],
+  providers: [
+    providePartAttributes(tabs, (slot) => ({ class: classes[slot] })),
+  ],
+  template: `
+    <div uiTabs defaultValue="account">
+      <div uiTabsList>
+        <button uiTabsTab value="account">Account</button>
+        <button uiTabsTab value="password" class="ms-auto">Password</button>
+      </div>
+      <div uiTabsPanel value="account">Your account.</div>
+      <div uiTabsPanel value="password">Your password.</div>
+    </div>
+  `,
+})
+class AppTabs {}
+
+export { AppTabs }
+```
+
+The function gets the part's slot, such as `"list"` or `"tab-icon"`. A part's own attributes are already on its element, so the function gets none of them, and what it returns joins them: here the second tab has its theme classes and `ms-auto`. A class it returns is added to the part's own and can't take one away. A number in a `style` object is in pixels, unless the property takes a plain number like `opacity`. It runs again when a signal it reads changes.
+
+It applies to the parts of every root of that primitive below your component, the root too. The provider nearest a part wins, so a component between the root and its parts can give them their own. The parts of other primitives are left alone, so a `uiButton` inside a panel keeps its own. A trigger connected through a controller takes the one around its root, once that root has rendered.
+
 ## Compose a Popup
 
 A custom component can also use an existing Popover or Dialog. [Compose Ours](../core/behaviors/create-popup#compose-ours) shows that connection with an emoji picker.

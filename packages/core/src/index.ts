@@ -20,6 +20,7 @@ export type {
   Named,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PrimitiveContext,
   PrimitiveInstance,

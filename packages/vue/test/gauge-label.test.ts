@@ -18,7 +18,7 @@ test.each([
     const el = document.createElement("div")
     document.body.append(el)
     const app = createApp(() =>
-      h(Root, { value: 40, "aria-label": "Storage" }, () =>
+      h(Root, { value: 40 }, () =>
         shown.value ? h(Label, () => "Storage") : null
       )
     )
@@ -33,5 +33,31 @@ test.each([
     expect(root.getAttribute("aria-labelledby")).toBe(
       el.querySelector('[data-slot$="-label"]')!.id
     )
+  }
+)
+
+test.each([
+  ["progress", Progress, ProgressLabel],
+  ["meter", Meter, MeterLabel],
+] as const)(
+  "a %s named with aria-label keeps that name when a label shows after mount",
+  async (_, Root, Label) => {
+    const shown = shallowRef(false)
+    const el = document.createElement("div")
+    document.body.append(el)
+    const app = createApp(() =>
+      h(Root, { value: 40, "aria-label": "Storage" }, () =>
+        shown.value ? h(Label, () => "Storage") : null
+      )
+    )
+    apps.push(app)
+    app.mount(el)
+    await settled()
+    shown.value = true
+    await nextTick()
+    await settled()
+    const root = el.firstElementChild!
+    expect(root.getAttribute("aria-label")).toBe("Storage")
+    expect(root.hasAttribute("aria-labelledby")).toBe(false)
   }
 )

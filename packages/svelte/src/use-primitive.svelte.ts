@@ -2,6 +2,7 @@ import type {
   Attrs,
   OptionsOf,
   Part as CorePart,
+  PartAttributes,
   Primitive,
   PropsOf,
   SlotName,
@@ -29,7 +30,7 @@ import {
   touched,
   yieldToAuthor,
 } from "@ui-sdk/core/renderer"
-import { onDestroy, untrack, type Snippet } from "svelte"
+import { getContext, onDestroy, untrack, type Snippet } from "svelte"
 import { createAttachmentKey, type Attachment } from "svelte/attachments"
 import { on as delegated } from "svelte/events"
 import type { SvelteHTMLElements } from "svelte/elements"
@@ -164,6 +165,16 @@ function isNativeEvent(type: string) {
 // The primitive each instance was made from, for a part given only its handle.
 const primitives = new WeakMap<object, Primitive>()
 
+// How a root finds the function around it, which its parts take wherever they
+// render. `providePartAttributes`'s module sets it, so a page that never calls
+// it looks nothing up.
+let givenAround:
+  ((primitive: Primitive) => PartAttributes | undefined) | undefined
+function findPartAttributes(find: typeof givenAround) {
+  givenAround = find
+}
+const givenTo = new WeakMap<object, PartAttributes>()
+
 /**
  * Creates the instance for a component's life. `options` is a getter, so
  * the props it reads stay in sync, and carries the component's `$props.id()`
@@ -205,6 +216,10 @@ function usePrimitive<P extends Primitive>(
   noteEarlyText()
   const instance = primitive(firstResolved as OptionsOf<P>) as ReturnType<P>
   primitives.set(instance, primitive)
+  const given = givenAround?.(primitive)
+  if (given) {
+    givenTo.set(instance, given)
+  }
   if (removals) {
     exits.set(instance, removals)
   }
@@ -430,6 +445,15 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
   // The user's props from the last `slot()` call, for its listeners.
   let user: Record<string, unknown> = emptyObject
   let handled: Set<string> | null | undefined
+  // Inside its root, the function nearest above the part, like one a toast's
+  // own component provides, wins. One connected through a controller takes
+  // its root's.
+  const primitive = primitives.get(instance)
+  const near =
+    primitive &&
+    getContext<PrimitiveHandle<P> | undefined>(primitive)?.instance ===
+      instance &&
+    givenAround?.(primitive)
 
   // The core notifies from anywhere, a part's own `bind` included, which runs
   // inside its attachment's effect. Nothing read here, the ticks' own reads
@@ -736,6 +760,10 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
       }))
     },
     slot(attributes = emptyObject) {
+      const given = near || givenTo.get(instanceOf())
+      if (given) {
+        attributes = given(name, attributes)
+      }
       user = attributes
       const current = rendered
       if (handled === undefined) {
@@ -766,7 +794,11 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
       // in, like a field's on its control. An `id` the user gives, and what
       // `yieldToAuthor` leaves to the user, stay the user's.
       const resolved = current.attrs ?? currentAttrs()
-      const own = yieldToAuthor(resolved, (key) => attributes[key] != null)
+      const own = yieldToAuthor(
+        resolved,
+        (key) => attributes[key] != null,
+        (key) => attributes[key]
+      )
       for (const key in own) {
         const value = own[key]
         if (value !== undefined && !(key === "id" && attributes.id != null)) {
@@ -886,6 +918,7 @@ type PartProps<
 
 export {
   type Part,
+  findPartAttributes,
   type PartBinding,
   type PartProps,
   plainPart,

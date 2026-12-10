@@ -43,7 +43,7 @@ import { MenubarContext } from "./menubar-context"
 import {
   Connected,
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useOwnContainer,
   usePopupContainer,
   useControllerEntry,
@@ -268,10 +268,11 @@ function MenuContent<Payload = unknown>({
   }
   // Submenus render inside their parent's popup.
   const nested = menu.state.nested
+  const viewport = useSheetViewport(menu, render)
   // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
   const partProps = {
     ...props,
-    render: nested ? render : sheetViewport(menu, render),
+    render: nested ? render : viewport,
   } as PartProps<"div", MenuContentState>
   const element = usePart(menu, "content", content, partProps)
   return element && (nested ? element : renderPopup(element, target))

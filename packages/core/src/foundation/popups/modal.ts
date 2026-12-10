@@ -1,6 +1,6 @@
 import { on } from "../kernel/events"
 import { persistentLayers } from "../platform/layers"
-import { isIOS } from "../platform/env"
+import { cssSupports, isIOS } from "../platform/env"
 import { setStyle, writeStyle } from "../platform/style"
 
 // The page-wide side effects of modal layers: the scroll lock and making the
@@ -84,8 +84,7 @@ function freezeScroller(doc: Document) {
   const { scroller, gutter, padding } = early.get(doc) ?? measureScroller(doc)
   const styles = scrollLockStyles({
     scrollbar: gutter,
-    gutter:
-      typeof CSS !== "undefined" && CSS.supports("scrollbar-gutter", "stable"),
+    gutter: cssSupports("scrollbar-gutter", "stable"),
     padding,
   })
   const restores = Object.entries(styles).map(([name, value]) =>

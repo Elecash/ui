@@ -414,6 +414,7 @@ const reasonEvents: Record<string, string[]> = {
   drag: ["PointerEvent"],
   "move-key": ["KeyboardEvent"],
   collapse: ["KeyboardEvent", "MouseEvent"],
+  "handle-reset": ["MouseEvent"],
   resize: [],
   "increment-press": ["PointerEvent", "MouseEvent"],
   "decrement-press": ["PointerEvent", "MouseEvent"],

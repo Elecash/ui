@@ -23,6 +23,8 @@ function usePrimitive<P extends Primitive>(
 export { createParts, type Parts } from "./create-parts"
 export { default as Part } from "./part.svelte"
 export { usePart } from "./instance"
+export { providePartAttributes } from "./part-attributes"
+export type { PartAttributes } from "@ui-sdk/core"
 export {
   type Part as PartHandle,
   type PartProps,

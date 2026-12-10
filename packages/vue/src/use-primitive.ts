@@ -2,6 +2,7 @@ import type {
   Attrs,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PrimitiveInstance,
   PropsOf,
@@ -159,7 +160,8 @@ function mergeAttrs(
 ) {
   const own = yieldToAuthor(
     attrs,
-    hasUser ? (name) => result[name] != null : neverHas
+    hasUser ? (name) => result[name] != null : neverHas,
+    (name) => result[name]
   )
   for (const key in own) {
     const value = own[key]
@@ -184,7 +186,9 @@ function mergeAttrs(
 type PartRenderer = (
   name: string,
   props: unknown,
-  user: Record<string, any>
+  user: Record<string, any>,
+  // The function provided between the root and the part, which wins over the root's.
+  near?: PartAttributes
 ) => Record<string, any> | null
 const partRenders = new WeakMap<object, PartRenderer>()
 
@@ -226,6 +230,16 @@ function scopeKey(primitive: Primitive) {
   }
   return key
 }
+
+// The key a `providePartAttributes` provides a primitive's function under,
+// set by its module, so a page that never calls it ships none of that code.
+let keyOf: ((primitive: Primitive) => InjectionKey<PartAttributes>) | undefined
+const startGiving = (next: typeof keyOf) => void (keyOf ??= next)
+const useGiven = (primitive: Primitive) =>
+  keyOf ? inject(keyOf(primitive), null) : null
+// A part's `ref` wires it up, so a function that leaves it out keeps it.
+const keepRef = (user: Record<string, any>, given: Record<string, any>) =>
+  user.ref === undefined || "ref" in given ? given : { ...given, ref: user.ref }
 
 // "tab-icon" is "TabIcon".
 const pascal = (name: string) =>
@@ -342,6 +356,9 @@ function usePrimitive<P extends Primitive>(
     trackVersion()
   }
 
+  // From `providePartAttributes` around the root, for every element it
+  // renders: its parts, and the ones the package writes inside them.
+  const given = useGiven(primitive)
   const buildSlot = (
     part: Part,
     name: string,
@@ -417,6 +434,10 @@ function usePrimitive<P extends Primitive>(
       user: Record<string, any> = emptyObject
     ) {
       const part = instance.part(name, props)
+      // Before the part takes its id, which the function may give.
+      if (given) {
+        user = keepRef(user, given(name, user))
+      }
       takeOwnId(part, user.id)
       const attrs = partAttrs(part)
       const watched = track(part)
@@ -427,7 +448,7 @@ function usePrimitive<P extends Primitive>(
     },
   }
 
-  partRenders.set(value, (name, props, user) => {
+  partRenders.set(value, (name, props, user, near = given ?? undefined) => {
     const part = instance.part(name, props)
     const present = isPresent(part)
     const watched = track(part)
@@ -436,6 +457,9 @@ function usePrimitive<P extends Primitive>(
     }
     if (!present) {
       return null
+    }
+    if (near) {
+      user = keepRef(user, near(name, user))
     }
     takeOwnId(part, user.id)
     const attrs = partAttrs(part)
@@ -941,6 +965,12 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
       `The ${slot} part must be used inside its primitive's root.`
     )
   }
+  // Inside its root, a part takes the nearest function above it, like one a
+  // toast's own component provides. Outside, like a trigger, the root's.
+  const near =
+    (useScope(owner.primitive)?.handle === owner &&
+      useGiven(owner.primitive)) ||
+    undefined
   const attrs = useAttrs()
   const slots = useSlots()
   const options = typeof element === "string" ? { tag: element } : element
@@ -958,7 +988,7 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
     const userAttrs = props ? props() : attrs
     let merged: Record<string, any> | null
     if (fastRender) {
-      merged = fastRender(slot, current, userAttrs)
+      merged = fastRender(slot, current, userAttrs, near)
       if (!merged) {
         return null
       }
@@ -994,10 +1024,12 @@ export {
   partListeners,
   partRenders,
   pascal,
+  type PartAttributes,
   type PartElement,
   type PartSlots,
   type PrimitiveHandle,
   provideHandle,
+  startGiving,
   provideProps,
   renderElement,
   type StateSlotFunctions,

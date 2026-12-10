@@ -1284,13 +1284,16 @@ const components: Record<
     },
     samples: { root: [{}], icon: [{ id: "i", mirror: true }] },
     interactive: [],
-    extra: { root: ["data-has-icon"] },
+    extra: { root: ["data-has-icon", "data-mixed"] },
     descriptions: {
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },
       "data-has-icon": { text: "Present while the toggle holds an icon part." },
       "data-pressed": { text: "Present while pressed." },
+      "data-mixed": {
+        text: "Present while `pressed` is `mixed`, partly pressed.",
+      },
       "data-disabled": {
         text: "Present when disabled, by its own prop or its group.",
       },
@@ -2649,7 +2652,7 @@ const components: Record<
         values: ["start", "center", "end"],
       },
       "data-expanded": {
-        text: "Present while the stack is expanded: hovered, focused, or always with `expanded`.",
+        text: "Present while the stack is expanded: hovered, focused from the keyboard, or always with `expanded`.",
       },
       "data-type": {
         text: "What the toast is about.",
@@ -2659,7 +2662,7 @@ const components: Record<
         text: "Present on the newest toast, in front of a collapsed stack. A closing toast keeps it while it animates out.",
       },
       "data-paused": {
-        text: "Present on a toast while its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
+        text: "Present on a toast while its timer is paused: the pointer or keyboard focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
       },
       "progress:data-paused": {
         text: "Present while the toast's timer is paused, and while the toast closes.",

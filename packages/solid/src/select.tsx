@@ -333,6 +333,8 @@ function SelectContent(
     arrowPadding: props.arrowPadding,
     anchor: props.anchor,
     alignItemWithTrigger: props.alignItemWithTrigger,
+    initialFocus: props.initialFocus,
+    finalFocus: props.finalFocus,
     keepMounted: props.keepMounted,
   })
   const rest = merge(
@@ -346,6 +348,8 @@ function SelectContent(
       "arrowPadding",
       "anchor",
       "alignItemWithTrigger",
+      "initialFocus",
+      "finalFocus",
       "keepMounted",
       "container"
     ),
@@ -644,6 +648,8 @@ export type {
   SelectController,
   SelectDismissReason,
   SelectEmptyState,
+  SelectFinalFocus,
+  SelectInitialFocus,
   SelectInputState,
   SelectItemIconProps,
   SelectItemIconState,

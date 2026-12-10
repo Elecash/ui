@@ -150,6 +150,10 @@ const star = createToggleController()
 
 `@pressed-change` receives the new state and `details`, whose `reason` is `"press"` or `"imperative"`.
 
+## Mixed
+
+Set the `v-model` value to `"mixed"` when the toggle is only partly true, like Bold over a selection that's partly bold. It reads as `aria-pressed="mixed"` and has `data-mixed`. A press asks for `true`.
+
 ## Controlled Group
 
 Bind `v-model:value`, or pass `value` and update it in `@value-change`, to own the group's value, or to show it somewhere else. A toggle's own `@pressed-change` runs before the group's, and calling `details.cancel()` in either cancels the change. A [controller](#togglegroup-controller) from `createToggleGroupController()` changes the value from anywhere: `setValue([])` clears it.

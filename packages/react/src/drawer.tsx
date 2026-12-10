@@ -17,7 +17,7 @@ import * as React from "react"
 import {
   Connected,
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useControllerEntry,
   useOwnContainer,
   usePopupContainer,
@@ -148,7 +148,7 @@ function DrawerContent<Payload = unknown>({
   // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
   const partProps = {
     ...props,
-    render: sheetViewport(handle, render),
+    render: useSheetViewport(handle, render),
   } as PartProps<"div", DrawerContentState>
   const element = usePart(
     handle,

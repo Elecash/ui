@@ -28,7 +28,7 @@ import { live } from "../../foundation/kernel/live"
  * @stable
  */
 type ResizableLayoutChangeReason =
-  "drag" | "step-key" | "collapse" | "resize" | "imperative"
+  "drag" | "step-key" | "collapse" | "handle-reset" | "resize" | "imperative"
 
 /**
  * What `onLayoutChange` receives after the layout.

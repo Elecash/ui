@@ -7,6 +7,7 @@ import type { Store } from "../kernel/store"
 import { on } from "../kernel/events"
 import { sourceOf } from "../kernel/modality"
 import { isBrowser } from "../platform/env"
+import { activeElement } from "../platform/platform"
 import type { AttachConfig, Popup } from "./popup"
 import { registerPopupElement } from "./popup-elements"
 import type { Sheet } from "./sheet"
@@ -196,7 +197,7 @@ function bindSheetInput(
   ]
   return () => {
     offs.forEach((off) => off())
-    if (el.ownerDocument.activeElement === el) {
+    if (activeElement(el.ownerDocument) === el) {
       held.set(store, true)
     }
   }

@@ -169,7 +169,7 @@ Use `aria-describedby` to explain why the action is unavailable:
 
 ## Links
 
-Put `uiButton` on an `<a>`. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order.
+Put `uiButton` on an `<a>`. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order. An `<a>` without an `href` stays a link when you give it `role="link"`.
 
 ```angular-html
 <a uiButton href="/docs/angular">Get started</a>

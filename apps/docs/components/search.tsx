@@ -20,6 +20,13 @@ import { useFramework } from "@/lib/preferences"
 import { createSearchIndex, type SearchPage, searchIndex } from "@/lib/search"
 import type { Section } from "@/lib/sections"
 import { createDialogController, DialogShortcut } from "@ui-sdk/react/dialog"
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area"
 import { SearchIcon } from "lucide-react"
 import { bindPersistentLayer } from "@ui-sdk/core"
 import { useRouter } from "next/navigation"
@@ -220,35 +227,46 @@ function Search({
                   ? "Search isn’t available right now."
                   : search && `Nothing found for “${search}”.`}
             </CommandEmpty>
-            <CommandList aria-busy={searching || undefined}>
-              {search ? (
-                results.map((result) => (
-                  <CommandItem
-                    key={result.id}
-                    value={result.id}
-                    label={result.content.replace(/<\/?mark>|`/g, "")}
-                    className={result.type === "page" ? "" : "ps-6 text-subtle"}
-                  >
-                    <span className="line-clamp-1">
-                      <Highlighted text={result.content} />
-                    </span>
-                  </CommandItem>
-                ))
-              ) : (
-                <CommandGroup>
-                  <CommandGroupLabel>Pages</CommandGroupLabel>
-                  {pages.map((page) => (
-                    <CommandItem
-                      key={page.url}
-                      value={page.url}
-                      label={page.name}
-                    >
-                      {page.name}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-            </CommandList>
+            <ScrollArea className="flex min-h-0 flex-1 flex-col">
+              <ScrollAreaViewport className="min-h-0 flex-1 scroll-py-1.5 overscroll-contain">
+                <ScrollAreaContent>
+                  <CommandList aria-busy={searching || undefined}>
+                    {search ? (
+                      results.map((result) => (
+                        <CommandItem
+                          key={result.id}
+                          value={result.id}
+                          label={result.content.replace(/<\/?mark>|`/g, "")}
+                          className={
+                            result.type === "page" ? "" : "ps-6 text-subtle"
+                          }
+                        >
+                          <span className="line-clamp-1">
+                            <Highlighted text={result.content} />
+                          </span>
+                        </CommandItem>
+                      ))
+                    ) : (
+                      <CommandGroup>
+                        <CommandGroupLabel>Pages</CommandGroupLabel>
+                        {pages.map((page) => (
+                          <CommandItem
+                            key={page.url}
+                            value={page.url}
+                            label={page.name}
+                          >
+                            {page.name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    )}
+                  </CommandList>
+                </ScrollAreaContent>
+              </ScrollAreaViewport>
+              <ScrollAreaScrollbar className="flex w-2.5 p-0.5 opacity-0 transition-opacity data-dragging:opacity-100 data-visible:data-hovering:opacity-100 data-visible:data-scrolling:opacity-100">
+                <ScrollAreaThumb className="flex-1 rounded-full bg-foreground/25" />
+              </ScrollAreaScrollbar>
+            </ScrollArea>
           </Command>
         </DialogContent>
       </Dialog>

@@ -91,6 +91,16 @@ function direct(names: readonly string[]) {
             continue
           }
           const current = el.getAttribute(name)
+          if (name === "aria-labelledby" && madeLabel(value)) {
+            const label = el.getAttribute("aria-label")
+            // The author's `aria-label`, not the part's, keeps it off, as in `yieldToAuthor`.
+            if (label?.trim() && label !== values["aria-label"]) {
+              if (current !== null && current === last[name]) {
+                el.removeAttribute(name)
+              }
+              continue
+            }
+          }
           if (current === value) {
             continue
           }
@@ -234,12 +244,23 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
       }
     }
   }
+  // Before any channel writes, a name on the element is the author's.
+  const named =
+    madeLabel(attrs["aria-labelledby"]) &&
+    !!el.getAttribute("aria-label")?.trim()
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || name === "style") {
       continue
     }
     const current = el.getAttribute(name)
     if (name === "id" && keepsId(current, {}, channel)) {
+      continue
+    }
+    if (name === "aria-labelledby" && named) {
+      if (madeLabel(current)) {
+        keepFound(el, channel, name, current)
+        el.removeAttribute(name)
+      }
       continue
     }
     if (
@@ -361,6 +382,16 @@ function writeAgain(
       written.delete(name)
     }
   }
+  // A reference outranks `aria-label`, so one to ids ui-sdk made gives way to the author's.
+  const reference = written.get("aria-labelledby")
+  if (
+    reference !== undefined &&
+    madeLabel(reference) &&
+    isAuthored(el, "aria-label") &&
+    !!el.getAttribute("aria-label")?.trim()
+  ) {
+    written.delete("aria-labelledby")
+  }
   if (previous) {
     for (const name of previous.keys()) {
       if (written.has(name) || authors?.has(name) || (name === "id" && keeps)) {
@@ -427,12 +458,18 @@ function writeAgain(
     delete channels[channel]
   }
   if (release) {
-    for (const [name, value] of found.get(el)?.[channel] ?? []) {
+    const originals = found.get(el)?.[channel]
+    for (const [name, value] of originals ?? []) {
       if (!previous?.has(name) && !el.hasAttribute(name)) {
         el.setAttribute(name, value)
       }
     }
-    delete found.get(el)?.[channel]
+    // What it keeps writing is still over what it found there.
+    for (const name of originals ? [...originals.keys()] : []) {
+      if (!written.has(name)) {
+        originals!.delete(name)
+      }
+    }
   }
 }
 
@@ -522,5 +559,6 @@ export {
   type Live,
   markAuthored,
   releaseAttrs,
+  styleDeclarations,
   writeAttrs,
 }

@@ -50,7 +50,7 @@ import { markSegments, textToMark } from "./list-text"
 import {
   Connected,
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useControllerEntry,
   useOwnContainer,
   usePopupContainer,
@@ -292,6 +292,8 @@ function SelectContent({
   arrowPadding,
   anchor,
   alignItemWithTrigger,
+  initialFocus,
+  finalFocus,
   keepMounted,
   container,
   render,
@@ -310,6 +312,8 @@ function SelectContent({
     arrowPadding,
     anchor,
     alignItemWithTrigger,
+    initialFocus,
+    finalFocus,
     keepMounted,
   }
   // Reading the part's state subscribes, so items that arrive after the
@@ -324,7 +328,7 @@ function SelectContent({
   const element = usePart(select, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(select, render),
+    render: useSheetViewport(select, render),
   })
   return element && renderPopup(element, target)
 }
@@ -600,6 +604,8 @@ export type {
   SelectController,
   SelectDismissReason,
   SelectEmptyState,
+  SelectFinalFocus,
+  SelectInitialFocus,
   SelectInputState,
   SelectItemIconProps,
   SelectItemIconState,

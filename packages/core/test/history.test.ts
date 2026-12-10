@@ -350,7 +350,8 @@ test("a seek during a person's uncommitted edit isn't recorded, and keeps the en
   expect(history.position()).toBe(1)
 })
 
-function settingsTabs() {
+// Tabs whose Notifications panel holds a "Weekly digest" checkbox, mounted while it's selected.
+function mountSettings(onSelect?: (value: string) => void) {
   const agent = createAgent()
   const history = createHistory(agent)
   const root = document.body.appendChild(document.createElement("div"))
@@ -358,7 +359,6 @@ function settingsTabs() {
   list.setAttribute("aria-label", "Settings")
   let leave: (() => void) | undefined
   let digest: ReturnType<typeof checkbox> | undefined
-  // A panel mounts while its tab is selected, as an adapter renders it.
   const show = (value: string) => {
     leave?.()
     const panel = root.appendChild(document.createElement("div"))
@@ -382,7 +382,10 @@ function settingsTabs() {
   const settings = tabs({
     id: "settings",
     defaultValue: "general",
-    onValueChange: (value) => show(value as string),
+    onValueChange: (value) => {
+      show(value as string)
+      onSelect?.(value as string)
+    },
   })
   cleanups.push(
     ...["General", "Members", "Notifications"].map((text) => {
@@ -404,16 +407,51 @@ function settingsTabs() {
     history.destroy
   )
   show("general")
-  const uncheck = () =>
-    agent.act({
-      steps: [{ ref: "Weekly digest", action: "setChecked", args: [false] }],
-    })
-  return { settings, history, uncheck, digest: () => digest?.get().checked }
+  return { agent, history, settings, digest: () => digest?.get().checked }
 }
 
+const turnOffDigest = {
+  steps: [{ ref: "Weekly digest", action: "setChecked", args: [false] }],
+}
+
+test("a step behind a closed tab records the tab it selects, not the tabs it looked behind", async () => {
+  const { agent, history } = mountSettings()
+  expect((await agent.act(turnOffDigest)).ok).toBe(true)
+  expect(
+    history.entries().map(({ key, previous, value }) => [key, previous, value])
+  ).toEqual([
+    ["value", "general", "notifications"],
+    ["checked", true, false],
+  ])
+})
+
+test("what a tab's change callback edits while the bridge looks behind it is recorded", async () => {
+  const viewed = input({ id: "viewed", defaultValue: "general" })
+  const el = document.body.appendChild(document.createElement("input"))
+  el.setAttribute("aria-label", "Last viewed")
+  cleanups.push(bind(viewed.part("root"), el), () => viewed.destroy())
+  const { agent, history } = mountSettings((value) =>
+    viewed.api.setValue(value)
+  )
+  expect((await agent.act(turnOffDigest)).ok).toBe(true)
+  const of = (label: string) =>
+    history
+      .entries()
+      .filter((entry) => entry.label === label)
+      .map(({ value }) => value)
+  expect(of("Settings")).toEqual(["notifications"])
+  expect(of("Last viewed")).toEqual([
+    "members",
+    "general",
+    "notifications",
+    "general",
+    "notifications",
+  ])
+})
+
 test("seeking back over a step behind a tab puts the control back before the tab", async () => {
-  const { settings, history, uncheck, digest } = settingsTabs()
-  expect((await uncheck()).ok).toBe(true)
+  const { agent, settings, history, digest } = mountSettings()
+  expect((await agent.act(turnOffDigest)).ok).toBe(true)
   expect(await history.seek(0)).toEqual([])
   expect(settings.get().value).toBe("general")
   expect(await history.seek(history.entries().length)).toEqual([])
@@ -422,8 +460,8 @@ test("seeking back over a step behind a tab puts the control back before the tab
 })
 
 test("undoing a step behind a tab puts the control back before the tab", async () => {
-  const { settings, history, uncheck } = settingsTabs()
-  expect((await uncheck()).ok).toBe(true)
+  const { agent, settings, history } = mountSettings()
+  expect((await agent.act(turnOffDigest)).ok).toBe(true)
   expect(await history.undoSource("agent")).toEqual([])
   expect(settings.get().value).toBe("general")
 })

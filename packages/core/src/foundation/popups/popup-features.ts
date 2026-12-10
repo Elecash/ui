@@ -14,7 +14,7 @@ import {
   type Anchor,
   type PositionProps,
 } from "../platform/position"
-import { composedContains } from "../platform/platform"
+import { activeElement, composedContains } from "../platform/platform"
 import { type Side } from "../platform/sides"
 import { rovingStopOf } from "../focus/roving-focus"
 import { composedTabbables } from "../focus/tabbable"
@@ -30,6 +30,38 @@ import {
   resetPopoverStyles,
 } from "./popup"
 import type { PopupContentProps, PopupTriggerProps } from "./popup-slots"
+
+// Where focus goes on open: the content's `initialFocus`. `"auto"` picks
+// what the popup prefers, like a dialog's autofocused element, else the
+// first focusable element, else the content itself.
+function initialFocusTarget(
+  content: HTMLElement,
+  setting: PopupContentProps["initialFocus"] = "auto",
+  preferred?: () => HTMLElement | undefined
+) {
+  if (setting === "none") {
+    return
+  }
+  if (setting === "content") {
+    return content
+  }
+  if (setting === "auto") {
+    const first = composedTabbables(content)[0]
+    const stop = first && rovingStopOf(first)
+    return (
+      preferred?.() ??
+      (stop && composedContains(content, stop) ? stop : first) ??
+      content
+    )
+  }
+  if (typeof setting === "function") {
+    return setting() ?? content
+  }
+  if (typeof setting === "string") {
+    return content.querySelector<HTMLElement>(setting) ?? content
+  }
+  return isBrowser && setting instanceof HTMLElement ? setting : content
+}
 
 // What a popup is placed against: its content's `anchor` setting, else
 // `fallback`. A selector is looked up in the content's own root first, like
@@ -125,37 +157,7 @@ function pressOpening(core: PopupCore) {
       elements<PopupTriggerProps>(core, core.triggerSlot).some(
         ({ el, props }) => el.contains(target) && !props.disabled
       ),
-    // Where focus goes on open: the content's `initialFocus`. `"auto"` picks
-    // what the popup prefers, like a dialog's autofocused element, else the
-    // first focusable element, else the content itself.
-    initialFocus(
-      content: HTMLElement,
-      setting: PopupContentProps["initialFocus"] = "auto",
-      preferred?: () => HTMLElement | undefined
-    ) {
-      if (setting === "none") {
-        return
-      }
-      if (setting === "content") {
-        return content
-      }
-      if (setting === "auto") {
-        const first = composedTabbables(content)[0]
-        const stop = first && rovingStopOf(first)
-        return (
-          preferred?.() ??
-          (stop && composedContains(content, stop) ? stop : first) ??
-          content
-        )
-      }
-      if (typeof setting === "function") {
-        return setting() ?? content
-      }
-      if (typeof setting === "string") {
-        return content.querySelector<HTMLElement>(setting) ?? content
-      }
-      return isBrowser && setting instanceof HTMLElement ? setting : content
-    },
+    initialFocus: initialFocusTarget,
     // Named by its title, else its own `aria-label`, else its trigger. Until
     // the content binds, as on the server, the trigger names it: a title may
     // not render, and a missing one would leave it with no name at all.
@@ -287,13 +289,20 @@ function takeOver(
   }
 }
 
+// The document sees only the host of a shadow root that holds focus.
+function holdsFocus(el: Element | null | undefined) {
+  if (!el) {
+    return false
+  }
+  const active = activeElement(el.ownerDocument)
+  return !!active && composedContains(el, active)
+}
+
 // Opened by focus, it shows again while its trigger has focus, else while
 // the pointer is on its trigger.
 function reopen(entry: Covered, event: PointerEvent) {
   const { core, trigger, key, payload, listed } = entry
-  const focused =
-    entry.opener === "keyboard" &&
-    trigger.contains(trigger.ownerDocument.activeElement)
+  const focused = entry.opener === "keyboard" && holdsFocus(trigger)
   if (
     core.store.get().open ||
     core.options().disabled ||
@@ -350,7 +359,7 @@ function closeOtherHovered(
     } else if (
       other !== core &&
       !popup?.contains(trigger ?? null) &&
-      !popup?.contains(document.activeElement)
+      !holdsFocus(popup)
     ) {
       takeOver(other, core, trigger, {
         reason: "trigger-hover",
@@ -379,7 +388,7 @@ function hoverOpening(core: PopupCore, group?: ReturnType<typeof warmGroup>) {
     closeDelay: () => options().closeDelay ?? preset.closeDelay ?? 0,
     close(event) {
       // Someone working inside the popup keeps it open.
-      if (core.popup.element()?.contains(document.activeElement)) {
+      if (holdsFocus(core.popup.element())) {
         return
       }
       if (
@@ -482,7 +491,7 @@ function focusOpening(core: PopupCore) {
         if (
           !options().disabled &&
           !core.triggerDisabled(key) &&
-          core.element(core.triggerSlot, key)?.contains(document.activeElement)
+          holdsFocus(core.element(core.triggerSlot, key))
         ) {
           core.control.show({
             by: "keyboard",
@@ -683,6 +692,7 @@ export {
   contentAnchor,
   focusOpening,
   hoverOpening,
+  initialFocusTarget,
   placement,
   placementOptions,
   pressOpening,

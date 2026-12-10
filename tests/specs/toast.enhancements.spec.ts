@@ -172,7 +172,7 @@ test.describe("pausing", { tag: "@enhancement" }, () => {
     await show(page, { title: "Timed", duration: 8000 })
     await show(page, { title: "Kept", duration: forever })
     await expect(toastNamed(page, "Timed")).not.toHaveAttribute("data-paused")
-    await toastNamed(page, "Timed").focus()
+    await page.keyboard.press("F6")
     await expect(toastNamed(page, "Timed")).toHaveAttribute("data-paused", "")
     await expect(toastNamed(page, "Kept")).not.toHaveAttribute("data-paused")
     await page.getByRole("button", { name: "After" }).focus()
@@ -203,7 +203,7 @@ test.describe("pausing", { tag: "@enhancement" }, () => {
   }) => {
     await open("toast", { duration: "500" })
     await page.getByRole("button", { name: success.trigger }).click()
-    await toastNamed(page, success.title).focus()
+    await page.keyboard.press("F6")
     await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")))
     await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")))
     await page.waitForTimeout(900)

@@ -310,6 +310,19 @@ Use `side`, `align`, and offsets to place the popup. `ui-select-arrow` follows t
 
 By default, pressing outside closes the list without activating the element behind it. `modal="true"` also locks scrolling and makes the page inert. `modal="false"` allows outside presses through. See [Control Dismissal](../popups#control-dismissal).
 
+## Focus
+
+When the list opens, focus goes to the selected item, or to the search field when there is one. A tap focuses the list itself instead, so no on-screen keyboard appears. Set `initial-focus` on `ui-select-content` to choose where focus starts, even for a tap, and `final-focus` to choose where it goes when the list closes. Both take the same values as on a [popover](../popups#focus).
+
+Here a tap focuses the search field, so typing filters right away, and closing the list moves focus to the field with the id `quantity`:
+
+```html
+<ui-select-content initial-focus="input" final-focus="#quantity">
+  <ui-select-input><input aria-label="Search fruits" /></ui-select-input>
+  <ui-select-list></ui-select-list>
+</ui-select-content>
+```
+
 ## Container
 
 The popup uses the top layer without a portal. Use `container` when it must render in another DOM container. [Hidden Content and Containers](../popups#hidden-content-and-containers) covers the shared setup.
@@ -396,7 +409,7 @@ Each part has a `data-slot`, such as `select-trigger`, and its state attributes 
 
 ## API Reference
 
-Props are attributes in kebab case, like `default-value` and `align-item-with-trigger`: `"false"` is false, and numbers are numbers. `items`, `itemToValue`, `itemToLabel` and `isItemEqualToValue` are properties. `container` and `anchor` take CSS selectors. Callbacks are DOM events.
+Props are attributes in kebab case, like `default-value` and `align-item-with-trigger`: `"false"` is false, and numbers are numbers. `items`, `itemToValue`, `itemToLabel` and `isItemEqualToValue` are properties. `container`, `anchor`, `initial-focus` and `final-focus` take CSS selectors. Callbacks are DOM events.
 
 ### Select
 

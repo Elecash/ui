@@ -12,7 +12,7 @@ import * as React from "react"
 import {
   Connected,
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useOwnContainer,
   usePopupContainer,
   useControllerEntry,
@@ -151,7 +151,7 @@ function PopoverContent<Payload = unknown>({
   // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
   const partProps = {
     ...props,
-    render: sheetViewport(handle, render),
+    render: useSheetViewport(handle, render),
   } as PartProps<"div", PopoverContentState>
   const element = usePart(handle, "content", content, partProps)
   return element && (inline ? element : renderPopup(element, target))

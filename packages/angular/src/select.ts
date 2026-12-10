@@ -424,6 +424,11 @@ class SelectContent {
   readonly alignItemWithTrigger = input(undefined, {
     transform: optionalBoolean,
   })
+  /** Where focus goes when the list opens. Opening with touch focuses the list itself so no on-screen keyboard appears, unless this is set to something other than `"auto"`. */
+  readonly initialFocus: InputSignal<SelectContentProps["initialFocus"]> =
+    input()
+  /** Where focus goes when the list closes while focus is inside it. */
+  readonly finalFocus: InputSignal<SelectContentProps["finalFocus"]> = input()
   /** Whether the list stays in the page, hidden, while closed. Its content keeps its state between opens. */
   readonly keepMounted = input(undefined, { transform: optionalBoolean })
 
@@ -448,6 +453,8 @@ class SelectContent {
         arrowPadding: this.arrowPadding(),
         anchor: this.anchor(),
         alignItemWithTrigger: this.alignItemWithTrigger(),
+        initialFocus: this.initialFocus(),
+        finalFocus: this.finalFocus(),
         keepMounted: this.keepMounted(),
       }),
     {
@@ -876,6 +883,8 @@ export type {
   SelectController,
   SelectDismissReason,
   SelectEmptyState,
+  SelectFinalFocus,
+  SelectInitialFocus,
   SelectInputState,
   SelectItemIconProps,
   SelectItemIconState,

@@ -51,6 +51,7 @@ type ListContentInternal = {
   contentProps: (key: string) => ListContentProps
   arrowElement: () => HTMLElement | undefined
   initialFocus: () => HTMLElement | undefined
+  chosenFocus?: () => boolean
 }
 
 // What the content needs from its component.
@@ -183,6 +184,7 @@ function bindListContent(
     // Focus stays in the field, unless a screen reader's tap moved it into
     // the list. An arrow key that opened the list highlights now.
     initialFocus: internal.initialFocus,
+    chosenFocus: internal.chosenFocus,
   })
   return () => {
     active = false

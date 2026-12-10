@@ -560,7 +560,10 @@ const cases: Case[] = [
     name: "toggle",
     primitive: toggle,
     markup: `<root aria-label="Bold">B</root>`,
-    values: { pressed: [false, true], value: ["bold", "strong"] },
+    values: {
+      pressed: [false, true, "mixed"],
+      value: ["bold", "strong"],
+    },
     skip: {
       group: "A group's controller, handed over like `controller`.",
       groupValue: "Its group's value, which only means something with `group`.",

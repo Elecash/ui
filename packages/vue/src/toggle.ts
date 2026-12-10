@@ -9,6 +9,7 @@ import {
   type ToggleGroupState,
   type ToggleGroupValueChangeReason,
   type TogglePressedChangeReason,
+  type TogglePressedState,
 } from "@ui-sdk/core/toggle"
 import {
   defineComponent,
@@ -51,9 +52,18 @@ const Toggle = withElement(
     name: "Toggle",
     inheritAttrs: false,
     props: {
-      pressed: optionalBoolean,
-      modelValue: optionalBoolean,
-      defaultPressed: optionalBoolean,
+      pressed: {
+        type: [Boolean, String] as PropType<TogglePressedState>,
+        default: undefined,
+      },
+      modelValue: {
+        type: [Boolean, String] as PropType<TogglePressedState>,
+        default: undefined,
+      },
+      defaultPressed: {
+        type: [Boolean, String] as PropType<TogglePressedState>,
+        default: undefined,
+      },
       value: String,
       disabled: optionalBoolean,
       focusableWhenDisabled: optionalBoolean,
@@ -198,6 +208,7 @@ export type {
   ToggleIconState,
   ToggleOptions,
   TogglePressedChangeReason,
+  TogglePressedState,
   TogglePrimitive,
   ToggleState,
 } from "@ui-sdk/core/toggle"

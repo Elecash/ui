@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogTrigger } from "../src/dialog"
 import { Drawer, DrawerContent, DrawerTrigger } from "../src/drawer"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../src/menu"
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
+import { Select, SelectContent, SelectTrigger } from "../src/select"
 
 Element.prototype.getAnimations ??= () => []
 HTMLElement.prototype.showPopover ??= function () {}
@@ -44,6 +45,7 @@ const popups: Record<string, [Component, Component, Component]> = {
   "alert dialog": [AlertDialog, AlertDialogTrigger, AlertDialogContent],
   drawer: [Drawer, DrawerTrigger, DrawerContent],
   menu: [Menu, MenuTrigger, MenuContent],
+  select: [Select, SelectTrigger, SelectContent],
 }
 
 async function settle() {

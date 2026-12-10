@@ -161,6 +161,13 @@ describe("textarea", () => {
     expect(el.style.fieldSizing).toBe("")
   })
 
+  test("with autoResize, a CSS global without supports() falls back to measuring", () => {
+    vi.stubGlobal("CSS", { escape: (value: string) => value })
+    const { el, unbind } = setup({ autoResize: true, defaultValue: "One\nTwo" })
+    expect(el.style.height).toBe("58px")
+    unbind()
+  })
+
   test("turning autoResize on or off after binding starts or stops fitting", () => {
     const { el, instance, unbind } = setup({ defaultValue: "One\nTwo" })
     expect(el.style.height).toBe("")

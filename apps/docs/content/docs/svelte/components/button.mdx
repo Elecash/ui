@@ -151,7 +151,7 @@ Use `aria-describedby` to explain why the action is unavailable:
 
 ## Links
 
-Use the `render` snippet to render an `<a>`, and spread the supplied `props` onto it. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order.
+Use the `render` snippet to render an `<a>`, and spread the supplied `props` onto it. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order. An `<a>` without an `href` stays a link when you give it `role="link"`.
 
 ```svelte
 <Button>

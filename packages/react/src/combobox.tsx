@@ -58,8 +58,8 @@ import {
   renderPopup,
   SheetHeaderContext,
   inSheetHeader,
-  sheetHeader,
-  sheetViewport,
+  useSheetHeader,
+  useSheetViewport,
   useControllerEntry,
   useOwnContainer,
   usePopupContainer,
@@ -219,12 +219,13 @@ function ComboboxContent({
     anchor,
     keepMounted,
   }
-  const [, setHeader] = React.useContext(SheetHeaderContext)
+  const header = useSheetHeader(combobox)
+  const viewport = useSheetViewport(combobox, render)
   // Reading the part's state subscribes, so items that arrive after the
   // combobox rendered still render the list. `combobox.state` doesn't subscribe.
   const body = (state: ComboboxContentState) => (
     <>
-      {sheetHeader(combobox, setHeader)}
+      {header()}
       {typeof children === "function"
         ? children(state)
         : (children ??
@@ -234,7 +235,7 @@ function ComboboxContent({
   const element = usePart(combobox, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(combobox, render),
+    render: viewport,
   })
   // A field around the combobox doesn't reach into its popup: an input there searches the list.
   return (

@@ -11,7 +11,7 @@ const element = (html: string) => {
   return document.body.firstElementChild as HTMLElement
 }
 
-test("a first write keeps an author's name and replaces a made label", () => {
+test("a first write keeps an author's name over the part's and a made label", () => {
   const el = element(
     `<div aria-label="Close dialog" aria-labelledby="ui-sdk-old-label"></div>`
   )
@@ -21,8 +21,32 @@ test("a first write keeps an author's name and replaces a made label", () => {
     "aria-labelledby": "ui-sdk-new-label",
   })
   expect(el.getAttribute("aria-label")).toBe("Close dialog")
-  expect(el.getAttribute("aria-labelledby")).toBe("ui-sdk-new-label")
+  expect(el.hasAttribute("aria-labelledby")).toBe(false)
   expect(el.getAttribute("role")).toBe("button")
+})
+
+test("a first write replaces a made label when the author gives no name", () => {
+  const el = element(`<div aria-labelledby="ui-sdk-old-label"></div>`)
+  applyAttrs(el, { "aria-labelledby": "ui-sdk-new-label" })
+  expect(el.getAttribute("aria-labelledby")).toBe("ui-sdk-new-label")
+})
+
+test("a made label gives way to an aria-label the author adds later", () => {
+  const el = element(`<div></div>`)
+  applyAttrs(el, { "aria-labelledby": "ui-sdk-progress-label" })
+  expect(el.getAttribute("aria-labelledby")).toBe("ui-sdk-progress-label")
+  el.setAttribute("aria-label", "Uploading photos")
+  applyAttrs(el, { "aria-labelledby": "ui-sdk-progress-label" })
+  expect(el.hasAttribute("aria-labelledby")).toBe(false)
+  el.removeAttribute("aria-label")
+  applyAttrs(el, { "aria-labelledby": "ui-sdk-progress-label" })
+  expect(el.getAttribute("aria-labelledby")).toBe("ui-sdk-progress-label")
+})
+
+test("an author's own label reference stays beside their aria-label", () => {
+  const el = element(`<div aria-label="Storage"></div>`)
+  applyAttrs(el, { "aria-labelledby": "usage-heading" })
+  expect(el.getAttribute("aria-labelledby")).toBe("usage-heading")
 })
 
 test("a first write fills a text field's value, not only its attribute", () => {
@@ -111,4 +135,10 @@ test("live attributes never take off an author's attribute", () => {
   expect(root.hasAttribute("data-paused")).toBe(true)
   applyAttrs(root, {}, "live:1")
   expect(root.outerHTML).toBe(`<div data-closed="" data-paused=""></div>`)
+})
+
+test("a blank aria-label leaves a made label naming the element", () => {
+  const el = element(`<div aria-label=" "></div>`)
+  applyAttrs(el, { "aria-labelledby": "ui-sdk-progress-label" })
+  expect(el.getAttribute("aria-labelledby")).toBe("ui-sdk-progress-label")
 })

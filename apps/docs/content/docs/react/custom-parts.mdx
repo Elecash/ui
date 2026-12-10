@@ -116,6 +116,57 @@ export { Card }
 
 `renderElement` uses no hooks, so a wrapper like `Card` also works in a Server Component. Anything built on `usePrimitive`, `usePart` or `createParts` still needs a client component, since those use hooks. [Server Rendering](./server-rendering#wrappers-in-a-server-component) shows one.
 
+## Give Parts Their Attributes
+
+A design system puts a component of its own around a ui-sdk component and gives each part its classes. You can wrap every part in a component of yours to do that, at the cost of one more component for each part on the page. `PartAttributesProvider` gives the parts their props without one.
+
+Render it around the root, with the primitive and a function:
+
+```tsx title="app-tabs.tsx"
+"use client"
+
+import { tabs } from "@ui-sdk/core/tabs"
+import {
+  PartAttributesProvider,
+  type PartAttributes,
+} from "@ui-sdk/react/primitive"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
+
+const classes: Record<string, string> = {
+  list: "flex gap-1 border-b border-neutral-200",
+  tab: "px-3 py-1.5 text-sm data-selected:font-medium",
+  panel: "pt-4",
+}
+
+const themed: PartAttributes<typeof tabs> = (slot, props) => ({
+  ...props,
+  className: [classes[slot], props.className].filter(Boolean).join(" "),
+})
+
+function AppTabs() {
+  return (
+    <PartAttributesProvider primitive={tabs} attributes={themed}>
+      <Tabs defaultValue="account">
+        <TabsList>
+          <TabsTab value="account">Account</TabsTab>
+          <TabsTab value="password" className="ms-auto">
+            Password
+          </TabsTab>
+        </TabsList>
+        <TabsPanel value="account">Your account.</TabsPanel>
+        <TabsPanel value="password">Your password.</TabsPanel>
+      </Tabs>
+    </PartAttributesProvider>
+  )
+}
+
+export { AppTabs }
+```
+
+The function runs when a part renders. It gets the part's slot, such as `"list"` or `"tab-icon"`, and the props the part was given, its children among them. A `className` or a `style` written as a function of the part's state reaches it resolved. What it returns replaces them, so spread `props` to keep them. A part's children, `ref` and `render` stay even when it leaves them out. Here the second tab renders with its theme classes and `ms-auto`.
+
+It applies to every part of that primitive inside it, the root too. The nearest provider above a part wins, so a component between the root and its parts can give them their own. The parts of other primitives are left alone, so a `Button` inside a panel keeps its own. A trigger connected through a controller takes the one around its root, once that root has rendered. Keep the function outside your component, or memoize it, so the parts render again only when it changes.
+
 ## Compose a Popup
 
 A custom part can render an existing Popover or Dialog and connect its open state. [Compose Ours](../core/behaviors/create-popup#compose-ours) shows that connection with an emoji picker.

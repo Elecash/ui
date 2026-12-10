@@ -6,6 +6,9 @@ import { isDisabledElement } from "./form"
 // for its whole group finds the group first, since it comes first in the page.
 const controlSelector =
   '[data-slot="slider"],[data-slot="rating"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select:not([aria-hidden="true"]),textarea:not([aria-hidden="true"]),[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"],[data-slot="combobox-trigger"]'
+// A toggle is a field's control only when nothing else is, since one often
+// sits beside the input it acts on, like a group's "Match case" button.
+const toggleSelector = '[data-slot="toggle-group"],[data-slot="toggle"]'
 
 // A slider with several thumbs is a group the label names, ahead of its
 // thumbs. One thumb is the control itself. Checked here rather than with
@@ -15,7 +18,8 @@ const isSingleSlider = (el: HTMLElement) =>
   !el.querySelector('[data-slot="slider-thumb"][data-index="1"]')
 
 const isControl = (el: HTMLElement) =>
-  el.matches(controlSelector) && !isSingleSlider(el)
+  (el.matches(controlSelector) && !isSingleSlider(el)) ||
+  el.matches(toggleSelector)
 
 /**
  * The control at or inside `root` that a label names: `root` itself when it's
@@ -36,6 +40,9 @@ function findControl(
       return el
     }
   }
+  return Array.from(root.querySelectorAll<HTMLElement>(toggleSelector)).find(
+    accepts
+  )
 }
 
 // The name the author gave a control, which a label around it yields to, not
@@ -60,11 +67,10 @@ function activateControl(control: HTMLElement, event?: Event) {
     role === "radio" ||
     (control instanceof HTMLInputElement &&
       (control.type === "checkbox" || control.type === "radio"))
-  // A native label clicks a plain button it names, like a FileInputTrigger's.
-  // A popup's trigger only focuses, like a select's.
+  // A native label clicks a plain button it names, like a FileInputTrigger's,
+  // or a Toggle rendered as a span. A popup's trigger only focuses.
   const plainButton =
-    control instanceof HTMLButtonElement &&
-    !role &&
+    ((control instanceof HTMLButtonElement && !role) || role === "button") &&
     !control.hasAttribute("aria-expanded")
   if (checkable || plainButton || role === "radiogroup") {
     // A native label moves focus to a checkbox or radio it presses.

@@ -1,6 +1,7 @@
 import type {
   OptionsOf,
   Part as InstancePart,
+  PartAttributes,
   Primitive,
   PrimitiveInstance,
   PropSpec,
@@ -761,12 +762,32 @@ type Part = {
   dataSlot?: string
   // Syncs it again through its owner, once a part on the same element lets go.
   sync?: () => void
+  // Which `providePartAttributes` call it last looked for a function at, and
+  // the one it found.
+  given?: number
+  givenBy?: PartAttributes
   // Reads its props again, for parts whose props come from their surroundings.
   reread?: () => Record<string, unknown>
   keyed?: boolean
   // Watches a native child's attributes that its props follow.
   observer?: MutationObserver
 }
+
+// How the parts of an owner get what `providePartAttributes` gives, set by its
+// module, so a page that never calls it ships none of that code. `givers`
+// gives the parts of each owner on the page theirs again.
+type Giving = {
+  give: (
+    owner: Element,
+    primitive: Primitive,
+    part: Part,
+    channel: string
+  ) => void
+  release: (part: Part, channel: string) => void
+}
+let giving: Giving | undefined
+const givers = new Set<() => void>()
+const startGiving = (next: Giving) => void (giving ??= next)
 
 function sameAttrs(
   a: Record<string, string | undefined> | undefined,
@@ -1512,6 +1533,11 @@ function defineRootElement<P extends Primitive>(
         if (this.#connected) {
           for (const part of this.#parts) {
             elementMoved(part.el)
+            // Where it landed, another element may give its parts theirs.
+            part.given = undefined
+          }
+          if (giving) {
+            this.#giveAll()
           }
           // Options from its surroundings, like a disabled field around it, may differ where it landed.
           if (config.options) {
@@ -1594,6 +1620,7 @@ function defineRootElement<P extends Primitive>(
           this.#configure(defaults)
         }
         this.#connected = true
+        givers.add(this.#giveAll)
         if (hasSurroundingOptions) {
           dependents.add(this)
         }
@@ -1740,6 +1767,7 @@ function defineRootElement<P extends Primitive>(
           this.#selfPart = undefined
           this.#connected = false
           dependents.delete(this)
+          givers.delete(this.#giveAll)
           for (const part of this.#parts) {
             this.unregister(part)
           }
@@ -1824,6 +1852,7 @@ function defineRootElement<P extends Primitive>(
         // nothing the owner wrote, except a src out of the page: Chrome never
         // collects a detached <img> whose src is removed.
         releaseAttrs(part.el, this.#channel, part.el.isConnected ? [] : ["src"])
+        giving?.release(part, `${this.#channel}:given`)
         part.record = undefined
         part.lastAttrs = undefined
         part.disconnect?.()
@@ -2003,12 +2032,28 @@ function defineRootElement<P extends Primitive>(
         renderedAt(part.el, () => part.placeholder)
       }
 
+      // The attributes given from around the root, found from the root, so a
+      // part moved into a container keeps them. Written again with the part's
+      // own, so a class a framework wrote over comes back.
+      #give(part: Part) {
+        giving?.give(this, primitive, part, `${this.#channel}:given`)
+      }
+
+      #giveAll = () => {
+        for (const part of this.#parts) {
+          this.#give(part)
+        }
+      }
+
       // An attribute the owner writes on itself is state, not an option, like a
       // grouped checkbox's `disabled` from its group, so it never disables it for good.
       #apply(part: Part, attrs: Record<string, string | undefined>) {
         const inner = innerPart(part, this)
         if (inner?.dataSlot) {
           attrs = { ...attrs, "data-slot": inner.dataSlot }
+        }
+        if (giving) {
+          this.#give(part)
         }
         if (sameAttrs(part.lastAttrs, attrs) && sameAuthored(part)) {
           return
@@ -2783,11 +2828,13 @@ export {
   instanceOf,
   isPartOf,
   type Kinds,
+  givers,
   ownButton,
   parseAttribute,
   type PartDisplay,
   partElement,
   partElements,
+  type Part,
   type PartOptions,
   type Parts,
   type PartTags,
@@ -2799,5 +2846,6 @@ export {
   whenGone,
   wrappedButton,
   wrappedChild,
+  startGiving,
   wrappedDescendant,
 }

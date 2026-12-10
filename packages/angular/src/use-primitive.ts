@@ -25,6 +25,7 @@ import {
 import type {
   Attrs,
   OptionsOf,
+  PartAttributes,
   Primitive,
   PropsOf,
   SlotName,
@@ -223,8 +224,31 @@ function usePrimitive<P extends Primitive>(
     features.add(feature)
     instance?.use(feature)
   })
+  primitives.set(handle, primitive)
+  const given = untracked(giving)?.find(primitive)
+  if (given) {
+    givenTo.set(handle, given)
+  }
   return handle
 }
+
+// The function a `providePartAttributes` around each root gave, which its
+// parts ask their owner for, so a trigger outside the root gets it too.
+const givenTo = new WeakMap<object, PartAttributes>()
+const primitives = new WeakMap<object, Primitive>()
+
+// How parts find and write what `providePartAttributes` gives, set by its
+// module, so a page that never calls it ships none of that code.
+type Giving = {
+  find: (primitive: Primitive) => PartAttributes | null
+  apply: (
+    el: HTMLElement,
+    attributes: Record<string, unknown>,
+    channel: string
+  ) => void
+}
+const giving = signal<Giving | undefined>(undefined)
+const startGiving = (next: Giving) => untracked(giving) || giving.set(next)
 
 // The instance's whole state as a signal, for what no part's state carries,
 // like the items a data list renders.
@@ -414,7 +438,8 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
   plain?: Plain,
   unsettled?: StateOf<P, S>,
   rank = 0,
-  roving = false
+  roving = false,
+  outside = false
 ) {
   const host =
     inject<ElementRef<HTMLElement | Comment>>(ElementRef).nativeElement
@@ -492,6 +517,24 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     return current && selectedKeys(current)
   })
   const element = signal(template ? null : (host as HTMLElement))
+  // Inside its root, a part takes the nearest provider above it, like one a
+  // toast's own component provides. One outside takes its root's.
+  const first = outside ? undefined : untracked(ownerOf)
+  const primitive = first && primitives.get(first)
+  const near = primitive && untracked(giving)?.find(primitive)
+  // A part outside its root may be made before the root's provider is loaded.
+  if (outside || untracked(giving)) {
+    effect(() => {
+      const give = giving()
+      const el = element()
+      const owner = ownerOf()
+      const given = near || (owner && givenTo.get(owner))
+      const attributes = given ? given(slot, {}) : {}
+      if (give && el) {
+        untracked(() => give.apply(el, attributes, `${channel}:given`))
+      }
+    })
+  }
   const changes = signal(0)
   const stateChanges = signal(0)
   // What `let` reads in the `*` form, like `*uiDialogContent="let dialog"`.
@@ -873,6 +916,7 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     const el = untracked(element)
     if (el?.isConnected) {
       releaseAttrs(el, channel)
+      untracked(giving)?.apply(el, {}, `${channel}:given`)
     }
   })
 
@@ -956,7 +1000,17 @@ function useOutsidePart<P extends Primitive, S extends SlotName<P>>(
   plain?: Plain,
   rank = 0
 ) {
-  return bindPart(owner, slot, props, options, plain, undefined, rank)
+  return bindPart(
+    owner,
+    slot,
+    props,
+    options,
+    plain,
+    undefined,
+    rank,
+    false,
+    true
+  )
 }
 
 export {
@@ -964,6 +1018,7 @@ export {
   type PartOptions,
   type PopupContainer,
   type PrimitiveHandle,
+  startGiving,
   Renders,
   useFeature,
   useId,

@@ -322,6 +322,19 @@ Use `side`, `align`, and offsets to place the popup. `uiSelectArrow` follows the
 
 By default, pressing outside closes the list without activating the element behind it. `[modal]="true"` also locks scrolling and makes the page inert. `[modal]="false"` allows outside presses through. See [Control Dismissal](../popups#control-dismissal).
 
+## Focus
+
+When the list opens, focus goes to the selected item, or to the search field when there is one. A tap focuses the list itself instead, so no on-screen keyboard appears. Set `initialFocus` on `uiSelectContent` to choose where focus starts, even for a tap, and `finalFocus` to choose where it goes when the list closes. Both take the same values as on a [popover](../popups#focus).
+
+Here a tap focuses the search field, so typing filters right away, and closing the list moves focus to the field with the id `quantity`:
+
+```html
+<div *uiSelectContent="{ initialFocus: 'input', finalFocus: '#quantity' }">
+  <input uiSelectInput aria-label="Search fruits" />
+  <div uiSelectList></div>
+</div>
+```
+
 ## Container
 
 The popup uses the top layer without a portal. Use `container` when it must render in another DOM container. [Mounting and Containers](../popups#mounting-and-containers) covers the shared setup.

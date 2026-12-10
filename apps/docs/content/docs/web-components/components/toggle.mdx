@@ -160,6 +160,10 @@ Read or set the element's `pressed` property, and listen for `pressedchange`. Se
 
 `event.detail` has the new state as `value`, and a `reason` of `"press"` or `"imperative"`.
 
+## Mixed
+
+Set `pressed="mixed"` when the toggle is only partly true, like Bold over a selection that's partly bold. It reads as `aria-pressed="mixed"` and has `data-mixed`. A press asks for `true`.
+
 ## Controlled Group
 
 Read or set the group element's `value` property, and listen for `valuechange`, to own the group's value or to show it somewhere else. A toggle's `pressedchange` fires before the group's `valuechange`, and calling `event.preventDefault()` on either cancels the change. The element's [`api`](#togglegroup-controller) changes the value from anywhere: `api.setValue([])` clears it.

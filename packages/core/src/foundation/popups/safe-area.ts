@@ -4,7 +4,7 @@
 
 type Point = { x: number; y: number }
 
-function createSafeArea({ restTimeout = 300 } = {}) {
+function createSafeArea({ restTimeout = 100 } = {}) {
   let apex: Point | undefined
   let popup: HTMLElement | undefined
   let axis: "x" | "y" = "x"

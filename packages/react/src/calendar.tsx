@@ -14,7 +14,7 @@ import * as React from "react"
 import { CalendarContext, GridContext } from "./calendar-context"
 import {
   renderElement,
-  slotIn,
+  useGivenSlotIn,
   usePart,
   usePrimitive,
   type PartProps,
@@ -296,9 +296,10 @@ function CalendarWeekdays({
 }) {
   const calendar = useCalendar("CalendarWeekdays")
   const { offset, state } = useGrid("CalendarWeekdays")
+  const slot = useGivenSlotIn(calendar)
   return (
     <thead {...props}>
-      <tr {...slotIn(calendar, "weekdays", { id: String(offset) })}>
+      <tr {...slot("weekdays", { id: String(offset) })}>
         {state.weekdays.map((weekday, index) => (
           <React.Fragment key={weekday}>
             {children ? children(index) : <CalendarWeekday index={index} />}
@@ -344,13 +345,11 @@ function CalendarWeeks({
 }) {
   const calendar = useCalendar("CalendarWeeks")
   const { offset, state } = useGrid("CalendarWeeks")
+  const slot = useGivenSlotIn(calendar)
   return (
     <tbody {...props}>
       {state.weeks.map((week, index) => (
-        <tr
-          key={week[0]!.date}
-          {...slotIn(calendar, "week", { id: `${offset}-${index}` })}
-        >
+        <tr key={week[0]!.date} {...slot("week", { id: `${offset}-${index}` })}>
           {week.map((cell) =>
             cell.hidden ? (
               <td key={cell.date} />

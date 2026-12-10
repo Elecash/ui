@@ -106,6 +106,8 @@ type ReasonVocabulary = {
   "move-key": KeyboardEvent
   /** Enter or a double-click on a resize handle collapsed the panel beside it, or restored it. */
   collapse: KeyboardEvent | MouseEvent
+  /** A double-click on a resize handle with no collapsible panel beside it put the handle back where the layout started. */
+  "handle-reset": MouseEvent
   /** The group changed size, so panels with sizes in pixels moved to stay within their bounds. */
   resize: undefined
   /** A number input's increment button was pressed, or held. */
