@@ -153,6 +153,17 @@ describe("stepper", () => {
     expect(present(instance.part("panel", { value: "b" }))).toBe(true)
   })
 
+  test("a kept panel stays in the page, hidden, while its step isn't current", () => {
+    const instance = stepper({ id: "s", defaultValue: "b" })
+    steps(instance, [{ value: "a" }, { value: "b" }])
+    const kept = instance.part("panel", { value: "a", keepMounted: true })
+    expect(present(kept)).toBe(true)
+    expect(partAttrs(kept).hidden).toBe("")
+    expect(
+      partAttrs(instance.part("panel", { value: "b" })).hidden
+    ).toBeUndefined()
+  })
+
   test("a trigger is named by its step's title and described by its description", () => {
     const instance = stepper({ id: "s" })
     const [a] = steps(instance, [{ value: "a" }])

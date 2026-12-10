@@ -99,9 +99,27 @@ import {
 class Example {}
 ```
 
-Put `uiStepperList` on an `<ol>`, `uiStepperItem` on an `<li>`, and `uiStepperTrigger`, `uiStepperPrevious` and `uiStepperNext` on a `<button>`. `uiStepperPanel` is a structural directive, so a step's content is only in the page while it's current.
+Put `uiStepperList` on an `<ol>`, `uiStepperItem` on an `<li>`, and `uiStepperTrigger`, `uiStepperPrevious` and `uiStepperNext` on a `<button>`. `uiStepperPanel` keeps its panel in the page, hidden, while its step isn't current. Its star form, `*uiStepperPanel="'address'"`, renders it only while the step is current.
 
 When focus lands on a step, screen readers read its title as its name, then its description. The first step is current unless you set `defaultValue`. Bind `[(value)]` to control it.
+
+Put Back and Next after the list. On the server, parts before the list don't know the steps yet, so they render as if there were none.
+
+### Checking a Step
+
+Every change goes through `(beforeValueChange)` first, with a `reason`: `item-press`, `next-press`, `previous-press`, `item-removed` when the current step leaves the page, or `imperative`. To keep people on a step until its fields are valid, call `$event.cancel()`:
+
+```html
+<div uiStepper (beforeValueChange)="check($event)"></div>
+```
+
+```ts
+check(change: StepperValueChange) {
+  if (change.reason === "next-press" && !this.addressValid()) {
+    change.cancel()
+  }
+}
+```
 
 ## Linear
 
@@ -180,6 +198,8 @@ Each part has a `data-slot`, such as `stepper-indicator`, and its state attribut
 ## API Reference
 
 ### Stepper
+
+Each option below is an input on the directive, and each callback an output: `onValueChange` is `(beforeValueChange)`, with the details and `cancel()`, and `(valueChange)` follows with the value alone. Bind `value` with `[(value)]`.
 
 <TypeTable
   path="../../packages/core/src/components/stepper/stepper.ts"

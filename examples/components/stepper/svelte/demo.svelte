@@ -61,7 +61,7 @@
     {/each}
   </StepperList>
   {#each steps as step (step.value)}
-    <StepperPanel value={step.value}>{step.content}</StepperPanel>
+    <StepperPanel value={step.value} keepMounted>{step.content}</StepperPanel>
   {/each}
   <div data-slot="row">
     <StepperPrevious>Back</StepperPrevious>

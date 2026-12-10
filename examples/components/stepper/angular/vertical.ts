@@ -52,8 +52,8 @@ import {
             <li
               uiStepperItem
               [value]="step.value"
-              [completed]="step.completed ?? false"
-              [disabled]="step.disabled ?? false"
+              [completed]="step.completed"
+              [disabled]="step.disabled"
             >
               <button uiStepperTrigger>
                 <span uiStepperIndicator>{{ index + 1 }}</span>

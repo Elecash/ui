@@ -1549,6 +1549,7 @@ interface UiStepperElement
     AttributeProperties<typeof stepper, "api" | "value"> {
   value: string | null
   api: StepperController
+  controller?: StepperController
 }
 
 /**
@@ -2219,7 +2220,11 @@ declare global {
     "ui-stepper-separator": UiPartElement<typeof stepper, "separator">
     "ui-stepper-title": UiPartElement<typeof stepper, "title">
     "ui-stepper-description": UiPartElement<typeof stepper, "description">
-    "ui-stepper-panel": UiPartElement<typeof stepper, "panel", "value">
+    "ui-stepper-panel": UiPartElement<
+      typeof stepper,
+      "panel",
+      "value" | "keepMounted"
+    >
     "ui-stepper-previous": UiPartElement<typeof stepper, "previous">
     "ui-stepper-next": UiPartElement<typeof stepper, "next">
     "ui-collapsible-trigger": UiPartElement<typeof collapsible, "trigger">

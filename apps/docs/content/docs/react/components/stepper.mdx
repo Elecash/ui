@@ -86,9 +86,25 @@ function Example() {
 export { Example }
 ```
 
-`StepperList` renders an `<ol>` and each `StepperItem` an `<li>`. `StepperTrigger`, `StepperPrevious` and `StepperNext` render a `<button>`, and only the current step's `StepperPanel` is in the page.
+`StepperList` renders an `<ol>` and each `StepperItem` an `<li>`. `StepperTrigger`, `StepperPrevious` and `StepperNext` render a `<button>`, and only the current step's `StepperPanel` is in the page. Set `keepMounted` on a panel to keep it in the page, hidden, so what people typed in it stays.
 
 When focus lands on a step, screen readers read its title as its name, then its description. The first step is current unless you set `defaultValue`. Pass `value` and `onValueChange` to control it.
+
+Put Back and Next after the list. On the server, parts before the list don't know the steps yet, so they render as if there were none.
+
+### Checking a Step
+
+Every change goes through `onValueChange` first, with a `reason`: `item-press`, `next-press`, `previous-press`, `item-removed` when the current step leaves the page, or `imperative`. To keep people on a step until its fields are valid, call `details.cancel()`:
+
+```tsx
+<Stepper
+  onValueChange={(value, details) => {
+    if (details.reason === "next-press" && !addressValid) {
+      details.cancel()
+    }
+  }}
+>
+```
 
 ## Linear
 

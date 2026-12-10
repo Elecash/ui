@@ -8,25 +8,31 @@ import {
   keyWhileBound,
 } from "../../foundation/kernel/bound-keys"
 import { createController } from "../../foundation/kernel/controller"
+import { deriveFromOptions } from "../../foundation/kernel/derive"
 import type {
   ChangeDetails,
   ChangeOptions,
 } from "../../foundation/kernel/details"
 import { createChange } from "../../foundation/kernel/input-source"
+import { onProps } from "../../foundation/kernel/part"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
   PrimitiveContext,
   PrimitiveOptions,
+  WithGeneric,
 } from "../../foundation/kernel/primitive-types"
+import { hiddenAttrs } from "../../foundation/motion/panel"
+import type { StepperGeneric } from "./stepper-generic"
 
 /**
  * Why the current step changed: a step was pressed, the next or previous
- * button was pressed, or a controller or `api` call changed it.
+ * button was pressed, the current step left the page, or a controller or
+ * `api` call changed it.
  * @experimental
  */
 type StepperValueChangeReason =
-  "item-press" | "next-press" | "previous-press" | "imperative"
+  "item-press" | "next-press" | "previous-press" | "item-removed" | "imperative"
 
 /**
  * Options for every write method on a controller.
@@ -129,6 +135,12 @@ type StepperItemProps = {
 type StepperPanelProps = {
   /** The step whose content this is. It's in the page while that step is current. */
   value: string
+  /**
+   * Whether the panel stays in the page, hidden, while its step isn't current,
+   * so what people typed in it stays.
+   * @defaultValue false
+   */
+  keepMounted?: boolean
 }
 
 type PartProps = {
@@ -141,14 +153,14 @@ type PartProps = {
  * state-based class names.
  * @experimental
  */
-type StepperState = {
+type StepperState<T extends string = string> = {
   /** The current step's value, or null when the first step is current by default. */
-  value: string | null
+  value: T | null
   /** Which way the steps run. */
   orientation: StepperOrientation
-  /** Whether there is an enabled step after the current one. */
+  /** Whether there is an enabled step after the current one. False on the server, where the root renders before its steps: `StepperNext`'s own `disabled` is right from the start. */
   hasNext: boolean
-  /** Whether there is an enabled step before the current one. */
+  /** Whether there is an enabled step before the current one. False on the server, like `hasNext`. */
   hasPrevious: boolean
 }
 
@@ -247,6 +259,9 @@ type State = {
   descriptions: readonly string[]
   // Until the root binds, like on a server, each step has a title.
   bound: boolean
+  // Counts changes to any step's `completed` or `disabled`, which the other
+  // steps read.
+  marks: number
 }
 
 const fromOptions = (options: StepperOptions) => ({
@@ -270,6 +285,7 @@ function stepperApiBody(
 ) {
   const { store, options, props } = context
   const change = createChange(context)
+  const controlled = () => options().value !== undefined
 
   const itemProps = (key: string) =>
     props<Partial<StepperItemProps>>("item", key)
@@ -291,7 +307,15 @@ function stepperApiBody(
     return keys
   }
 
-  const currentOf = (state: State) => state.value ?? order(state)[0] ?? null
+  // A value that names no bound step, like one that left the page while
+  // controlled, leaves the first step current.
+  function currentOf(state: State) {
+    const keys = order(state)
+    return state.value !== null &&
+      (!state.order.length || keys.includes(state.value))
+      ? state.value
+      : (keys[0] ?? null)
+  }
 
   function status(state: State, key: string) {
     const current = currentOf(state)
@@ -359,8 +383,22 @@ function stepperApiBody(
     disabled: (trigger) => !reachable(store.get(), trigger.key),
     preferred: (trigger) => currentOf(store.get()) === trigger.key,
     claims: (state, trigger) => currentOf(state) === trigger.key,
-    onItemsChange: () =>
-      store.set({ order: roving.items().map((item) => item.key) }),
+    onItemsChange: () => {
+      const { value, order: before } = store.get()
+      const after = roving.items().map((item) => item.key)
+      store.set({ order: after })
+      // The current step left the page. The one before it takes its place.
+      const at = value === null ? -1 : before.indexOf(value)
+      if (at !== -1 && !after.includes(value!) && !controlled()) {
+        const kept = before
+          .slice(0, at)
+          .reverse()
+          .find((key) => after.includes(key) && !disabled(key))
+        change("value", kept ?? after.find((key) => !disabled(key)) ?? null, {
+          reason: "item-removed",
+        })
+      }
+    },
   })
 
   function select(
@@ -378,6 +416,14 @@ function stepperApiBody(
     const to = stepFrom(store.get(), by)
     return to !== null && select(to, options)
   }
+
+  // A value from options brings the tab stop in the same pass.
+  deriveFromOptions(context, ["stop"], (synced, state) => {
+    if (!("value" in synced) || synced.value === state.value) {
+      return
+    }
+    return { stop: currentOf({ ...state, value: synced.value ?? null }) }
+  })
 
   // The tab stop follows the current step, so Tab from a next button lands on it.
   let previous = store.get().value
@@ -400,6 +446,9 @@ function stepperApiBody(
     focus: () => roving.focus(),
     internal: {
       roving,
+      // A web component's `value` property, set like a controlled value: any
+      // step, with no event.
+      place: (value: string | null) => store.set({ value }),
       status,
       reachable,
       canStep: (state: State, by: 1 | -1) => stepFrom(state, by) !== null,
@@ -470,6 +519,7 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
     titles: [],
     descriptions: [],
     bound: false,
+    marks: 0,
   }),
   sync: (options) => ({
     ...fromOptions(options),
@@ -503,6 +553,20 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
       props: { value: "string", disabled: "boolean", completed: "boolean" },
       state: (state, { key, api }) => stepState(state, key, api),
       attrs: (state, { key, api }) => stepAttrs(state, key, api),
+      // Parts that render on their own, like Solid's, hear another step's
+      // `completed` or `disabled` only through the store.
+      bind(el, part) {
+        const mark = () => `${!!part.props.completed}${!!part.props.disabled}`
+        let last = mark()
+        return onProps(part, () => {
+          if (mark() !== last) {
+            last = mark()
+            queueMicrotask(() =>
+              part.store.set({ marks: part.store.get().marks + 1 })
+            )
+          }
+        })
+      },
     }),
 
     trigger: slot<PartProps, StepperTriggerState>({
@@ -524,9 +588,10 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
             !state.bound || state.titles.includes(key)
               ? partId(id, "title", key)
               : undefined,
-          "aria-describedby": state.descriptions.includes(key)
-            ? partId(id, "description", key)
-            : undefined,
+          "aria-describedby":
+            !state.bound || state.descriptions.includes(key)
+              ? partId(id, "description", key)
+              : undefined,
           ...stepAttrs(state, key, api),
         }
       },
@@ -582,12 +647,13 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
     }),
 
     panel: slot<StepperPanelProps, StepperPanelState>({
-      props: { value: "string" },
-      present: (state, { key, api }) =>
-        api.internal.status(state, key) === "current",
+      props: { value: "string", keepMounted: "boolean" },
+      present: (state, { key, props, api }) =>
+        !!props.keepMounted || api.internal.status(state, key) === "current",
       state: (state) => ({ orientation: state.orientation }),
-      attrs: (state, { id, key }) => ({
+      attrs: (state, { id, key, api }) => ({
         id: partId(id, "panel", key),
+        ...hiddenAttrs(api.internal.status(state, key) === "current", false),
         "aria-labelledby":
           !state.bound || state.titles.includes(key)
             ? partId(id, "title", key)
@@ -625,7 +691,10 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
  * The type of `stepper`.
  * @experimental
  */
-interface StepperPrimitive extends Named<typeof stepperPrimitive> {}
+interface StepperPrimitive extends WithGeneric<
+  Named<typeof stepperPrimitive>,
+  StepperGeneric
+> {}
 
 /**
  * The stepper primitive, with the slots `root`, `list`, `item`, `trigger`,
@@ -635,7 +704,7 @@ interface StepperPrimitive extends Named<typeof stepperPrimitive> {}
  * primitive.
  * @experimental
  */
-const stepper: StepperPrimitive = stepperPrimitive
+const stepper = stepperPrimitive as StepperPrimitive
 
 export {
   stepper,

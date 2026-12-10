@@ -2,7 +2,7 @@
 
 What's already decided about `@ui-sdk/angular`, and what's known and open. The expert never re-raises a **Settled** item as a finding.
 
-Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for, and the nested popup places branch (2026-12-02, a nested popup without a trigger stacks above its parent when either renders into a container).
+Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plus the fixes that review asked for, and the nested popup places branch (2026-12-02, a nested popup without a trigger stacks above its parent when either renders into a container), and the Stepper branch (2026-12-10, a list of steps with Next and Back, its typed value, `keepMounted` panels and item marks after mount).
 
 ## Settled
 
@@ -36,6 +36,9 @@ Last reviewed: 2026-11-30, the whole adapter with main merged at `35162ea9`, plu
 
 ## Known and open (don't report again, check whether fixed)
 
+- Stepper on the server: parts rendered before the list, like Back, Next, the root's `hasNext` or panels with no `value` set, don't know the steps until they bind. The docs say to put Back and Next after the list.
+- Stepper on the server: static steps around an `@for` take construction order, so a step after the loop can render `data-complete` until it binds.
+- Tabs' `controller` input is `TabsController`, not `TabsController<Value>`, so a typed controller fails strict templates. Stepper's is fixed.
 - **A closed Select or Combobox with composed items has no label for its value in server HTML.** Angular makes the items when their content renders, which a closed popup's hasn't. `items` or `itemToLabel` gives the server the label (`select.ssr.spec.ts`, `combobox.ssr.spec.ts` skip the check).
 - **A `uiToggle uiToolbarButton` element joins the toolbar twice**, as its toolbar item and as its toggle, so its server tab stop still follows the order of `imports`. After mount it's the toggle's. The fix is in core: a toggle inside a toolbar item should take that item's key.
 - **A Toolbar's server tab stop goes to the first item Angular makes**, so items in an `@for` lose it to one written after them. Hydration moves it to the first in the page (`toolbar.ssr.spec.ts` skips the check).

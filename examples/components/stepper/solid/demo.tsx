@@ -74,7 +74,9 @@ function Example() {
       </StepperList>
       <For each={steps}>
         {(step) => (
-          <StepperPanel value={step.value}>{step.content}</StepperPanel>
+          <StepperPanel value={step.value} keepMounted>
+            {step.content}
+          </StepperPanel>
         )}
       </For>
       <div data-slot="row">

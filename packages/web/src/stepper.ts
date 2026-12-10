@@ -11,12 +11,12 @@ function defineStepperElements() {
       tag: "ui-stepper",
       display: "block",
       defaults: { linear: true, loop: true },
-      // `value` is live: setting the property or the attribute moves to that
-      // step, like a controller, and fires `valuechange`.
+      // Setting `value` moves to any step, like a controlled value, with no
+      // `valuechange`.
       state: {
         value: {
           get: (api) => api.getValue(),
-          set: (api, value) => api.setValue(value),
+          set: (api, value) => api.internal.place(value),
         },
       },
       api: ["getValue", "setValue", "next", "previous", "focus"],

@@ -38,7 +38,7 @@ class Stepper<Value extends string = string> {
   /** Whether arrow keys wrap from the last step to the first. */
   readonly loop = input(undefined, { transform: optionalBoolean })
   /** Moves the stepper from anywhere, made with `createStepperController()`. */
-  readonly controller = input<StepperController>()
+  readonly controller = input<StepperController<Value>>()
   /** The new value, after a change that wasn't canceled. */
   readonly valueChange = output<Value | null>()
   /** Runs before the value changes, with the reason and `cancel()`. */
@@ -51,7 +51,7 @@ class Stepper<Value extends string = string> {
     orientation: this.orientation(),
     linear: this.linear(),
     loop: this.loop(),
-    controller: this.controller(),
+    controller: this.controller() as StepperController | undefined,
     onValueChange: emitTypedChange(this.beforeValueChange, this.valueChange),
   }))
   /** The stepper's state, as a signal. */
@@ -173,10 +173,13 @@ class StepperPanel {
   readonly value = input<string>()
   /** The same value, from the `*uiStepperPanel="'address'"` form. */
   readonly uiStepperPanel = input<string | "">()
+  /** Whether the panel stays in the page, hidden, while its step isn't current. */
+  readonly keepMounted = input(undefined, { transform: optionalBoolean })
 
   /** The panel's state, as a signal. */
   readonly state = usePart(inject(Stepper).handle, "panel", () => ({
     value: this.value() ?? (this.uiStepperPanel() as string),
+    keepMounted: this.keepMounted(),
   })).state
 
   static ngTemplateContextGuard(

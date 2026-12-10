@@ -61,7 +61,7 @@ function Example() {
         ))}
       </StepperList>
       {steps.map((step) => (
-        <StepperPanel key={step.value} value={step.value}>
+        <StepperPanel key={step.value} value={step.value} keepMounted>
           {step.content}
         </StepperPanel>
       ))}

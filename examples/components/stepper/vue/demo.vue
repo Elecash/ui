@@ -61,7 +61,12 @@ const steps = [
         <StepperSeparator v-if="index < steps.length - 1" />
       </StepperItem>
     </StepperList>
-    <StepperPanel v-for="step in steps" :key="step.value" :value="step.value">
+    <StepperPanel
+      v-for="step in steps"
+      :key="step.value"
+      :value="step.value"
+      keep-mounted
+    >
       {{ step.content }}
     </StepperPanel>
     <div data-slot="row">

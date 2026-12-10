@@ -49,7 +49,9 @@ import {
         }
       </ol>
       @for (step of steps; track step.value) {
-        <div *uiStepperPanel="step.value">{{ step.content }}</div>
+        <div uiStepperPanel [value]="step.value" keepMounted>
+          {{ step.content }}
+        </div>
       }
       <div data-slot="row">
         <button uiStepperPrevious>Back</button>

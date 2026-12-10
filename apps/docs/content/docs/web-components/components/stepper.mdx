@@ -72,15 +72,29 @@ Import the parts and put them together:
 </ui-stepper>
 ```
 
-`ui-stepper` holds a list with the `list` role, and each `ui-stepper-item` is a `listitem`. Put a `<button>` inside `ui-stepper-trigger`, `ui-stepper-previous` and `ui-stepper-next`: the parts bind to it.
+`ui-stepper` holds a list with the `list` role, and each `ui-stepper-item` is a `listitem`. Put a `<button>` inside `ui-stepper-trigger`, `ui-stepper-previous` and `ui-stepper-next`: the parts bind to it. The other steps' `ui-stepper-panel`s stay in the page, hidden, so what people typed in them stays.
 
-When focus lands on a step, screen readers read its title as its name, then its description. The first step is current unless you set `default-value`. Listen for `valuechange` to follow it.
+When focus lands on a step, screen readers read its title as its name, then its description. The first step is current unless you set `default-value`. Read or set the `value` property to follow or move it, and listen for `valuechange`.
+
+Put Back and Next after the list. On the server, parts before the list don't know the steps yet, so they render as if there were none.
+
+### Checking a Step
+
+Every change goes through `valuechange` first, with a `reason`: `item-press`, `next-press`, `previous-press`, `item-removed` when the current step leaves the page, or `imperative`. To keep people on a step until its fields are valid, call `event.preventDefault()`:
+
+```js
+stepper.addEventListener("valuechange", (event) => {
+  if (event.detail.reason === "next-press" && !addressValid) {
+    event.preventDefault()
+  }
+})
+```
 
 ## Linear
 
 A stepper is linear by default: people reach the steps before the current one and the next one, but not the steps further ahead. A step out of reach gets `aria-disabled` and stays focusable, so people still hear what's ahead. Mark a step `completed` to let people jump past it, and `disabled` to keep it out of reach.
 
-The element's `api` property has the same methods. Its `setValue()` moves to a step people can reach, and `next()` and `previous()` move like the buttons.
+The element's `api` property moves it from script. Its `setValue()` moves to a step people can reach, and `next()` and `previous()` move like the buttons.
 
 <ComponentExample
   name="stepper/vertical"
