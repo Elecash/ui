@@ -8,7 +8,7 @@ import {
 } from "../../foundation/kernel/details"
 import { sameValue } from "../../foundation/kernel/store"
 import type { createAgent } from "../agent/agent"
-import { guardedActions } from "../agent/guard"
+import { guardedActions, isLooking } from "../agent/guard"
 import { observe, type ObservedChange } from "../observe/observe"
 import { entries as registered, setterOf } from "../observe/registry"
 
@@ -158,6 +158,10 @@ function createHistory(
 
   const heard = (observed: ObservedChange) => {
     if (!keys.includes(observed.key)) {
+      return
+    }
+    // The bridge looking behind a closed tab or section puts it back after.
+    if (isLooking(observed.ref)) {
       return
     }
     const id = idOf(observed)

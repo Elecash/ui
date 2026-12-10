@@ -22,7 +22,7 @@ import {
   nameOf,
   textOf,
 } from "../observe/marks"
-import { guardedActions } from "./guard"
+import { guardedActions, withLook } from "./guard"
 import {
   bound,
   canceled,
@@ -1936,7 +1936,7 @@ function createAgent(
 
   // Opens a place once `allow` lets it, and returns how it goes back. Its
   // holder is read from the page now: opening another place can make it again.
-  async function enter({ ref, item, swaps }: Place) {
+  async function enter({ ref, item, swaps }: Place, look = false) {
     const holder = live().find(({ entry }) => entry.ref === ref)
     if (!holder) {
       return
@@ -2031,7 +2031,11 @@ function createAgent(
           ? now.open === false
           : "value" in now && !differs(value, now.value)
     }
-    asAgent(go)
+    if (look) {
+      withLook(ref, () => asAgent(go))
+    } else {
+      asAgent(go)
+    }
     await frames()
     // A parent that holds the change, like a transition, gets about a second to open it.
     for (
@@ -2045,7 +2049,7 @@ function createAgent(
       return
     }
     return async () => {
-      asAgent(back)
+      withLook(ref, () => asAgent(back))
       await frames()
       // The same wait going back, or the next place would go back to this one.
       for (
@@ -2079,7 +2083,7 @@ function createAgent(
           partial = true
           break
         }
-        const back = await enter(place)
+        const back = await enter(place, true)
         if (!back) {
           partial = true
           continue

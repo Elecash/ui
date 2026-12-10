@@ -91,6 +91,8 @@ Keep password, card and one-time-code fields outside the recorded panel. Their v
 
 `history.entries()` returns entries from oldest to newest. Each has an `id`, component `ref`, `label`, state `key`, `value`, `previous`, `source` and `reason`.
 
+When an agent's step [looks behind closed tabs and sections](./reference#behind-a-closed-tab-or-section) for its component, the places it opens and closes again get no entry. The tab or section the step selects does.
+
 Use `describeEntry` when you want a short sentence for each entry:
 
 <FrameworkContent value="react">
