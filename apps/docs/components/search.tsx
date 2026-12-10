@@ -230,7 +230,10 @@ function Search({
             <ScrollArea className="flex min-h-0 flex-1 flex-col">
               <ScrollAreaViewport className="min-h-0 flex-1 scroll-py-1.5 overscroll-contain">
                 <ScrollAreaContent>
-                  <CommandList aria-busy={searching || undefined}>
+                  <CommandList
+                    className="overscroll-auto!"
+                    aria-busy={searching || undefined}
+                  >
                     {search ? (
                       results.map((result) => (
                         <CommandItem
