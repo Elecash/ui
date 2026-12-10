@@ -7,7 +7,7 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 10))
 
 test("focusedchange fires when a day takes focus, not on load or when script sets the month, and cancels", async () => {
   defineCalendarElements()
-  document.body.innerHTML = `<ui-calendar month="2026-10"></ui-calendar>`
+  document.body.innerHTML = `<ui-calendar month="2026-10" today="2026-10-01"></ui-calendar>`
   const calendar = document.body.firstElementChild as UiCalendarElement
   const heard: (string | null)[] = []
   const cancelable: boolean[] = []
