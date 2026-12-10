@@ -315,9 +315,9 @@ const triggerMenuSlots = (
   // A listbox may only hold options and groups, so separators are hidden from assistive technology.
   separator: slot({
     role: "none",
-    attrs: (state) => ({
+    attrs: (state, { api }) => ({
       "aria-hidden": "true",
-      hidden: state.query && !state.items ? "" : undefined,
+      hidden: api.internal.listQuery() && !state.items ? "" : undefined,
     }),
   }),
 
