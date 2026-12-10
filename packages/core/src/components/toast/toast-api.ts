@@ -100,6 +100,8 @@ const initialToastState = (options: ToastRegionInternalOptions) => ({
   alwaysExpanded: !!options.expanded,
   shortcut: options.shortcut === undefined ? "F6" : options.shortcut,
   label: options.label,
+  pauseOnHover: options.pauseOnHover ?? true,
+  pauseOnWindowBlur: options.pauseOnWindowBlur ?? true,
   hovered: false,
   focused: false,
   // A region runs no countdown until it's on the page.
@@ -118,6 +120,8 @@ const syncToastState = (options: ToastRegionInternalOptions) => ({
   alwaysExpanded: !!options.expanded,
   shortcut: options.shortcut === undefined ? "F6" : options.shortcut,
   label: options.label,
+  pauseOnHover: options.pauseOnHover ?? true,
+  pauseOnWindowBlur: options.pauseOnWindowBlur ?? true,
 })
 
 /** What a toast region holds. */
@@ -166,6 +170,7 @@ function toastRegionApiBody(
   // region hears it leave. The stack stays as it was until that toast is gone.
   const closingUnderPointer = new Set<string>()
   let pointerLeft = false
+  let windowAway = false
 
   const close = (toastId: string, reason: ToastDismissReason, event?: Event) =>
     toasterInternals(toaster()).close(toastId, reason, event)
@@ -470,7 +475,7 @@ function toastRegionApiBody(
 
   function setHovered(hovered: boolean) {
     store.set({ hovered })
-    if (hovered && (options().pauseOnHover ?? true)) {
+    if (hovered && store.get().pauseOnHover) {
       pause("item-hover")
     } else {
       resume("item-hover")
@@ -552,13 +557,40 @@ function toastRegionApiBody(
             resume("focus-in")
           }
         },
-        away: (reason, away) =>
-          away &&
-          (reason !== "window-blur" || (options().pauseOnWindowBlur ?? true))
-            ? pause(reason)
-            : resume(reason),
+        away: (reason, away) => {
+          if (reason === "window-blur") {
+            windowAway = away
+          }
+          if (
+            away &&
+            (reason !== "window-blur" || store.get().pauseOnWindowBlur)
+          ) {
+            pause(reason)
+          } else {
+            resume(reason)
+          }
+        },
       }),
     ]
+
+    // Either option can change while the pointer is on the region or the
+    // window is away.
+    let pauses = [store.get().pauseOnHover, store.get().pauseOnWindowBlur]
+    cleanups.push(
+      store.subscribe(() => {
+        const { hovered, pauseOnHover, pauseOnWindowBlur } = store.get()
+        if (pauses[0] === pauseOnHover && pauses[1] === pauseOnWindowBlur) {
+          return
+        }
+        pauses = [pauseOnHover, pauseOnWindowBlur]
+        setHovered(hovered)
+        if (windowAway && pauseOnWindowBlur) {
+          pause("window-blur")
+        } else {
+          resume("window-blur")
+        }
+      })
+    )
 
     // The shortcut, registered only while there is one, and again when it changes.
     let shortcut: string | null = null

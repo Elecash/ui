@@ -27,7 +27,13 @@ import { HostedRegion } from "./toast-context.ts"
  */
 type OverlayHostToastProps = Pick<
   ToastRegionOptions,
-  "side" | "align" | "maxVisible" | "expanded" | "shortcut"
+  | "side"
+  | "align"
+  | "maxVisible"
+  | "expanded"
+  | "shortcut"
+  | "pauseOnHover"
+  | "pauseOnWindowBlur"
 > & {
   /** Class names for each region. */
   class?: string
@@ -95,6 +101,8 @@ class HostedConfirm {
         [maxVisible]="region().maxVisible"
         [expanded]="region().expanded"
         [shortcut]="region().shortcut"
+        [pauseOnHover]="region().pauseOnHover"
+        [pauseOnWindowBlur]="region().pauseOnWindowBlur"
         [class]="region().class"
       ></section>
     }

@@ -106,3 +106,24 @@ test("keyboard focus coming back from a popup expands the stack", async () => {
   restoreFocus(close)
   expect(expanded()).toBe(true)
 })
+
+test("turning pauseOnHover off while the pointer is on the region resumes the timers, and on again pauses them", () => {
+  const { toaster, region, el, show } = mountRegion()
+  show("Saved")
+  el.dispatchEvent(mouse("pointerenter"))
+  expect(region.get().paused).toBe(true)
+  region.setOptions({ id: "r", toaster, pauseOnHover: false })
+  expect(region.get().paused).toBe(false)
+  region.setOptions({ id: "r", toaster, pauseOnHover: true })
+  expect(region.get().paused).toBe(true)
+})
+
+test("turning pauseOnWindowBlur off while the window is away resumes the timers", async () => {
+  const { toaster, region, show } = mountRegion()
+  show("Saved")
+  window.dispatchEvent(new FocusEvent("blur"))
+  await settle()
+  expect(region.get().paused).toBe(true)
+  region.setOptions({ id: "r", toaster, pauseOnWindowBlur: false })
+  expect(region.get().paused).toBe(false)
+})

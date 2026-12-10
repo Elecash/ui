@@ -13,6 +13,17 @@ test.describe("the overlay host", { tag: "@enhancement" }, () => {
   const question = (page: Page) =>
     page.getByRole("alertdialog", { name: confirm.title })
 
+  test("it passes pauseOnHover to the regions it renders", async ({
+    page,
+    open,
+  }) => {
+    await open("toast", { host: "", duration: "600", "no-hover-pause": "" })
+    await page.getByRole("button", { name: basic.trigger }).click()
+    const toast = region(page).getByRole(role(), { name: basic.title })
+    await toast.hover()
+    await expect(toast).toHaveCount(0)
+  })
+
   test("it renders toasts from their data", async ({
     page,
     open,

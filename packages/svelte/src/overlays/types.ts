@@ -8,6 +8,8 @@ type OverlayHostToastProps = {
   max?: number
   expanded?: boolean
   shortcut?: string | null
+  pauseOnHover?: boolean
+  pauseOnWindowBlur?: boolean
   [attribute: string]: unknown
 }
 
