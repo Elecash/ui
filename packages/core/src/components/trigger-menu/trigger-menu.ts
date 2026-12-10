@@ -133,6 +133,8 @@ type TriggerDefinition<T = string> = TriggerRule & {
    * @defaultValue "contains"
    */
   filter?: ListFilter<T>
+  /** How many data items show at most, after filtering, like 10 for a mention list. */
+  maxVisible?: number
   /** What replaces the trigger and query. Defaults to a token where the editor takes tokens, else the trigger, the label and a space. */
   insert?: (
     item: TriggerMenuDataItem<T>,
