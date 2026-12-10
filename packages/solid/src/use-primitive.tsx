@@ -2,6 +2,7 @@ import type {
   Attrs,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PropSpec,
   PropsOf,
@@ -989,6 +990,12 @@ function usePrimitive<P extends Primitive>(
   )
   const track = createTracker(instance, partsOwner)
   trackers.set(instance, track)
+  // Kept for a part outside the provider, like a trigger connected by a
+  // controller, with no provider of its own.
+  const given = useGiven(primitive)
+  if (given) {
+    givenAround.set(instance, given)
+  }
 
   const handle: PrimitiveHandle<P> = {
     primitive,
@@ -1009,6 +1016,12 @@ function usePrimitive<P extends Primitive>(
       )
     },
     slot(name, props = noProps as never, user = {}) {
+      // The elements the package writes inside a part are given theirs too,
+      // by the nearest provider, which may sit inside the root.
+      const near = useGiven(primitive) ?? given
+      if (near) {
+        user = giving!.props(near, name, user)
+      }
       const [own, attrs] = slotParts(
         instance,
         track(name, props),
@@ -1308,6 +1321,23 @@ function scopeOf(primitive: Primitive) {
   return context
 }
 
+// How parts find and apply what a `PartAttributesProvider` gives, set by its
+// module, so a page that never renders one ships none of that code.
+type Giving = {
+  context: (primitive: Primitive) => Context<PartAttributes | null>
+  props: (
+    given: PartAttributes,
+    slot: string,
+    props: Record<string, any>
+  ) => Record<string, any>
+}
+let giving: Giving | undefined
+const startGiving = (next: Giving) => void (giving ??= next)
+// The function a provider around each root gave, for a part outside it.
+const givenAround = new WeakMap<object, PartAttributes>()
+const useGiven = (primitive: Primitive) =>
+  giving ? useContext(giving.context(primitive)) : null
+
 // A parser function reads an attribute, which only custom elements have.
 const kindOf = (spec: PropSpec) =>
   typeof spec === "string"
@@ -1484,6 +1514,15 @@ function usePart<
     throw new Error(
       `The ${slot} part must be used inside its primitive's root.`
     )
+  }
+  // Inside its root, a part takes the nearest provider above it, like one a
+  // toast's own component renders. The root's part and one connected through
+  // a controller, the root's.
+  const given =
+    (owner === scope?.handle && useGiven(primitive)) ||
+    givenAround.get(owner.instance)
+  if (given) {
+    props = giving!.props(given, slot, props) as typeof props
   }
   const slotProps = part as () => Record<string, unknown>
   const provides = providersOf(primitive).has(slot)
@@ -1905,6 +1944,7 @@ export {
   hears,
   mayHaveProp,
   ownChildren,
+  type PartAttributes,
   type PartComponent,
   type PartProps,
   type Parts,
@@ -1916,6 +1956,7 @@ export {
   renderStatic,
   rootScope,
   sharesProps,
+  startGiving,
   toSolidProps,
   useAround,
   useHandle,

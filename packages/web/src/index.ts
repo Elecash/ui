@@ -10,6 +10,8 @@ export {
   type Parts,
   type RootOptions,
 } from "./define-element"
+export { providePartAttributes } from "./part-attributes"
+export type { PartAttributes } from "@ui-sdk/core"
 export { createDrawerController, sheetPhysics } from "@ui-sdk/core/drawer"
 export type {
   DrawerApi,

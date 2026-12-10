@@ -87,6 +87,32 @@ createParts(tabs, {
 
 Use `kinds` to override a schema kind for an element and `properties` to add properties absent from the schema. `context(el)` on a child part can supply slot props from surrounding markup; explicit attributes and properties take precedence.
 
+## Give Parts Their Attributes
+
+A design system puts a component of its own around a ui-sdk component and gives each part its classes. You can wrap every part in a component of yours to do that, at the cost of one more component for each part on the page. `providePartAttributes` gives the parts their attributes without one.
+
+Call it with an element, the primitive and a function:
+
+```ts
+import { tabs } from "@ui-sdk/core/tabs"
+import { providePartAttributes } from "@ui-sdk/web"
+import "@ui-sdk/web/tabs"
+
+const classes: Record<string, string> = {
+  list: "flex gap-1 border-b border-neutral-200",
+  tab: "px-3 py-1.5 text-sm data-selected:font-medium",
+  panel: "pt-4",
+}
+
+providePartAttributes(document.body, tabs, (slot) => ({
+  class: classes[slot],
+}))
+```
+
+The function gets the part's slot, such as `"list"` or `"tab-icon"`. A part's own attributes are already on its element, so the function gets none of them, and what it returns joins them: a tab's button written with `class="ms-auto"` has that class and its theme's. A class it returns is added to the part's own and can't take one away. A number in a `style` object is in pixels, unless the property takes a plain number like `opacity`.
+
+It applies to every part whose root is inside the element, or is the element, whether the part is already on the page or added later. The element given a function nearest a part wins, so an element between the root and a part can give it its own, and a part moved into a container or connected from outside takes the one around its root. The parts of other primitives are left alone. The call returns a function that takes the attributes back. Call `providePartAttributes` again to change them.
+
 ## Compose a Popup
 
 A custom root can contain `ui-popover` or `ui-dialog`. Keep its `open` property in sync with your primitive and listen for `openchange`. That event doesn't bubble, so a listener on your root hears only the change you forward. [Compose Ours](../core/behaviors/create-popup#compose-ours) shows the pattern.

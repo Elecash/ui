@@ -6,3 +6,5 @@ export {
   usePart,
   usePrimitive,
 } from "./use-primitive.ts"
+export { providePartAttributes } from "./part-attributes.ts"
+export type { PartAttributes } from "@ui-sdk/core"

@@ -427,12 +427,18 @@ function writeAgain(
     delete channels[channel]
   }
   if (release) {
-    for (const [name, value] of found.get(el)?.[channel] ?? []) {
+    const originals = found.get(el)?.[channel]
+    for (const [name, value] of originals ?? []) {
       if (!previous?.has(name) && !el.hasAttribute(name)) {
         el.setAttribute(name, value)
       }
     }
-    delete found.get(el)?.[channel]
+    // What it keeps writing is still over what it found there.
+    for (const name of originals ? [...originals.keys()] : []) {
+      if (!written.has(name)) {
+        originals!.delete(name)
+      }
+    }
   }
 }
 
@@ -522,5 +528,6 @@ export {
   type Live,
   markAuthored,
   releaseAttrs,
+  styleDeclarations,
   writeAttrs,
 }

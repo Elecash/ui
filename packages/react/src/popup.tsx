@@ -8,7 +8,7 @@ import {
   HandleScope,
   presentIn,
   renderElement,
-  slotIn,
+  useGivenSlotIn,
   useNearest,
   type PrimitiveHandle,
   type RenderProp,
@@ -236,14 +236,15 @@ function hide(el: HTMLElement) {
  * into the top layer. Its attributes are a subset of the content's, so the
  * content's render keeps it current.
  */
-function sheetViewport<State>(
+function useSheetViewport<State>(
   popup: PrimitiveHandle<Primitive>,
   render?: RenderProp<State>
 ) {
+  const slot = useGivenSlotIn(popup)
   return (props: Record<string, any>, state: State) => {
     const element = renderElement("div", props, render, state)
     return presentIn(popup, "viewport") ? (
-      <div {...slotIn(popup, "viewport", {})}>{element}</div>
+      <div {...slot("viewport", {})}>{element}</div>
     ) : (
       element
     )
@@ -253,7 +254,7 @@ function sheetViewport<State>(
 /**
  * Where an input renders while its popup presents as a sheet: in a header the
  * content renders at its top. The root keeps the header element, the content
- * renders it with `sheetHeader`, and the input renders into it with
+ * renders it with `useSheetHeader`, and the input renders into it with
  * `inSheetHeader`, so there's one input at a time.
  */
 const SheetHeaderContext = /* @__PURE__ */ React.createContext<
@@ -261,13 +262,13 @@ const SheetHeaderContext = /* @__PURE__ */ React.createContext<
 >([null, () => {}])
 
 /** The header at the top of a sheet's content, while the popup's `header` slot is present. */
-function sheetHeader(
-  popup: PrimitiveHandle<Primitive>,
-  setHeader: (header: HTMLElement | null) => void
-) {
-  return presentIn(popup, "header") ? (
-    <div {...slotIn(popup, "header", {}, { ref: setHeader })} />
-  ) : null
+function useSheetHeader(popup: PrimitiveHandle<Primitive>) {
+  const [, setHeader] = React.useContext(SheetHeaderContext)
+  const slot = useGivenSlotIn(popup)
+  return () =>
+    presentIn(popup, "header") ? (
+      <div {...slot("header", {}, { ref: setHeader })} />
+    ) : null
 }
 
 /** Renders an input into the sheet's header while there is one. */
@@ -304,7 +305,9 @@ function Connected({
   // Always in a scope of its own with a controller, so its element stays when
   // that controller's instance takes over from the nearest one.
   return controller ? (
-    <HandleScope handle={handle}>{children}</HandleScope>
+    <HandleScope handle={handle} connected>
+      {children}
+    </HandleScope>
   ) : (
     children
   )
@@ -317,9 +320,9 @@ export {
   inSheetHeader,
   type PopupContainer,
   renderPopup,
-  sheetHeader,
+  useSheetHeader,
   SheetHeaderContext,
-  sheetViewport,
+  useSheetViewport,
   useOwnContainer,
   usePopupContainer,
 }

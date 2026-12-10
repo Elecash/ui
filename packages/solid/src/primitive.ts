@@ -5,8 +5,10 @@ export {
   type PartComponent,
   usePart,
   usePrimitive,
+  type PartAttributes,
   type PartProps,
   type Parts,
   type PrimitiveHandle,
   type RenderProp,
 } from "./use-primitive"
+export { PartAttributesProvider } from "./part-attributes"

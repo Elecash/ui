@@ -85,6 +85,45 @@ Use it in place of the generated star in [Render the Rating](./rendering#render-
 
 The last argument can be a tag, or an object with `tag`, `children`, and `extend`. Use `extend` for extra props after the slot's props, such as attributes supplied by a Field. Keep the slot's roles, IDs, and ARIA state intact.
 
+## Give Parts Their Attributes
+
+A design system puts a component of its own around a ui-sdk component and gives each part its classes. You can wrap every part in a component of yours to do that, at the cost of one more component for each part on the page. `providePartAttributes` gives the parts their attributes without one.
+
+Call it in the setup of your component, with the primitive and a function:
+
+```vue title="app-tabs.vue"
+<script setup lang="ts">
+import { tabs } from "@ui-sdk/core/tabs"
+import { providePartAttributes } from "@ui-sdk/vue/primitive"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs"
+
+const classes: Record<string, string> = {
+  list: "flex gap-1 border-b border-neutral-200",
+  tab: "px-3 py-1.5 text-sm data-selected:font-medium",
+  panel: "pt-4",
+}
+
+providePartAttributes(tabs, (slot, attributes) => ({
+  ...attributes,
+  class: [classes[slot], attributes.class],
+}))
+</script>
+<template>
+  <Tabs default-value="account">
+    <TabsList>
+      <TabsTab value="account">Account</TabsTab>
+      <TabsTab value="password" class="ms-auto">Password</TabsTab>
+    </TabsList>
+    <TabsPanel value="account">Your account.</TabsPanel>
+    <TabsPanel value="password">Your password.</TabsPanel>
+  </Tabs>
+</template>
+```
+
+The function runs when a part renders. It gets the part's slot, such as `"list"` or `"tab-icon"`, and the attributes the part was given. What it returns replaces them, so spread `attributes` to keep them. A part's `ref` stays even when it leaves it out. Here the second tab renders with its theme classes and `ms-auto`.
+
+It applies to the parts of every root of that primitive below your component, the root too. The nearest call above a part wins, so a component between the root and its parts can give them their own, like one that renders each toast of a region. The parts of other primitives are left alone, so a `Button` inside a panel keeps its own. A trigger connected through a controller takes the one around its root, once that root has rendered. A ref or a prop the function reads keeps the parts in sync with it.
+
 ## Compose a Popup
 
 A custom component can also use an existing Popover or Dialog. [Compose Ours](../core/behaviors/create-popup#compose-ours) shows that connection with an emoji picker.

@@ -9,9 +9,9 @@ import {
   dialogShortcut,
   type TriggerPartProps,
 } from "./dialog-parts"
-import { sheetViewport } from "./popup"
+import { useSheetViewport } from "./popup"
 
-const parts = dialogParts(dialogPrimitive, "Dialog", sheetViewport)
+const parts = dialogParts(dialogPrimitive, "Dialog", useSheetViewport)
 
 /**
  * The props of `Dialog`.
