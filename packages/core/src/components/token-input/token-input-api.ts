@@ -131,6 +131,8 @@ type Edit = {
   group?: string
   // Undo and redo move through history instead of adding to it.
   record?: boolean
+  // Whether a person made it, when its reason doesn't say.
+  user?: boolean
 }
 
 // The form a control belongs to, like a native control's `form`: the one
@@ -163,7 +165,8 @@ function tokenInputApiBody(
   // The selection to restore once the DOM shows the next value.
   let pendingSelection: TextRange | undefined
   // The edit an owner last canceled, which it may write back as its own value.
-  let canceled: { value: TokenInputValue; selection?: TextRange } | undefined
+  let canceled:
+    { value: TokenInputValue; selection?: TextRange; user: boolean } | undefined
   // The value this instance committed last. Edits build on it, since a
   // controlled value comes back only once the owner renders. It also tells
   // this instance's own changes from a value set from outside.
@@ -198,7 +201,15 @@ function tokenInputApiBody(
 
   function commit(
     next: TokenInputValue,
-    { reason, event, inputType, selection: after, group, record = true }: Edit
+    {
+      reason,
+      event,
+      inputType,
+      selection: after,
+      group,
+      record = true,
+      user = userReasons.has(reason),
+    }: Edit
   ) {
     const before = committed
     const value = normalizeValue(next)
@@ -226,7 +237,7 @@ function tokenInputApiBody(
       // A canceled edit the browser already made comes out of the DOM.
       committed = before
       pendingSelection = undefined
-      canceled = { value, selection: after }
+      canceled = { value, selection: after, user }
       render()
       return false
     }
@@ -237,7 +248,7 @@ function tokenInputApiBody(
     emit({
       type: "input",
       ...textDiff(offsetText(before), offsetText(value)),
-      user: userReasons.has(reason),
+      user,
     })
     for (const token of removed) {
       say(`Removed ${describe(token)} ${token.label}`)
@@ -473,16 +484,16 @@ function tokenInputApiBody(
     ) => {
       checkValue(value)
       const next = normalizeValue(value)
+      // The edit an owner canceled and writes back is still the person's.
       const kept =
-        canceled && sameValue(canceled.value, next)
-          ? canceled.selection
-          : undefined
+        canceled && sameValue(canceled.value, next) ? canceled : undefined
       return commit(next, {
         reason,
         event,
         selection: sameValue(committed, next)
           ? undefined
-          : (kept ?? caretAt(valueLength(next))),
+          : (kept?.selection ?? caretAt(valueLength(next))),
+        user: kept?.user,
       })
     },
     getText: (custom?: Parameters<typeof toText>[1]) =>

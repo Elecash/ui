@@ -134,6 +134,31 @@ describe("setValue", () => {
     expect(internal.selection()).toEqual({ start: 10, end: 10 })
   })
 
+  test("writing back an edit the owner canceled is still the person's, so a trigger menu follows it", () => {
+    const instance = tokenInput({
+      id: "c",
+      defaultValue: ["Hi "],
+      onValueChange: (_value, details) => {
+        if (details.reason === "input-change") {
+          details.cancel()
+        }
+      },
+    })
+    const users: boolean[] = []
+    instance.api.editor.subscribe((change) => {
+      if (change.type === "input") {
+        users.push(change.user)
+      }
+    })
+    instance.api.internal.commit(["Hi @"], {
+      reason: "input-change",
+      selection: { start: 4, end: 4 },
+    })
+    instance.api.setValue(["Hi @"])
+    instance.api.setValue(["Bye"])
+    expect(users).toEqual([true, false])
+  })
+
   test.each([
     ["setValue", [{ type: "mention", value: "ada" }]],
     ["setValue", [3]],
