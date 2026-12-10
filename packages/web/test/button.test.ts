@@ -47,3 +47,13 @@ test("a disabled button keeps the author's tabindex once it binds", async () => 
   expect(button.hasAttribute("aria-disabled")).toBe(false)
   expect(button.hasAttribute("disabled")).toBe(true)
 })
+
+test("a disabled link without an href keeps its link role", async () => {
+  defineButtonElements()
+  document.body.innerHTML = `<ui-button disabled><a role="link" aria-disabled="true">View order</a></ui-button>`
+  await wait()
+  const link = document.querySelector("a")!
+  expect(link.getAttribute("role")).toBe("link")
+  expect(link.getAttribute("aria-disabled")).toBe("true")
+  expect(link.getAttribute("tabindex")).not.toBe("0")
+})

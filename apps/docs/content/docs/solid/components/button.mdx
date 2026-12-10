@@ -157,7 +157,7 @@ Use `aria-describedby` to explain why the action is unavailable:
 
 ## Links
 
-Use a `render` function that spreads the supplied props onto an `<a>`. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order.
+Use a `render` function that spreads the supplied props onto an `<a>`. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order. An `<a>` without an `href` stays a link when you give it `role="link"`.
 
 ```tsx
 <Button render={(props) => <a {...props} href="/docs/solid" />}>

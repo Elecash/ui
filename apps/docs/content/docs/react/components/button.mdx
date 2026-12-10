@@ -159,7 +159,7 @@ Use `aria-describedby` to explain why the action is unavailable:
 
 ## Links
 
-Pass an `<a>` to `render` to make a link. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order.
+Pass an `<a>` to `render` to make a link. It keeps its `href` and link semantics, including opening in a new tab. A disabled link cannot navigate and leaves the tab order. An `<a>` without an `href` stays a link when you give it `role="link"`.
 
 ```tsx
 <Button render={<a href="/docs/react" />}>Get started</Button>

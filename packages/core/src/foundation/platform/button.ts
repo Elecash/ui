@@ -10,7 +10,8 @@ function buttonElement(el: HTMLElement) {
   if (el.tagName === "BUTTON") {
     return "button"
   }
-  if (el.matches("a[href]")) {
+  // A link without an href, like a disabled one, says so with `role="link"`.
+  if (el.matches("a[href], [role=link]")) {
     return "link"
   }
   return "other"
