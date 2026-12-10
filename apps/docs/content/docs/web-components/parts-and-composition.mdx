@@ -24,7 +24,7 @@ import "@ui-sdk/web/popover"
 </ui-popover>
 ```
 
-Triggers and Close parts wrap your own `<button>`. These wrappers use `display: contents`, so the button participates in layout directly.
+Triggers and Close parts wrap your own `<button>`. These wrappers use `display: contents`, so the button participates in layout directly. Put the `<button>` straight inside, not in a `<ui-button>`: the trigger already gives it everything a button needs.
 
 Parts find their root by looking up the DOM. You can put your own layout elements between them. An external part can name its root with `for="id"`; [Controllers](./controllers) shows an example.
 

@@ -38,6 +38,8 @@ document.querySelector("ui-button")!.addEventListener("action", () => save())
 
 The wrapper displays as `contents`. Put classes and native attributes on the inner button; put options such as `disabled` on `<ui-button>`.
 
+A button that opens something, like a dialog or a menu, doesn't need `<ui-button>`. Wrap a native `<button>` in that component's trigger instead, like `<ui-dialog-trigger>`.
+
 ## Pending
 
 Pass a Promise to `event.detail.waitUntil()` to keep the button pending until it settles. The button keeps focus and ignores further presses while it waits. Call `waitUntil()` during the event listener, before an `await`.
