@@ -163,7 +163,7 @@ Give an action an `href` to render it as a link. It keeps normal link behavior, 
 
 ## Duration
 
-Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` for a toast that stays until it's dismissed. The default is five seconds. Timers pause while the pointer or focus is in the region, and while the page is hidden or its window is inactive.
+Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` for a toast that stays until it's dismissed. The default is five seconds. Timers pause while the pointer or focus is in the region, and while the page is hidden or its window is inactive. Pass `[pauseOnHover]="false"` on the region to let them run under the pointer, or `[pauseOnWindowBlur]="false"` to let them run while the window is inactive. Focus in the region and a hidden page always pause them.
 
 <ComponentExample
   name="toast/duration"

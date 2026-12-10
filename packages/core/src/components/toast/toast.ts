@@ -53,6 +53,16 @@ type ToastRegionOptions = {
    */
   shortcut?: string | null
   /**
+   * Whether the pointer resting on the region pauses its toasts' timers. Focus in the region always does.
+   * @defaultValue true
+   */
+  pauseOnHover?: boolean
+  /**
+   * Whether the window losing focus, like to another app, pauses the timers. A hidden page always does.
+   * @defaultValue true
+   */
+  pauseOnWindowBlur?: boolean
+  /**
    * What screen readers hear once a toast's action or close button has been pending for a second,
    * so a slow action doesn't pass in silence. Set it in the page's language. An empty string says nothing.
    * @defaultValue "Loading"
@@ -144,6 +154,8 @@ const toastRegionPrimitive = /* @__PURE__ */ definePrimitive({
     maxVisible: "number",
     expanded: "boolean",
     shortcut: shortcutAttribute,
+    pauseOnHover: "boolean",
+    pauseOnWindowBlur: "boolean",
     pendingAnnouncement: "string",
     // Internal: passed by renderers.
     placed: "boolean",

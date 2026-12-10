@@ -85,6 +85,8 @@ const regionProps = {
   expanded: optionalBoolean,
   // `null` turns the shortcut off.
   shortcut: { type: String as PropType<string | null>, default: undefined },
+  pauseOnHover: optionalBoolean,
+  pauseOnWindowBlur: optionalBoolean,
   pendingAnnouncement: String,
   debug: optionalBoolean,
   container: containerProp,
@@ -121,6 +123,8 @@ function createRegion(placed: boolean) {
               maxVisible: props.maxVisible,
               expanded: props.expanded,
               shortcut: props.shortcut,
+              pauseOnHover: props.pauseOnHover,
+              pauseOnWindowBlur: props.pauseOnWindowBlur,
               pendingAnnouncement: props.pendingAnnouncement,
               debug: props.debug,
               placed,

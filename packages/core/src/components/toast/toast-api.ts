@@ -498,7 +498,7 @@ function toastRegionApiBody(
       watchAttention(el, {
         hover: (hovered) => {
           store.set({ hovered })
-          if (hovered) {
+          if (hovered && (options().pauseOnHover ?? true)) {
             pause("item-hover")
           } else {
             resume("item-hover")
@@ -518,7 +518,11 @@ function toastRegionApiBody(
             resume("focus-in")
           }
         },
-        away: (reason, away) => (away ? pause(reason) : resume(reason)),
+        away: (reason, away) =>
+          away &&
+          (reason !== "window-blur" || (options().pauseOnWindowBlur ?? true))
+            ? pause(reason)
+            : resume(reason),
       }),
     ]
 

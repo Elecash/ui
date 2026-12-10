@@ -205,6 +205,7 @@ function defineToastElements() {
   createParts(toastRegion, {
     root: {
       tag: "ui-toast-region",
+      defaults: { pauseOnHover: true, pauseOnWindowBlur: true },
       self: "region",
       display: "block",
       // The region sets these itself: whether a host placed it, and its author's name.

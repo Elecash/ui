@@ -72,6 +72,8 @@ import { createFixtureToasts } from "./shared"
           [maxVisible]="options.maxVisible"
           [expanded]="options.expanded"
           [shortcut]="options.shortcut"
+          [pauseOnHover]="options.pauseOnHover"
+          [pauseOnWindowBlur]="options.pauseOnWindowBlur"
         >
           @for (item of region.state().toasts; track item.toast.id) {
             <li [uiToast]="item.toast" class="toast">
@@ -95,6 +97,8 @@ class Fixture {
     maxVisible?: number
     expanded?: boolean
     shortcut?: string | null
+    pauseOnHover?: boolean
+    pauseOnWindowBlur?: boolean
   } = toastOptions()
   readonly hosted = { ...this.options, class: "toast-region" }
   readonly action = state("")

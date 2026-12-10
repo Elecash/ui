@@ -270,6 +270,16 @@ test.describe("timers", () => {
     await expect(toastNamed(page, success.title)).toHaveCount(0)
   })
 
+  test("with pauseOnHover off, hovering the region doesn't pause its timers", async ({
+    page,
+    open,
+  }) => {
+    await open("toast", { duration: "600", "no-hover-pause": "" })
+    await page.getByRole("button", { name: success.trigger }).click()
+    await toastNamed(page, success.title).hover()
+    await expect(toastNamed(page, success.title)).toHaveCount(0)
+  })
+
   test(
     "focus in the region pauses its timers",
     { tag: "@enhancement" },
@@ -744,6 +754,15 @@ test.describe("more pausing and keys", () => {
     await page.waitForTimeout(900)
     await expect(toastNamed(page, success.title)).toBeVisible()
     await page.evaluate(() => window.dispatchEvent(new FocusEvent("focus")))
+    await expect(toastNamed(page, success.title)).toHaveCount(0)
+  })
+  test("with pauseOnWindowBlur off, the window losing focus doesn't pause timers", async ({
+    page,
+    open,
+  }) => {
+    await open("toast", { duration: "500", "no-blur-pause": "" })
+    await page.getByRole("button", { name: success.trigger }).click()
+    await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")))
     await expect(toastNamed(page, success.title)).toHaveCount(0)
   })
   test("F6 does nothing while there are no toasts, so the browser keeps it", async ({

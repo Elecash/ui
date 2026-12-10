@@ -75,6 +75,8 @@ function toastOptions() {
     }),
     ...(params.has("expanded") && { expanded: true }),
     ...(shortcut && { shortcut: shortcut === "none" ? null : shortcut }),
+    ...(params.has("no-hover-pause") && { pauseOnHover: false }),
+    ...(params.has("no-blur-pause") && { pauseOnWindowBlur: false }),
   }
 }
 

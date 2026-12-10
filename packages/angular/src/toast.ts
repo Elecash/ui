@@ -284,6 +284,10 @@ class ToastRegion {
   readonly expanded = input(undefined, { transform: optionalBoolean })
   /** The key that moves focus into the region and back, like `"F6"` or `"alt+t"`. `null` turns it off. */
   readonly shortcut: InputSignal<ToastRegionOptions["shortcut"]> = input()
+  /** Whether the pointer resting on the region pauses its toasts' timers. Focus in the region always does. */
+  readonly pauseOnHover = input(undefined, { transform: optionalBoolean })
+  /** Whether the window losing focus, like to another app, pauses the timers. A hidden page always does. */
+  readonly pauseOnWindowBlur = input(undefined, { transform: optionalBoolean })
   /** What screen readers hear once a toast's action or close button has been pending for a second. Set it in the page's language. An empty string says nothing. */
   readonly pendingAnnouncement = input<string>()
   /** Logs every state change with its reason. */
@@ -305,6 +309,8 @@ class ToastRegion {
         maxVisible: this.maxVisible(),
         expanded: this.expanded(),
         shortcut: this.shortcut(),
+        pauseOnHover: this.pauseOnHover(),
+        pauseOnWindowBlur: this.pauseOnWindowBlur(),
         pendingAnnouncement: this.pendingAnnouncement(),
         debug: this.debug(),
         placed: this.#placed,

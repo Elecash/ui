@@ -1059,6 +1059,8 @@ const cases: Case[] = [
       maxVisible: [3, 5],
       expanded: [false, true],
       shortcut: ["F6", "alt+t"],
+      pauseOnHover: [true, false],
+      pauseOnWindowBlur: [true, false],
       pendingAnnouncement: ["Loading", "Saving"],
       placed: [false, true],
       label: ["Notifications", "Alerts"],
