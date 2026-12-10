@@ -1,6 +1,7 @@
 import type { Framework } from "./frameworks"
 import { accordion } from "@ui-sdk/core/accordion"
 import { timeline } from "@ui-sdk/core/timeline"
+import { stepper } from "@ui-sdk/core/stepper"
 import { collapsible } from "@ui-sdk/core/collapsible"
 import { colorPicker } from "@ui-sdk/core/color-picker"
 import { imageCropper } from "@ui-sdk/core/image-cropper"
@@ -108,6 +109,14 @@ type Description = { text: string; values?: string[] }
 const statuses = (["complete", "current", "upcoming"] as const).map(
   (status) => ({ value: status, status })
 )
+
+// Three steps around the current one, so each status shows.
+const steps = [
+  { value: "a" },
+  { value: "b" },
+  { value: "c" },
+  { value: "d", disabled: true },
+]
 
 // Date Input and Time Input set the same attributes.
 const segmentedDescriptions = (
@@ -997,6 +1006,43 @@ const components: Record<
       },
     },
     parts: { root: { react: "Timeline", web: "<ui-timeline>" } },
+  },
+  stepper: {
+    instances: () => [
+      stepper({ id: "docs", defaultValue: "b" }),
+      stepper({ id: "docs-vertical", orientation: "vertical" }),
+    ],
+    samples: {
+      root: [{}],
+      list: [{}],
+      item: steps,
+      trigger: steps,
+      indicator: steps,
+      separator: steps,
+      title: steps,
+      description: steps,
+      panel: [{ value: "b" }],
+      previous: [{}],
+      next: [{}],
+    },
+    interactive: [],
+    parts: { root: { react: "Stepper", web: "<ui-stepper>" } },
+    descriptions: {
+      "data-orientation": {
+        text: "Which way the steps run.",
+        values: ["horizontal", "vertical"],
+      },
+      "data-complete": {
+        text: "Present on a step before the current one, or one marked `completed`.",
+      },
+      "data-current": { text: "Present on the current step." },
+      "data-upcoming": {
+        text: "Present on a step after the current one that isn't marked `completed`.",
+      },
+      "data-disabled": {
+        text: "Present on a step that can't be chosen, disabled or out of reach in a linear stepper, and on Previous or Next when there's no step to move to.",
+      },
+    },
   },
   collapsible: {
     instances: () => [

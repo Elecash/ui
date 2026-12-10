@@ -1,0 +1,232 @@
+---
+title: Stepper
+description: Lead people through a task in steps, like a checkout or an onboarding, with each step a button and the arrow keys between them.
+---
+
+Use a Stepper for a task split into steps, like a checkout, a sign up or a setup wizard. The steps are a list of buttons with one tab stop. The current step has `aria-current="step"`, and Next and Back move one step at a time.
+
+<ComponentExample
+  name="stepper/demo"
+  caption="Payment is out of reach until Shipping is current. Choose Next, then Tab to the steps and press Left and Enter to go back to Address."
+/>
+
+## Installation
+
+```bash
+npm install @ui-sdk/svelte @ui-sdk/core
+```
+
+## Composition
+
+Use the following composition to build a `Stepper`:
+
+```text
+Stepper
+├── StepperList
+│   ├── StepperItem
+│   │   ├── StepperTrigger
+│   │   │   └── StepperIndicator
+│   │   ├── StepperTitle
+│   │   ├── StepperDescription
+│   │   └── StepperSeparator
+│   └── StepperItem
+├── StepperPanel
+├── StepperPrevious
+└── StepperNext
+```
+
+Each `StepperItem` takes a `value`, and the `StepperPanel` with the same `value` shows while that step is current. Every part inside an item is optional. `StepperSeparator` is the line to the next step, hidden from screen readers.
+
+## Usage
+
+Import the parts and put them together:
+
+```svelte
+<script lang="ts">
+  import {
+    Stepper,
+    StepperDescription,
+    StepperIndicator,
+    StepperItem,
+    StepperList,
+    StepperNext,
+    StepperPanel,
+    StepperPrevious,
+    StepperSeparator,
+    StepperTitle,
+    StepperTrigger,
+  } from "@ui-sdk/svelte/stepper"
+</script>
+
+<Stepper aria-label="Checkout">
+  <StepperList>
+    <StepperItem value="address">
+      <StepperTrigger>
+        <StepperIndicator>1</StepperIndicator>
+      </StepperTrigger>
+      <StepperTitle>Address</StepperTitle>
+      <StepperDescription>Where it ships</StepperDescription>
+      <StepperSeparator />
+    </StepperItem>
+    <StepperItem value="payment">
+      <StepperTrigger>
+        <StepperIndicator>2</StepperIndicator>
+      </StepperTrigger>
+      <StepperTitle>Payment</StepperTitle>
+    </StepperItem>
+  </StepperList>
+  <StepperPanel value="address">Enter the shipping address.</StepperPanel>
+  <StepperPanel value="payment">Add a card.</StepperPanel>
+  <StepperPrevious>Back</StepperPrevious>
+  <StepperNext>Next</StepperNext>
+</Stepper>
+```
+
+`StepperList` renders an `<ol>` and each `StepperItem` an `<li>`. `StepperTrigger`, `StepperPrevious` and `StepperNext` render a `<button>`, and only the current step's `StepperPanel` is in the page.
+
+When focus lands on a step, screen readers read its title as its name, then its description. The first step is current unless you set `defaultValue`. Bind `bind:value` to control it.
+
+## Linear
+
+A stepper is linear by default: people reach the steps before the current one and the next one, but not the steps further ahead. A step out of reach gets `aria-disabled` and stays focusable, so people still hear what's ahead. Mark a step `completed` to let people jump past it, and `disabled` to keep it out of reach.
+
+Create a controller with `createStepperController` and pass it to `controller`. Its `setValue()` moves to a step people can reach, and `next()` and `previous()` move like the buttons.
+
+<ComponentExample
+  name="stepper/vertical"
+  caption="Choose Skip to Invite: Workspace is completed, so Invite is in reach. Billing is disabled, so Next stops at Invite."
+/>
+
+Set `orientation="vertical"` for a column of steps. Up and Down move between them instead of Left and Right. Set `loop={false}` to stop at either end.
+
+## Non-Linear
+
+Set `linear={false}` to let people choose any step, in any order. Disabled steps stay out of reach.
+
+<ComponentExample
+  name="stepper/free"
+  caption="Tab to the steps, press Right twice and Enter to open Publish."
+/>
+
+## Styling
+
+The parts have no styles. Every part of a step shows its status with `data-complete`, `data-current` or `data-upcoming`, so the indicator, the title and the separator can each follow it. `data-orientation` on every part says which way the steps run.
+
+Each part has a `data-slot`, such as `stepper-indicator`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+## Data Attributes
+
+### Stepper [#data-attributes-stepper]
+
+<DataAttributes component="stepper" part="root" />
+
+### StepperList [#data-attributes-stepperlist]
+
+<DataAttributes component="stepper" part="list" />
+
+### StepperItem [#data-attributes-stepperitem]
+
+<DataAttributes component="stepper" part="item" />
+
+### StepperTrigger [#data-attributes-steppertrigger]
+
+<DataAttributes component="stepper" part="trigger" />
+
+### StepperIndicator [#data-attributes-stepperindicator]
+
+<DataAttributes component="stepper" part="indicator" />
+
+### StepperSeparator [#data-attributes-stepperseparator]
+
+<DataAttributes component="stepper" part="separator" />
+
+### StepperTitle [#data-attributes-steppertitle]
+
+<DataAttributes component="stepper" part="title" />
+
+### StepperDescription [#data-attributes-stepperdescription]
+
+<DataAttributes component="stepper" part="description" />
+
+### StepperPanel [#data-attributes-stepperpanel]
+
+<DataAttributes component="stepper" part="panel" />
+
+### StepperPrevious [#data-attributes-stepperprevious]
+
+<DataAttributes component="stepper" part="previous" />
+
+### StepperNext [#data-attributes-steppernext]
+
+<DataAttributes component="stepper" part="next" />
+
+## API Reference
+
+### Stepper
+
+<TypeTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperOptions"
+/>
+
+### StepperItem
+
+<TypeTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperItemProps"
+/>
+
+### StepperPanel
+
+<TypeTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperPanelProps"
+/>
+
+`StepperList`, `StepperTrigger`, `StepperIndicator`, `StepperSeparator`, `StepperTitle`, `StepperDescription`, `StepperPrevious` and `StepperNext` take no props of their own.
+
+### State
+
+What `render` snippets and the default snippet receive on `Stepper`:
+
+<StateTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperState"
+/>
+
+On `StepperItem` and the trigger, indicator, separator, title and description inside it:
+
+<StateTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperItemState"
+/>
+
+### Controller
+
+<ControllerTable
+  path="../../packages/core/src/components/stepper/stepper.ts"
+  name="StepperController"
+/>
+
+## Accessibility
+
+The stepper is a `group`, named with `aria-label`. Its steps are a `list` of `listitem`s, each holding a button. Each step's button is named by its title through `aria-labelledby` and described by its description through `aria-describedby`. The current step has `aria-current="step"`, and its panel is labelled by the step's title. Steps out of reach, and Previous or Next with no step to move to, have `aria-disabled="true"`.
+
+### Keyboard
+
+The steps have one tab stop, a roving focus. Tab enters on the current step.
+
+| Key                        | Action                                           |
+| -------------------------- | ------------------------------------------------ |
+| `ArrowRight` / `ArrowLeft` | Move focus between steps in a horizontal stepper |
+| `ArrowDown` / `ArrowUp`    | Move focus between steps in a vertical stepper   |
+| `Home` / `End`             | Focus the first or last step                     |
+| `Enter` / `Space`          | Make the focused step current, if it's in reach  |
+
+In right-to-left text, Left and Right swap.
+
+### Tested Behavior
+
+Every line below is an automated test.
+
+<SpecList spec="stepper" />

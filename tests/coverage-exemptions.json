@@ -125,6 +125,9 @@
     "leak": "Adds no page listeners, frames or popup layers.",
     "unit": "Only sets attributes, which its spec checks."
   },
+  "stepper": {
+    "leak": "Adds no page listeners, frames or popup layers."
+  },
   "switch": {
     "a11y": "Covered by the form and toggle specs, which render it among other controls.",
     "rtl": "Covered by the form and toggle specs, which render it among other controls.",

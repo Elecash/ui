@@ -293,20 +293,22 @@ function stepperApiBody(
 
   const currentOf = (state: State) => state.value ?? order(state)[0] ?? null
 
-  function status(state: State, key: string): StepperStatus {
+  function status(state: State, key: string) {
     const current = currentOf(state)
     if (key === current) {
-      return "current"
+      return "current" as const
     }
     if (itemProps(key)?.completed) {
-      return "complete"
+      return "complete" as const
     }
     const keys = order(state)
     const now = current === null ? -1 : keys.indexOf(current)
     if (now === -1) {
-      return state.order.length ? "upcoming" : "complete"
+      return state.order.length ? ("upcoming" as const) : ("complete" as const)
     }
-    return keys.indexOf(key) < now ? "complete" : "upcoming"
+    return keys.indexOf(key) < now
+      ? ("complete" as const)
+      : ("upcoming" as const)
   }
 
   // A linear stepper reaches back to any step, and forward to the next one
@@ -476,6 +478,8 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
   api: stepperApi,
   slots: (slot) => ({
     root: slot<{}, StepperState>({
+      // A group, so the `aria-label` people give the stepper names it.
+      role: "group",
       state: (state, { api }) => ({
         value: state.value,
         orientation: state.orientation,
