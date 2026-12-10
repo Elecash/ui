@@ -38,10 +38,15 @@ function bindFindable(
   }
 ) {
   const keep = () => {
+    const hidden = el.getAttribute("hidden")
+    // A panel hidden here and shown again in the same render keeps no
+    // `hidden` from the framework, which never saw it change.
     if (panel.shown()) {
+      if (hidden === "until-found") {
+        el.removeAttribute("hidden")
+      }
       return
     }
-    const hidden = el.getAttribute("hidden")
     if (panel.findable()) {
       if (hidden !== "until-found") {
         el.setAttribute("hidden", "until-found")
