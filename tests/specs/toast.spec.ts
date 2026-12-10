@@ -276,7 +276,7 @@ test.describe("timers", () => {
     async ({ page, open }) => {
       await open("toast", { duration: "600" })
       await page.getByRole("button", { name: success.trigger }).click()
-      await toastNamed(page, success.title).focus()
+      await page.keyboard.press("F6")
       await page.waitForTimeout(1000)
       await expect(toastNamed(page, success.title)).toBeVisible()
       await page.getByRole("button", { name: "After" }).focus()
@@ -367,7 +367,7 @@ test.describe("stacking", () => {
       await open("toast")
       await page.getByRole("button", { name: success.trigger }).click()
       await expect(region(page)).not.toHaveAttribute("data-expanded")
-      await toastNamed(page, success.title).focus()
+      await page.keyboard.press("F6")
       await expect(region(page)).toHaveAttribute("data-expanded", "")
       await expect(toastNamed(page, success.title)).toHaveAttribute(
         "data-expanded",

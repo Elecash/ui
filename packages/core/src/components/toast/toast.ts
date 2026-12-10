@@ -43,7 +43,7 @@ type ToastRegionOptions = {
    */
   maxVisible?: number
   /**
-   * Whether the stack is always expanded. Otherwise it expands while the pointer or focus is in it.
+   * Whether the stack is always expanded. Otherwise it expands while the pointer or keyboard focus is in it.
    * @defaultValue false
    */
   expanded?: boolean
@@ -101,7 +101,7 @@ type ToastState = {
   front: boolean
   /** Whether the stack is expanded. */
   expanded: boolean
-  /** Whether its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
+  /** Whether its timer is paused: the pointer or keyboard focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
   paused: boolean
   /** Whether it's animating out. */
   leaving: boolean

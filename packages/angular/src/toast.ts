@@ -280,7 +280,7 @@ class ToastRegion {
   readonly align: InputSignal<ToastRegionOptions["align"]> = input()
   /** How many toasts show at once. Older ones wait, with their timers stopped, until there's room. */
   readonly maxVisible = input(undefined, { transform: optionalNumber })
-  /** Whether the stack is always expanded. Otherwise it expands while the pointer or focus is in it. */
+  /** Whether the stack is always expanded. Otherwise it expands while the pointer or keyboard focus is in it. */
   readonly expanded = input(undefined, { transform: optionalBoolean })
   /** The key that moves focus into the region and back, like `"F6"` or `"alt+t"`. `null` turns it off. */
   readonly shortcut: InputSignal<ToastRegionOptions["shortcut"]> = input()

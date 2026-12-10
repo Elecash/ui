@@ -5,8 +5,8 @@
 // on every platform and is unit tested with fake timers.
 
 /**
- * Why a region's timers are paused: the pointer on it, focus in it, the window
- * or the page going away, a swipe, or a reason of your own.
+ * Why a region's timers are paused: the pointer on it, keyboard focus in it,
+ * the window or the page going away, a swipe, or a reason of your own.
  * @stable
  */
 type ToastPauseReason =

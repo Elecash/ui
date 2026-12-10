@@ -142,7 +142,7 @@ Give an action an `href` to render it as a link. It keeps normal link behavior, 
 
 ## Stacking
 
-`maxVisible` limits how many toasts show at once, three by default; the rest wait in the queue, and their timers start when they show. The stack expands while the pointer or focus is in it. Set `expanded` to keep it open. [Styling](#styling) shows the CSS that lays out the stack.
+`maxVisible` limits how many toasts show at once, three by default; the rest wait in the queue, and their timers start when they show. The stack expands while the pointer or keyboard focus is in it, and stays expanded while a toast you close under the pointer animates out. Set `expanded` to keep it open. [Styling](#styling) shows the CSS that lays out the stack.
 
 <ComponentExample
   name="toast/stacking"
@@ -151,7 +151,7 @@ Give an action an `href` to render it as a link. It keeps normal link behavior, 
 
 ## Duration
 
-Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` for a toast that stays until it's dismissed. The default is five seconds. Timers pause while the pointer or focus is in the region, and while the page is hidden or its window is inactive.
+Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` for a toast that stays until it's dismissed. The default is five seconds. Timers pause while the pointer or keyboard focus is in the region, and while the page is hidden or its window is inactive.
 
 <ComponentExample
   name="toast/duration"
