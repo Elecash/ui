@@ -122,7 +122,7 @@ Set `orientation="vertical"` to stack the panels, and give the group a height. A
 
 ## Handle
 
-Put anything inside a handle, like a grip that shows it can be dragged. The handle can stay a thin line: its hit area is at least 10 pixels across, centered on it, and 24 for touch, without any styles.
+Put anything inside a handle, like a grip that shows it can be dragged. The handle can stay a thin line: its hit area is at least 10 pixels across, centered on it, and 24 for touch, without any styles. A double-click on a handle puts it back where the layout started, unless a panel beside it is collapsible, which it collapses instead.
 
 <ComponentExample
   name="resizable/handle"
@@ -167,7 +167,7 @@ Bind `layout` with `[(layout)]` to control the group, and pass `(beforeLayoutCha
 
 ## Saving on Complete
 
-`(beforeLayoutChange)` runs on every frame of a drag. `(layoutCommit)` runs once, when the interaction that changed the layout ends: the pointer lifts, the key comes up, or a panel collapses. Save there. Escape during a drag puts the panels back where they started, and nothing commits.
+`(beforeLayoutChange)` runs on every frame of a drag. `(layoutCommit)` runs once, when the interaction that changed the layout ends: the pointer lifts, the key comes up, a panel collapses, or a double-click resets a handle. Save there. Escape during a drag puts the panels back where they started, and nothing commits.
 
 <ComponentExample
   name="resizable/complete"
