@@ -318,7 +318,7 @@ function stepperApiBody(
     ) {
       return state.value
     }
-    return standIn !== null && keys.includes(standIn)
+    return state.value !== null && standIn !== null && keys.includes(standIn)
       ? standIn
       : (keys[0] ?? null)
   }

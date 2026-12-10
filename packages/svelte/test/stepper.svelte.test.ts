@@ -87,6 +87,9 @@ test("while bound, a step that leaves hands current to the one before it", async
   s.api.steps = s.api.steps.filter((step) => step.value !== "c")
   await s.settle()
   expect(s.trigger("b").getAttribute("aria-current")).toBe("step")
+  s.api.set(null)
+  await s.settle()
+  expect(s.trigger("a").getAttribute("aria-current")).toBe("step")
 })
 
 test("keepMounted panels stay in the page while their step isn't current", async () => {

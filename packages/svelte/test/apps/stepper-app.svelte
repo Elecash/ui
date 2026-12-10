@@ -1,6 +1,10 @@
 <script lang="ts" module>
   type Step = { value: string; completed: boolean; disabled: boolean }
-  export type StepperApp = { steps: Step[]; get: () => string | null }
+  export type StepperApp = {
+    steps: Step[]
+    get: () => string | null
+    set: (value: string | null) => void
+  }
 </script>
 
 <script lang="ts">
@@ -36,6 +40,7 @@
       steps = v
     },
     get: () => value,
+    set: (next) => (value = next),
   }
 </script>
 
