@@ -669,20 +669,40 @@ function createListboxEngine(
     }
   }
 
+  let frame = 0
+
   // Focuses a mounted item, or only scrolls it into view with virtual focus.
-  function reveal(el: HTMLElement, focus: boolean) {
+  // A list that new text or data just changed renders after this pass, so its
+  // item scrolls a frame later, from where it sits in the new list.
+  function reveal(el: HTMLElement, focus: boolean, rerendering = false) {
     if (focusMode() === "real" && focus && config.active()) {
       el.focus({ preventScroll: true })
     }
-    if (config.keepInView?.() !== false) {
-      revealInList(el, (config.scrollRoot ?? config.container)?.())
+    if (config.keepInView?.() === false) {
+      return
     }
+    if (rerendering && typeof requestAnimationFrame === "function") {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        const key = store.get().highlighted
+        const current = key === null ? undefined : registry.get(key)?.el
+        if (current?.isConnected) {
+          reveal(current, false)
+        }
+      })
+      return
+    }
+    revealInList(el, (config.scrollRoot ?? config.container)?.())
   }
 
   // The highlight last scrolled into view, so one that mounts highlighted, like
   // a default value's, scrolls into view once, and not again each time a
   // virtualized list mounts it.
   let shown: string | null = null
+  // The text and data the list held when its first item mounted, then at
+  // each highlight it scrolled to.
+  let listedQuery: string | undefined
+  let listedItems: unknown
 
   function highlight(
     key: string | null,
@@ -712,7 +732,12 @@ function createListboxEngine(
     const el = registry.get(key)?.el
     if (el?.isConnected) {
       shown = key
-      reveal(el, focus)
+      const query = config.query()
+      const items = config.items()
+      const rerendering = query !== listedQuery || items !== listedItems
+      listedQuery = query
+      listedItems = items
+      reveal(el, focus, rerendering)
     }
   }
 
@@ -963,6 +988,10 @@ function createListboxEngine(
     mountsVersion++
     if (dev) {
       warnIfShared(key, el)
+    }
+    if (listedQuery === undefined) {
+      listedQuery = config.query()
+      listedItems = config.items()
     }
     const entry = { key, el, meta }
     const remove = registry.add(entry)

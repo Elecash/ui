@@ -2,8 +2,10 @@
 // How far a list scrolls to show an item: only as far as it takes, keeping
 // the item clear of the list's scroll padding, like scrollIntoView.
 import { afterEach, describe, expect, test, vi } from "vitest"
+import { command } from "../src/components/command/command"
 import { scrollToShow } from "../src/foundation/focus/collection"
 import { revealInList } from "../src/foundation/lists/listbox-engine"
+import { mount } from "../src/testing/mount"
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -95,4 +97,45 @@ test("reveals an option inside a scaled ancestor, like a popup that scales in", 
   })
   revealInList(options[15]!, root)
   expect(root.scrollTop).toBeCloseTo(220)
+})
+
+test("new text scrolls its first match into view where the filtered list shows it, not where it sat before", async () => {
+  const labels = Array.from({ length: 40 }, (_, index) =>
+    index < 30 ? `Page ${index}` : `Chart ${index}`
+  )
+  const view = mount(
+    command,
+    {},
+    `<root><input aria-label="Search" /><list>${labels
+      .map((label) => `<item value="${label}">${label}</item>`)
+      .join("")}</list></root>`
+  )
+  await view.settle()
+  const list = view.part("list")!
+  const items = labels.map((label) => view.part("item", label)!)
+  // The items the page lays out, which a framework renders after the text changes.
+  let rendered = items
+  Object.defineProperties(list, {
+    scrollTop: { value: 700, writable: true },
+    clientHeight: { value: 100 },
+    scrollHeight: { get: () => rendered.length * 20 },
+  })
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100)
+  for (const item of items) {
+    Object.defineProperty(item, "offsetHeight", { value: 20 })
+    item.getBoundingClientRect = () =>
+      new DOMRect(0, rendered.indexOf(item) * 20 - list.scrollTop, 100, 20)
+  }
+  vi.stubGlobal("getComputedStyle", () => ({ overflowY: "auto" }))
+  const input = view.part("input") as HTMLInputElement
+  input.value = "chart"
+  input.dispatchEvent(
+    new InputEvent("input", { inputType: "insertText", data: "chart" })
+  )
+  rendered = items.filter((item) => !item.hidden)
+  list.scrollTop = Math.min(list.scrollTop, rendered.length * 20 - 100)
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  expect(view.state.highlighted).toBe("Chart 30")
+  expect(list.scrollTop).toBe(0)
+  view.unmount()
 })
