@@ -352,6 +352,8 @@ function stepperApiBody(
     orientation: () => store.get().orientation,
     loop: () => options().loop ?? true,
     remember: false,
+    // Steps out of reach stay focusable with `aria-disabled`, like disabled
+    // tabs, so people hear the steps ahead.
     disabled: (trigger) => !reachable(store.get(), trigger.key),
     preferred: (trigger) => currentOf(store.get()) === trigger.key,
     claims: (state, trigger) => currentOf(state) === trigger.key,
