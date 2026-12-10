@@ -1,5 +1,17 @@
 # @ui-sdk/core
 
+## 0.1.0-beta.26
+
+### Patch Changes
+
+- fbf118b: The agent tells a range Date Picker or Calendar's value is `[start, end]`: `query` says so, and `setValue` with one date says so instead of not taking. A single Date Picker's `query` no longer says its items show while it's open.
+- cdfe1d6: A looping carousel keeps slides coming on both sides during a long mouse or pen drag, instead of running out until the drag lets go.
+- c34f0af: A `hiddenUntilFound` panel hidden and shown again in one framework render, like Tabs switching away and back in one React batch, no longer stays `hidden="until-found"`.
+- 1237923: A Menu closed by a press on something that can't take focus, like blank space or plain text, now returns focus to its trigger, as other popups do. A press on something focusable still leaves focus there. In Firefox, a popup that keeps an outside press from reaching the page now returns focus too.
+- e84e44f: A required radio group shows its field's error when each radio sits in a field of its own.
+- 0a10d3b: A Trigger Menu in a Token Input opens when the owner cancels the change that typed its trigger and writes the same value back.
+- c6d02cc: A Trigger Menu's list keeps showing the items that matched while it animates out, instead of every item.
+
 ## 0.1.0-beta.25
 
 ### Minor Changes

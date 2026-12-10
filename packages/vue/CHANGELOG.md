@@ -1,5 +1,12 @@
 # @ui-sdk/vue
 
+## 0.1.0-beta.26
+
+### Patch Changes
+
+- 4fcc053: A popup content part made with `createParts` takes an element or a function for `initialFocus`, `finalFocus` and `anchor` without a prop type warning.
+- Updated @ui-sdk/core to 0.1.0-beta.26
+
 ## 0.1.0-beta.25
 
 ### Minor Changes
